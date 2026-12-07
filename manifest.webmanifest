@@ -1,0 +1,14 @@
+{
+  "name": "HSK မြန်မာ",
+  "short_name": "HSK မြန်မာ",
+  "description": "မြန်မာလို ရှင်းပြထားတဲ့ HSK တရုတ်စာ လေ့လာရေး app",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#f5f6fa",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
