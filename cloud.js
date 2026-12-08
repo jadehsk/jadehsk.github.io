@@ -1,0 +1,263 @@
+/* Cloud sync — optional sign-in (Google / email) with Firebase. Local storage stays the main copy;
+   when signed in, progress is merged with users/{uid} in Firestore so it follows the account to any device.
+   The Firebase SDK is only downloaded when someone signs in (or was signed in before), so the app still
+   loads fast and works fully offline / where Google is blocked. */
+(function () {
+  'use strict';
+  const CFG = {
+    apiKey: 'AIzaSyCfXLR9AATeJOPhuOEuCeBuWOxGioto-mk',
+    authDomain: 'hsk-app-f985e.firebaseapp.com',
+    projectId: 'hsk-app-f985e',
+    storageBucket: 'hsk-app-f985e.firebasestorage.app',
+    messagingSenderId: '585486234156',
+    appId: '1:585486234156:web:ffd85c1994505a85cd9789'
+  };
+  const SDK = 'https://www.gstatic.com/firebasejs/12.11.0/';
+  const META_KEY = 'hskmm.cloud';
+  const PUSH_DELAY = 8000, MIN_PULL_GAP = 60000, LOAD_TIMEOUT = 20000;
+
+  const readMeta = () => { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } };
+  const writeMeta = m => { try { if (m) localStorage.setItem(META_KEY, JSON.stringify(m)); else localStorage.removeItem(META_KEY); } catch (e) { } };
+
+  let meta = readMeta();
+  let H = null;                 // hooks from app.js: get(), set(state), changed()
+  let fb = null, loading = null, auth = null, db = null;
+  let user = null;              // firebase user
+  let phase = meta.uid ? 'restoring' : 'out';  // out | restoring | busy | ok | error
+  let errCode = '', pushT = null, lastPull = 0, syncing = null, again = false;
+
+  /* ---------- merge two saved states (never loses progress from either device) ---------- */
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+  function pickCard(a, b) {
+    if (!a) return b; if (!b) return a;
+    const na = num(a.right) + num(a.wrong), nb = num(b.right) + num(b.wrong);
+    if (na !== nb) return na > nb ? a : b;
+    return String(a.last || '') >= String(b.last || '') ? a : b;
+  }
+  function merge(L, R) {
+    if (!R) return L; if (!L) return R;
+    const la = num(L.resetAt), ra = num(R.resetAt);
+    if (la !== ra) {                 // one device pressed "start over": the side that has not seen it is dropped
+      const keep = la > ra ? L : R;
+      return Object.assign({}, keep, { settings: L.settings || keep.settings });
+    }
+    const newer = num(L._mt) >= num(R._mt) ? L : R;
+    const o = Object.assign({}, R, L);
+    o.cards = {};
+    new Set([...Object.keys(L.cards || {}), ...Object.keys(R.cards || {})]).forEach(id => { o.cards[id] = pickCard((L.cards || {})[id], (R.cards || {})[id]); });
+    o.days = {};
+    new Set([...Object.keys(L.days || {}), ...Object.keys(R.days || {})]).forEach(d => {
+      const a = (L.days || {})[d] || {}, b = (R.days || {})[d] || {};
+      o.days[d] = { learned: Math.max(num(a.learned), num(b.learned)), reviewed: Math.max(num(a.reviewed), num(b.reviewed)), quiz: Math.max(num(a.quiz), num(b.quiz)) };
+    });
+    o.xp = Math.max(num(L.xp), num(R.xp));
+    o.quizBest = Math.max(num(L.quizBest), num(R.quizBest));
+    o.lessonBest = Object.assign({}, R.lessonBest || {});
+    Object.entries(L.lessonBest || {}).forEach(([k, v]) => { o.lessonBest[k] = Math.max(num(v), num(o.lessonBest[k])); });
+    o.reviewChecks = Object.assign({}, R.reviewChecks || {});
+    Object.entries(L.reviewChecks || {}).forEach(([k, v]) => { o.reviewChecks[k] = Object.assign({}, o.reviewChecks[k] || {}, v); });
+    const ls = num(L.savedAt), rs = num(R.savedAt);
+    o.saved = ls === rs ? [...new Set([...(L.saved || []), ...(R.saved || [])])] : (ls > rs ? L.saved : R.saved) || [];
+    o.savedAt = Math.max(ls, rs);
+    const lp = L.placement, rp = R.placement;
+    o.placement = lp && rp ? (num(lp.at) >= num(rp.at) ? lp : rp) : (lp || rp);
+    o.settings = newer.settings || L.settings;
+    if ('curLv' in newer) o.curLv = newer.curLv;
+    if ('azBy' in newer) o.azBy = newer.azBy;
+    o._mt = Math.max(num(L._mt), num(R._mt));
+    return o;
+  }
+  const isEmpty = s => !s || (!Object.keys(s.cards || {}).length && !num(s.xp) && !Object.keys(s.lessonBest || {}).length && !s.placement);
+
+  /* ---------- Firebase loading ---------- */
+  function load() {
+    if (fb) return Promise.resolve(fb);
+    if (loading) return loading;
+    const timeout = new Promise((_, rej) => setTimeout(() => rej({ code: 'load-failed' }), LOAD_TIMEOUT));
+    loading = Promise.race([Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]), timeout])
+      .then(([A, U, F]) => {
+        const app = A.initializeApp(CFG);
+        auth = U.getAuth(app);
+        db = F.getFirestore(app);
+        fb = { U, F };
+        U.onAuthStateChanged(auth, u => {
+          user = u;
+          if (u) {
+            meta = { uid: u.uid, email: u.email || '', name: u.displayName || '', lastSync: meta.uid === u.uid ? meta.lastSync : 0 };
+            writeMeta(meta);
+            sync(true);
+          } else {
+            meta = {}; writeMeta(null); phase = 'out'; changed();
+          }
+        });
+        return fb;
+      })
+      .catch(e => { loading = null; throw (e && e.code) ? e : { code: 'load-failed' }; });
+    return loading;
+  }
+  const changed = () => { if (H && H.changed) H.changed(); };
+  function fail(e) {
+    const quiet = e && /popup-closed|cancelled-popup|user-cancelled/.test(e.code || '');
+    if (!quiet) errCode = (e && e.code) || 'unknown';
+    phase = user ? 'ok' : meta.uid ? 'error' : 'out'; changed(); throw e;
+  }
+
+  /* ---------- sync: pull → merge → push ---------- */
+  function sync(force) {
+    if (!user || !fb) return Promise.resolve();
+    if (syncing) { again = true; return syncing; }
+    if (!force && Date.now() - lastPull < 3000) return Promise.resolve();
+    phase = 'busy'; changed();
+    const { F } = fb, ref = F.doc(db, 'users', user.uid);
+    syncing = F.getDoc(ref).then(snap => {
+      lastPull = Date.now();
+      let remote = null;
+      if (snap.exists()) { try { remote = JSON.parse(snap.data().data); } catch (e) { remote = null; } }
+      const local = H.get();
+      const merged = !remote ? local : isEmpty(local) ? Object.assign({}, remote) : merge(local, remote);
+      if (JSON.stringify(merged) !== JSON.stringify(local)) H.set(merged);
+      return F.setDoc(ref, { data: JSON.stringify(merged), updatedAt: Date.now(), email: user.email || '', v: 1 });
+    }).then(() => {
+      meta.lastSync = Date.now(); writeMeta(meta); phase = 'ok'; errCode = ''; changed();
+    }).catch(e => {
+      errCode = (e && e.code) || 'unknown'; phase = 'error'; changed();
+    }).finally(() => {
+      syncing = null;
+      if (again) { again = false; sync(true); }
+    });
+    return syncing;
+  }
+  function queue() {
+    if (!user) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(() => sync(true), PUSH_DELAY);
+  }
+  function flush() { if (user && pushT) { clearTimeout(pushT); pushT = null; sync(true); } }
+
+  /* ---------- public API ---------- */
+  const withAuth = fn => { errCode = ''; return load().then(() => fn(fb.U)).catch(fail); };
+  window.HSKCloud = {
+    init(hooks) {
+      H = hooks;
+      if (meta.uid) load().catch(e => { errCode = e.code || 'load-failed'; phase = 'error'; changed(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flush();
+        else if (user && Date.now() - lastPull > MIN_PULL_GAP) sync(true);
+      });
+      window.addEventListener('online', () => { if (meta.uid && !fb) load().catch(() => { }); else if (user) sync(true); });
+    },
+    status() { return { phase, err: errCode, email: (user && user.email) || meta.email || '', name: (user && user.displayName) || meta.name || '', lastSync: meta.lastSync || 0, signedIn: !!(user || meta.uid) }; },
+    queue,
+    syncNow() { if (!fb && meta.uid) return load().catch(fail); return sync(true); },
+    preload() { if (!fb) load().catch(() => { }); },
+    google() {
+      const go = U => {
+        const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+        const r = U.signInWithPopup(auth, p);   // opened straight from the tap, so phones don't block the window
+        phase = 'busy'; changed();
+        return r;
+      };
+      errCode = '';
+      if (fb) return go(fb.U).catch(fail);
+      return withAuth(go);
+    },
+    emailIn(email, pw) { return withAuth(U => { phase = 'busy'; changed(); return U.signInWithEmailAndPassword(auth, email, pw); }); },
+    emailUp(email, pw) { return withAuth(U => { phase = 'busy'; changed(); return U.createUserWithEmailAndPassword(auth, email, pw); }); },
+    resetPw(email) { return withAuth(U => U.sendPasswordResetEmail(auth, email)); },
+    signOut() {
+      clearTimeout(pushT);
+      const done = () => { user = null; meta = {}; writeMeta(null); phase = 'out'; changed(); };
+      return (fb ? (pushT ? sync(true) : Promise.resolve()).then(() => fb.U.signOut(auth)) : Promise.resolve()).then(done, done);
+    }
+  };
+
+  /* ---------- UI strings ---------- */
+  const STR = {
+    my: {
+      acct_title: 'အကောင့်နဲ့ Sync', acct_sub_out: 'ဖုန်းပြောင်းလည်း မှတ်တမ်း မပျောက်အောင်', acct_sub_in: 'Sync ဖွင့်ထားသည် · {email}',
+      acct_intro: 'အကောင့်ဝင်ထားရင် လေ့လာထားတဲ့ စကားလုံး၊ XP၊ သင်ခန်းစာ ရမှတ်တွေကို cloud မှာ သိမ်းထားပေးမယ်။ ဖုန်းအသစ်မှာ ဒီအကောင့်နဲ့ ပြန်ဝင်လိုက်ရင် အကုန်ပြန်ရမယ်။ မဝင်လည်း app ကို အပြည့်သုံးလို့ရတယ်။',
+      acct_google: 'Google နဲ့ ဝင်မယ်', acct_or: 'ဒါမှမဟုတ် email နဲ့',
+      acct_email: 'Email', acct_pw: 'စကားဝှက် (အနည်းဆုံး ၆ လုံး)',
+      acct_in: 'ဝင်မယ်', acct_up: 'အကောင့်အသစ် ဖွင့်မယ်', acct_forgot: 'စကားဝှက် မေ့သွားပြီလား',
+      acct_reset_sent: 'စကားဝှက်ပြောင်းဖို့ လင့်ကို email ပို့ပြီးပြီ (Spam ထဲလည်း ကြည့်ပါ)',
+      acct_need_email: 'Email အရင်ရိုက်ထည့်ပါ',
+      acct_signed: 'ဝင်ထားသော အကောင့်', acct_last: 'နောက်ဆုံး sync: {t}', acct_never: 'မ sync ရသေးပါ',
+      acct_sync: 'အခု sync လုပ်မယ်', acct_out: 'အကောင့်မှ ထွက်မယ်',
+      acct_out_note: 'ထွက်လိုက်ရင်လည်း ဒီဖုန်းထဲက မှတ်တမ်း မပျက်ပါ။ Cloud နဲ့ sync လုပ်တာပဲ ရပ်သွားမယ်။',
+      acct_busy: 'Sync လုပ်နေသည်…', acct_ok: 'Sync ပြီးပါပြီ', acct_restoring: 'ချိတ်ဆက်နေသည်…',
+      acct_privacy: 'ကိုယ်ရေးအချက်အလက်: Email လိပ်စာ (Google ဆိုရင် နာမည်ပါ) နဲ့ app ထဲက လေ့လာမှုမှတ်တမ်း (ကတ်၊ XP၊ ရမှတ်၊ ဆက်တင်) ကိုပဲ Google Firebase မှာ သိမ်းပါတယ်။ ကိုယ့်မှတ်တမ်းကို ကိုယ်ပဲ ဖတ်လို့ရပြီး ဘယ်သူ့ကိုမှ မရောင်းပါ၊ မမျှဝေပါ။',
+      acct_vpn: 'တရုတ် network (SIM/WiFi) ပေါ်မှာ Google ပိတ်ထားလို့ VPN မပါရင် အကောင့်ဝင်တာ၊ sync လုပ်တာ မရပါ။ အဲ့လိုနေရာမှာ "မှတ်တမ်းနှင့် Backup" ထဲက ဖိုင်ထုတ်တာကို သုံးပါ။',
+      me_cloud_cta: 'အကောင့်ဝင်ပြီး မှတ်တမ်းကို cloud မှာ သိမ်းပါ',
+      'cerr_load-failed': 'ချိတ်ဆက်လို့ မရပါ — အင်တာနက် ဒါမှမဟုတ် VPN ကို စစ်ပါ',
+      'cerr_auth/network-request-failed': 'အင်တာနက် ချိတ်ဆက်မှု မရပါ',
+      'cerr_auth/invalid-credential': 'Email ဒါမှမဟုတ် စကားဝှက် မှားနေတယ်',
+      'cerr_auth/wrong-password': 'Email ဒါမှမဟုတ် စကားဝှက် မှားနေတယ်',
+      'cerr_auth/user-not-found': 'ဒီ email နဲ့ အကောင့် မရှိသေးပါ — "အကောင့်အသစ် ဖွင့်မယ်" ကို နှိပ်ပါ',
+      'cerr_auth/email-already-in-use': 'ဒီ email နဲ့ အကောင့် ရှိပြီးသားပါ — "ဝင်မယ်" ကို နှိပ်ပါ',
+      'cerr_auth/weak-password': 'စကားဝှက် အနည်းဆုံး ၆ လုံး ထားပါ',
+      'cerr_auth/invalid-email': 'Email ပုံစံ မှားနေတယ်',
+      'cerr_auth/missing-password': 'စကားဝှက် ရိုက်ထည့်ပါ',
+      'cerr_auth/too-many-requests': 'ကြိုးစားတာ များသွားလို့ ခဏနေမှ ပြန်စမ်းပါ',
+      'cerr_auth/popup-blocked': 'Google ဝင်တဲ့ window ပွင့်မလာပါ — browser ထဲမှာ ဖွင့်ပြီး ပြန်စမ်းပါ၊ ဒါမှမဟုတ် email နဲ့ ဝင်ပါ',
+      'cerr_auth/operation-not-supported-in-this-environment': 'ဒီမှာ Google နဲ့ ဝင်လို့ မရပါ — email နဲ့ ဝင်ပါ',
+      'cerr_auth/unauthorized-domain': 'ဒီ website ကို Firebase မှာ ခွင့်ပြုမထားသေးပါ',
+      'cerr_permission-denied': 'Cloud မှာ သိမ်းခွင့် မရပါ',
+      cerr_unavailable: 'အင်တာနက် ချိတ်ဆက်မှု မရပါ — နောက်မှ အလိုလို sync လုပ်ပါမယ်',
+      cerr_unknown: 'တစ်ခုခု မှားသွားတယ် — ပြန်စမ်းကြည့်ပါ'
+    },
+    en: {
+      acct_title: 'Account & sync', acct_sub_out: 'Keep your progress when you change phones', acct_sub_in: 'Sync on · {email}',
+      acct_intro: 'Sign in to keep your words, XP and lesson scores in the cloud. Sign in with the same account on a new phone and everything comes back. You can use the whole app without signing in.',
+      acct_google: 'Continue with Google', acct_or: 'or with email',
+      acct_email: 'Email', acct_pw: 'Password (6+ characters)',
+      acct_in: 'Sign in', acct_up: 'Create account', acct_forgot: 'Forgot password?',
+      acct_reset_sent: 'Password reset link sent (check Spam too)', acct_need_email: 'Enter your email first',
+      acct_signed: 'Signed in as', acct_last: 'Last sync: {t}', acct_never: 'Not synced yet',
+      acct_sync: 'Sync now', acct_out: 'Sign out',
+      acct_out_note: 'Signing out keeps the progress on this phone; it only stops syncing.',
+      acct_busy: 'Syncing…', acct_ok: 'Synced', acct_restoring: 'Connecting…',
+      acct_privacy: 'Privacy: only your email (and name for Google) and your study progress (cards, XP, scores, settings) are stored in Google Firebase. Only you can read your data; it is never sold or shared.',
+      acct_vpn: 'Google is blocked on Chinese networks, so sign-in and sync need a VPN there. Without one, use the file export in "Backup & data".',
+      me_cloud_cta: 'Sign in to keep your progress in the cloud',
+      'cerr_load-failed': 'Could not connect — check your internet or VPN',
+      'cerr_auth/network-request-failed': 'No internet connection',
+      'cerr_auth/invalid-credential': 'Wrong email or password', 'cerr_auth/wrong-password': 'Wrong email or password',
+      'cerr_auth/user-not-found': 'No account with this email — tap "Create account"',
+      'cerr_auth/email-already-in-use': 'This email already has an account — tap "Sign in"',
+      'cerr_auth/weak-password': 'Use at least 6 characters', 'cerr_auth/invalid-email': 'Invalid email',
+      'cerr_auth/missing-password': 'Enter a password', 'cerr_auth/too-many-requests': 'Too many tries — wait a moment',
+      'cerr_auth/popup-blocked': 'The Google window did not open — try in the browser, or use email',
+      'cerr_auth/operation-not-supported-in-this-environment': 'Google sign-in is not supported here — use email',
+      'cerr_auth/unauthorized-domain': 'This website is not authorised in Firebase yet',
+      'cerr_permission-denied': 'Not allowed to save to the cloud', cerr_unavailable: 'Offline — will sync later', cerr_unknown: 'Something went wrong — try again'
+    },
+    zh: {
+      acct_title: '账号与同步', acct_sub_out: '换手机也不丢学习记录', acct_sub_in: '同步已开启 · {email}',
+      acct_intro: '登录后，你学过的词、XP 和课文成绩会保存在云端。换新手机时用同一个账号登录，记录就都回来了。不登录也可以使用全部功能。',
+      acct_google: '用 Google 登录', acct_or: '或用邮箱',
+      acct_email: '邮箱', acct_pw: '密码（至少 6 位）',
+      acct_in: '登录', acct_up: '注册新账号', acct_forgot: '忘记密码？',
+      acct_reset_sent: '重置密码的链接已发到邮箱（也看看垃圾邮件）', acct_need_email: '请先输入邮箱',
+      acct_signed: '当前账号', acct_last: '上次同步：{t}', acct_never: '还没有同步',
+      acct_sync: '立即同步', acct_out: '退出登录',
+      acct_out_note: '退出后，这台手机上的记录不会删除，只是不再同步。',
+      acct_busy: '正在同步…', acct_ok: '已同步', acct_restoring: '正在连接…',
+      acct_privacy: '隐私：只在 Google Firebase 保存你的邮箱（Google 登录时含名字）和学习记录（卡片、XP、成绩、设置）。只有你本人能读取，不会出售或分享。',
+      acct_vpn: '中国网络屏蔽 Google，没有 VPN 时无法登录和同步。这种情况请用"备份"里的导出文件。',
+      me_cloud_cta: '登录，把学习记录保存到云端',
+      'cerr_load-failed': '无法连接——请检查网络或 VPN',
+      'cerr_auth/network-request-failed': '网络连接失败',
+      'cerr_auth/invalid-credential': '邮箱或密码错误', 'cerr_auth/wrong-password': '邮箱或密码错误',
+      'cerr_auth/user-not-found': '这个邮箱还没有账号——请点"注册新账号"',
+      'cerr_auth/email-already-in-use': '这个邮箱已有账号——请点"登录"',
+      'cerr_auth/weak-password': '密码至少 6 位', 'cerr_auth/invalid-email': '邮箱格式不对',
+      'cerr_auth/missing-password': '请输入密码', 'cerr_auth/too-many-requests': '尝试次数太多，请稍后再试',
+      'cerr_auth/popup-blocked': 'Google 登录窗口没有打开——请在浏览器里试，或用邮箱登录',
+      'cerr_auth/operation-not-supported-in-this-environment': '这里不支持 Google 登录——请用邮箱',
+      'cerr_auth/unauthorized-domain': '这个网站还没在 Firebase 授权',
+      'cerr_permission-denied': '没有权限保存到云端', cerr_unavailable: '网络不可用，稍后会自动同步', cerr_unknown: '出错了，请再试一次'
+    }
+  };
+  Object.keys(STR).forEach(l => { if (window.I18N && window.I18N[l]) Object.assign(window.I18N[l], STR[l]); });
+  window.HSKCloud._merge = merge; // for tests
+})();

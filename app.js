@@ -65,7 +65,8 @@
   }
   let S = load();
   { const old = { 0.65: 0.75, 0.85: 1, 0.9: 1 }[S.settings.rate]; if (old) S.settings.rate = old; if (![0.5, 0.75, 1, 1.3].includes(S.settings.rate)) S.settings.rate = 1; }
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
+  function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
+  function save() { S._mt = Date.now(); saveLocal(); if (window.HSKCloud) HSKCloud.queue(); }
 
   /* ---------- i18n ---------- */
   const MY_DIGITS = '၀၁၂၃၄၅၆၇၈၉';
@@ -1255,6 +1256,7 @@
           <a class="ghost-dark" href="#/settings/profile">${t('edit')}</a></div>
         <div class="statbox"><div class="stat"><b>${n(streak())}</b><span>${t('days_streak')}</span></div><div class="stat"><b>${n(S.saved.length)}</b><span>${t('saved_n')}</span></div><div class="stat"><b>${n(c.due)}</b><span>${t('to_review')}</span></div></div>
       </div>
+      ${window.HSKCloud && !HSKCloud.status().signedIn ? `<a class="card row-link tinted sky mt" href="#/settings/account"><div class="bubble">${I('cloud_sync')}</div><div class="tx"><b>${t('me_cloud_cta')}</b></div>${go_}</a>` : ''}
       <a class="card mt" href="#/progress" style="display:block">${WM('进')}
         <div style="display:flex;justify-content:space-between;align-items:center"><div>
           <div class="section-t" style="margin:0">${t('learn_progress')}</div>
@@ -1277,6 +1279,7 @@
     $app.innerHTML = `
       ${header(t('settings'), '#/me')}
       <div class="card menu">
+        ${window.HSKCloud ? menuRow('#/settings/account', 'sky', 'cloud_sync', t('acct_title'), HSKCloud.status().signedIn ? t('acct_sub_in', { email: esc(HSKCloud.status().email) }) : t('acct_sub_out')) : ''}
         ${menuRow('#/settings/profile', 'peach', 'person', t('profile'), t('name'))}
         ${menuRow('#/settings/display', 'lav', 'palette', t('display_settings'), t('display_sub'))}
         ${menuRow('#/settings/learning', 'mint', 'tune', t('learning_settings'), t('learning_sub'))}
@@ -1344,6 +1347,67 @@
     });
   }, 'me');
 
+  /* ---------- account & cloud sync ---------- */
+  const cloudErr = code => { const k = 'cerr_' + code, s = t(k); return s === k ? t('cerr_unknown') : s; };
+  const cloudSilent = e => e && ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(e.code);
+  const fmtTime = ms => { const d = new Date(ms); return `${today() === dayStr(d) ? '' : dayStr(d) + ' '}${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  route('/settings/account', () => {
+    HSKCloud.preload();
+    const c = HSKCloud.status();
+    const busy = c.phase === 'busy' || c.phase === 'restoring';
+    const tip = (icon, txt, cls = '') => `<div class="tip ${cls}">${I(icon)}<div>${txt}</div></div>`;
+    let body;
+    if (c.signedIn) {
+      const st = c.phase === 'busy' ? t('acct_busy') : c.phase === 'restoring' ? t('acct_restoring') : c.phase === 'error' ? cloudErr(c.err) : c.lastSync ? t('acct_last', { t: fmtTime(c.lastSync) }) : t('acct_never');
+      body = `
+      <div class="card">
+        <div class="set-row"><div class="tx"><b>${t('acct_signed')}</b><span>${esc(c.email || c.name)}</span></div>${I('verified_user')}</div>
+        <div class="set-row"><div class="tx"><b>${I(c.phase === 'error' ? 'cloud_off' : busy ? 'cloud_sync' : 'cloud_done')} ${esc(st)}</b></div>
+          <button class="btn ghost" data-act="cl_sync" ${busy ? 'disabled' : ''}>${I('sync')} ${t('acct_sync')}</button></div>
+        <div class="set-row col"><button class="btn bad block" data-act="cl_out">${I('logout')} ${t('acct_out')}</button>
+          <span class="muted" style="font-size:13px">${t('acct_out_note')}</span></div>
+      </div>`;
+    } else {
+      body = `
+      <div class="card">
+        <p style="margin:0 0 14px;line-height:1.7">${t('acct_intro')}</p>
+        <button class="btn ghost block" data-act="cl_google" ${busy ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> ${t('acct_google')}</button>
+        <div class="center muted" style="margin:16px 0 10px;font-size:13.5px">${t('acct_or')}</div>
+        <input class="search" id="cl_em" type="email" autocomplete="email" inputmode="email" placeholder="${t('acct_email')}">
+        <input class="search mt" id="cl_pw" type="password" autocomplete="current-password" placeholder="${t('acct_pw')}">
+        <div style="display:flex;gap:10px;margin-top:12px"><button class="btn" style="flex:1" data-act="cl_in" ${busy ? 'disabled' : ''}>${t('acct_in')}</button><button class="btn ghost" style="flex:1" data-act="cl_up" ${busy ? 'disabled' : ''}>${t('acct_up')}</button></div>
+        <div class="center mt"><button class="linkbtn muted" data-act="cl_forgot" style="background:none;border:0;text-decoration:underline;font-size:13.5px">${t('acct_forgot')}</button></div>
+        ${busy ? `<div class="center mt muted">${t('acct_restoring')}</div>` : c.err ? `<div class="center mt" style="color:var(--bad);font-size:14px">${esc(cloudErr(c.err))}</div>` : ''}
+      </div>`;
+    }
+    $app.innerHTML = `
+      ${header(t('acct_title'), '#/settings')}
+      ${body}
+      ${tip('lock', t('acct_privacy'))}
+      ${tip('vpn_lock', t('acct_vpn'), 'warn')}`;
+  }, 'me');
+  function cloudAct(p, okMsg) {
+    render();
+    return p.then(() => { if (okMsg) toast(okMsg); render(); }, e => { if (!cloudSilent(e)) toast(cloudErr(e && e.code)); render(); });
+  }
+  const clVals = () => ({ em: (document.getElementById('cl_em') || {}).value || '', pw: (document.getElementById('cl_pw') || {}).value || '' });
+  if (window.HSKCloud) HSKCloud.init({
+    get: () => S,
+    set: st => {
+      S = Object.assign({}, DEFAULTS, st, { settings: Object.assign({}, DEFAULTS.settings, st.settings || {}) });
+      saveLocal(); applyTheme(); applyLang();
+      // only redraw calm pages, so a running quiz / flashcard session is never interrupted
+      if (/^#\/(me|learn|explore|settings(\/.*)?|hsk\/\d+)?$/.test(location.hash || '#/')) render();
+    },
+    changed: () => { if (/^#\/(settings(\/account)?|me)$/.test(location.hash)) rerenderKeepSafe(); }
+  });
+  function rerenderKeepSafe() {
+    const a = document.activeElement, em = clVals(); render();
+    const e1 = document.getElementById('cl_em'), p1 = document.getElementById('cl_pw');
+    if (e1) e1.value = em.em; if (p1) p1.value = em.pw;
+    if (a && a.id) { const b = document.getElementById(a.id); if (b) b.focus(); }
+  }
+
   /* ---------- actions ---------- */
   document.addEventListener('click', e => {
     const bb = e.target.closest('[data-back]');
@@ -1373,7 +1437,7 @@
       case 'save': {
         const id = +el.dataset.id, i = S.saved.indexOf(id);
         if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on')); }
-        save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
+        S.savedAt = Date.now(); save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
       }
       case 'theme': S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); render(); break;
       case 'settheme': S.settings.theme = el.dataset.v; save(); applyTheme(); render(); break;
@@ -1425,6 +1489,12 @@
       case 'goal': S.settings.dailyGoal = +el.dataset.n; save(); render(); break;
       case 'meaning': S.settings.meaning = el.dataset.v; save(); render(); break;
       case 'rate': S.settings.rate = +el.dataset.v; save(); render(); speak('你好，欢迎学习汉语！'); break;
+      case 'cl_google': cloudAct(HSKCloud.google()); break;
+      case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
+      case 'cl_up': { const v = clVals(); cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw)); break; }
+      case 'cl_forgot': { const v = clVals(); if (!v.em.trim()) { toast(t('acct_need_email')); break; } cloudAct(HSKCloud.resetPw(v.em.trim()), t('acct_reset_sent')); break; }
+      case 'cl_sync': cloudAct(HSKCloud.syncNow(), t('acct_ok')); break;
+      case 'cl_out': cloudAct(HSKCloud.signOut()); break;
       case 'export': {
         const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
         const url = URL.createObjectURL(blob), lk = document.createElement('a');
@@ -1432,7 +1502,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000); toast(t('exported')); break;
       }
       case 'reset':
-        if (el.dataset.armed) { const keep = S.settings; S = JSON.parse(JSON.stringify(DEFAULTS)); S.settings = keep; save(); toast(t('deleted')); render(); }
+        if (el.dataset.armed) { const keep = S.settings; S = JSON.parse(JSON.stringify(DEFAULTS)); S.settings = keep; S.resetAt = Date.now(); save(); toast(t('deleted')); render(); }
         else { el.dataset.armed = '1'; el.textContent = t('sure'); setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = t('del'); } }, 4000); }
         break;
     }
