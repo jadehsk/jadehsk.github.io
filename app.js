@@ -1,4 +1,4 @@
-/* HSK မြန်မာ — HSK 1 app (vanilla JS, no build step) */
+/* Jade HSK (formerly HSK မြန်မာ) — HSK app (vanilla JS, no build step) */
 (function () {
   'use strict';
 
@@ -63,10 +63,18 @@
     } catch (e) { /* ignore */ }
     return JSON.parse(JSON.stringify(DEFAULTS));
   }
-  let S = load();
+  // language + theme belong to this device: they are never taken from another device through cloud sync
+  const DEVICE_KEY = 'hskmm.device';
+  const readDevice = () => { try { return JSON.parse(localStorage.getItem(DEVICE_KEY)) || {}; } catch (e) { return {}; } };
+  function saveDevice() { try { localStorage.setItem(DEVICE_KEY, JSON.stringify({ lang: S.settings.lang, theme: S.settings.theme })); } catch (e) { } }
+  function applyDevice(st) { const d = readDevice(); if (d.lang) st.settings.lang = d.lang; if (d.theme) st.settings.theme = d.theme; return st; }
+  let S = applyDevice(load());
   { const old = { 0.65: 0.75, 0.85: 1, 0.9: 1 }[S.settings.rate]; if (old) S.settings.rate = old; if (![0.5, 0.75, 1, 1.3].includes(S.settings.rate)) S.settings.rate = 1; }
   function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
-  function save() { S._mt = Date.now(); saveLocal(); if (window.HSKCloud) HSKCloud.queue(); }
+  // guest session: progress lives in memory only and is gone when the app is closed
+  let GUEST = false;
+  function save() { if (GUEST) return; S._mt = Date.now(); saveLocal(); if (window.HSKCloud) HSKCloud.queue(); }
+  const shownName = () => GUEST ? 'GUEST' : S.settings.name;
 
   /* ---------- i18n ---------- */
   const MY_DIGITS = '၀၁၂၃၄၅၆၇၈၉';
@@ -129,11 +137,15 @@
   const audioMissing = new Set();
   let curAudio = null;
   let zhVoices = [];
+  let BAD_VOICES = []; try { BAD_VOICES = JSON.parse(localStorage.getItem('hskmm.badvoices')) || []; } catch (e) { }
+  function markBadVoice(v) { if (!BAD_VOICES.includes(v.voiceURI)) { BAD_VOICES.push(v.voiceURI); try { localStorage.setItem('hskmm.badvoices', JSON.stringify(BAD_VOICES)); } catch (e) { } loadVoices(); } }
   function voiceScore(v) {
     const nm = v.name.toLowerCase(); let s = 0;
     if (/zh[-_]cn/i.test(v.lang)) s += 4; else if (/^zh/i.test(v.lang) && !/hk|tw/i.test(v.lang)) s += 2;
-    if (/natural|neural|online/.test(nm)) s += 10;
-    if (/google/.test(nm)) s += 7;
+    // online voices (Google / “Natural”) sound better but stay silent where Google is blocked or offline
+    if (!v.localService) s -= 30;
+    if (BAD_VOICES.includes(v.voiceURI)) s -= 100;
+    if (/natural|neural/.test(nm)) s += 6;
     if (/xiaoxiao|yunxi|xiaoyi|tingting|lili|meijia/.test(nm)) s += 3;
     if (/huihui|kangkang|yaoyao/.test(nm)) s -= 1;
     return s;
@@ -143,11 +155,11 @@
   const pickedVoice = () => zhVoices.find(v => v.voiceURI === S.settings.voice) || zhVoices[0] || null;
   let warnedVoice = false;
   function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
-  function tts(text, rate) {
+  function tts(text, rate, retry) {
     if (!('speechSynthesis' in window)) { toast(t('no_tts')); return Promise.resolve(); }
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN';
-      const v = pickedVoice(); if (v) u.voice = v; else if (!warnedVoice) { warnedVoice = true; toast(t('no_zh_voice')); }
+      const v = retry ? zhVoices[0] : pickedVoice(); if (v) u.voice = v; else if (!warnedVoice) { warnedVoice = true; toast(t('no_zh_voice')); }
       u.rate = (S.settings.rate || 1) * (rate || 1);
       let started = false;
       u.onstart = () => { started = true; };
@@ -158,8 +170,14 @@
       setTimeout(() => {
         if (speechSynthesis.paused) speechSynthesis.resume();
         speechSynthesis.speak(u);
-        // online voices that cannot reach their server stay silent: tell the user
-        setTimeout(() => { if (!started && v && !v.localService) toast(t('tts_online_fail', { v: v.name })); }, 4000);
+        // a voice that stays silent (online voice without its server): remember it and retry with the next best
+        setTimeout(() => {
+          if (started || !v || retry) return;
+          markBadVoice(v);
+          if (S.settings.voice === v.voiceURI) { S.settings.voice = ''; save(); }
+          speechSynthesis.cancel();
+          if (zhVoices[0] && zhVoices[0] !== v) tts(text, rate, true).then(res); else { toast(t('tts_online_fail', { v: v.name })); res(); }
+        }, 2500);
       }, 80);
     });
   }
@@ -210,6 +228,7 @@
     const raw = location.hash.slice(1) || '/';
     const [path, qs] = raw.split('?');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
+    if (needWelcome() && path !== '/welcome' && path !== '/settings/account') { goReplace('/welcome'); return; }
     for (const r of routes) {
       const m = path.match(r.re);
       if (m) {
@@ -227,7 +246,7 @@
   window.addEventListener('hashchange', render);
   function applyTheme() {
     document.documentElement.dataset.theme = S.settings.theme;
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = S.settings.theme === 'dark' ? '#15131d' : '#f6f3fc';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = S.settings.theme === 'dark' ? '#0c1512' : '#f4f7f3';
   }
 
   /* ---------- shared bits ---------- */
@@ -235,7 +254,7 @@
   const header = (title, back = '#/', right = '') =>
     `<div class="bar"><a class="backbtn" href="${back}" data-back="${back}" aria-label="${t('back')}">${BACK_SVG}</a><h1>${title}</h1>${right || '<span style="width:48px"></span>'}</div>`;
   const pyHtml = w => S.settings.showPinyin ? `<div class="pyl">${esc(w.py)}</div>` : '';
-  const brand = (title, sub) => `<div class="brand"><div class="logo">汉</div><div>${title}<small>${sub}</small></div></div>`;
+  const brand = () => `<div class="brand" role="img" aria-label="Jade HSK"><img class="logo" src="icons/logo-mark.svg" alt="" width="48" height="48"><span class="bdiv"></span><span class="bword"><span class="bj">Jade</span><span class="bh">HSK</span></span></div>`;
 
   /* ================= HOME ================= */
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
@@ -248,10 +267,10 @@
     const pct = Math.min(100, Math.round(doneToday / goal * 100));
     const hr = new Date().getHours();
     const hello = t(hr < 12 ? 'hello_m' : hr < 17 ? 'hello_a' : 'hello_e');
-    const name = S.settings.name ? (S.settings.lang === 'my' ? '၊ ' : ', ') + esc(S.settings.name) : '';
+    const name = shownName() ? (S.settings.lang === 'my' ? '၊ ' : ', ') + esc(shownName()) : '';
     const totalPct = Math.round(c.known / WORDS.length * 100);
     $app.innerHTML = `
-      <div class="top">${brand('HSK မြန်မာ', t('brand_sub', { lv: '1–' + Object.keys(LV).length, n: ALLW.length }))}
+      <div class="top">${brand()}
         <button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(S.settings.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button></div>
       <h2 class="greet">${hello}${name}</h2>
       <span class="pill warm">${I('local_fire_department', 'fill')} ${t('streak', { n: streak() }).replace('🔥 ', '')}</span>
@@ -315,7 +334,7 @@
         ${ready ? `<span class="book-meta">${L.lv === 1 ? t('fc_sub', { a: seen, b: WORDS.length }) : t('lessons_ready', { a: lvDone(L.lv), b: lvTotal(L.lv) })}</span>` : `<span class="book-meta">${t('coming_soon')}</span>`}
       </a>`;
     };
-    const view = S.settings.learnView === 'list' ? 'list' : 'grid';
+    const view = S.settings.learnView === 'grid' ? 'grid' : 'list';
     const lvRow = L => {
       const ready = !L.vol && READY[L.lv];
       const words = levelSub(L);
@@ -331,8 +350,8 @@
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">HSK 1–9 · 2025 syllabus</div><h1>${t('levels_title')}</h1></div>
         <div class="viewtoggle" role="group" aria-label="View">
-          <button class="${view === 'grid' ? 'on' : ''}" data-act="lview" data-v="grid" aria-label="${t('view_grid')}">${I('grid_view')}</button>
-          <button class="${view === 'list' ? 'on' : ''}" data-act="lview" data-v="list" aria-label="${t('view_list')}">${I('view_agenda')}</button></div></div>
+          <button class="${view === 'list' ? 'on' : ''}" data-act="lview" data-v="list" aria-label="${t('view_list')}">${I('view_agenda')}</button>
+          <button class="${view === 'grid' ? 'on' : ''}" data-act="lview" data-v="grid" aria-label="${t('view_grid')}">${I('grid_view')}</button></div></div>
       <p class="muted" style="margin:-8px 2px 16px">${t('levels_sub')}</p>
       ${view === 'grid' ? `<div class="books">${LEVELS.map(book).join('')}</div>`
         : '<div class="lvwrap">' + groups.map(([h, sub, idx]) => `<div class="section-h" style="margin-top:22px">${t(h)}</div><div class="muted" style="font-size:13.5px;margin:-10px 2px 10px">${t(sub)}</div>
@@ -481,12 +500,32 @@
   const lessonLabel = L => (SC === 'all' ? 'HSK ' + (L.lv || 1) + ' · ' : '') + t('lesson_n', { n: L.no || L.n });
   const lessonLearned = L => L.ids.filter(id => card(id)).length;
   // a native dropdown; opts = [[value, label, disabled?]]; changing it fires data-act with el.dataset.v = value
-  const dropdown = (act, opts, cur, label) => `<label class="sel">${label ? `<span class="sel-l">${label}</span>` : ''}<span class="sel-b"><select data-sel="${act}">${opts.map(([v, txt, off]) => `<option value="${esc(String(v))}" ${String(v) === String(cur) ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(txt)}</option>`).join('')}</select>${I('expand_more')}</span></label>`;
+  // pickers: up to 5 options → a row of pills; more → a button that opens a bottom sheet
+  // opts = [[value, label, disabled?, sublabel?]]; choosing fires data-act with el.dataset.v = value
+  const PICKS = {}; let pickN = 0;
+  const dropdown = (act, opts, cur, label) => {
+    if (opts.length <= 5) return `<div class="pills" role="radiogroup">${label ? `<span class="sel-l">${label}</span>` : ''}${opts.map(([v, txt, off]) => `<button class="pill-opt ${String(v) === String(cur) ? 'on' : ''}" role="radio" aria-checked="${String(v) === String(cur)}" data-act="${act}" data-v="${esc(String(v))}" ${off ? 'disabled' : ''}>${String(v) === String(cur) ? I('check') : ''}${esc(txt)}</button>`).join('')}</div>`;
+    const id = 'p' + (++pickN); PICKS[id] = { act, opts, cur, label };
+    const c = opts.find(o => String(o[0]) === String(cur)) || opts[0];
+    return `<button class="pickbtn" data-act="pickopen" data-pick="${id}"><span class="pv"><b>${esc(c[1])}</b>${c[3] ? `<small>${esc(c[3])}</small>` : ''}</span>${I('unfold_more')}</button>`;
+  };
+  function openPick(id) {
+    const P = PICKS[id]; if (!P) return;
+    closePick();
+    const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-grab"></div>${P.label ? `<div class="sheet-t">${P.label}</div>` : ''}
+      <div class="sheet-list">${P.opts.map(([v, txt, off, sub], i) => `<button class="sheet-opt ${String(v) === String(P.cur) ? 'on' : ''}" data-act="picksel" data-pick="${id}" data-i="${i}" ${off ? 'disabled' : ''}><span><b>${esc(txt)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${String(v) === String(P.cur) ? I('check_circle', 'fill') : ''}</button>`).join('')}</div></div>`;
+    bg.addEventListener('click', ev => { if (ev.target === bg) closePick(); });
+    document.body.appendChild(bg);
+    requestAnimationFrame(() => { bg.classList.add('open'); const on = bg.querySelector('.sheet-opt.on'); if (on) on.scrollIntoView({ block: 'center' }); });
+  }
+  function closePick() { const b = document.getElementById('sheet'); if (b) b.remove(); }
+  window.addEventListener('hashchange', closePick);
   // lesson dropdown; act = the data-act to fire, sel = selected lesson number
   const lessonChips = (act, sel) => {
     const cur = LESSONS.find(L => L.n === +sel) || LESSONS[0];
-    return `${dropdown(act, LESSONS.map(L => [L.n, `${lessonLabel(L)} · ${L.zh}`]), cur.n)}
-      <div class="lcap">${S.settings.lang === 'zh' ? '' : `${esc(lessonName(cur))} · `}${act === 'wlesson' ? '' : `<span class="muted">${t('n_words', { n: cur.ids.length })}</span>`}</div>`;
+    return `${dropdown(act, LESSONS.map(L => [L.n, `${lessonLabel(L)} · ${L.zh}`, false, S.settings.lang === 'zh' ? '' : lessonName(L)]), cur.n, t('pick_lesson'))}
+      ${act === 'wlesson' ? '' : `<div class="lcap muted">${t('n_words', { n: cur.ids.length })}</div>`}`;
   };
 
   /* ================= FLASHCARD OPTIONS ================= */
@@ -626,8 +665,8 @@
       $app.innerHTML = `
         ${header(t('list_title') + ' · HSK ' + SC, scBack())}
         <div class="searchbox">${I('search')}<input class="search" id="q" placeholder="${t('search_ph')}" value="${esc(listQuery)}" autocomplete="off"></div>
-        <div class="selrow ${f === 'lesson' ? 'two' : ''}">${dropdown('wfilter', ['az', 'lesson', 'learned', 'new'].map(k => [k, t('wf_' + k)]), f)}
-        ${f === 'lesson' ? lessonChips('wlesson', l) : ''}</div>
+        ${dropdown('wfilter', ['az', 'lesson', 'learned', 'new'].map(k => [k, t('wf_' + k)]), f)}
+        ${f === 'lesson' ? lessonChips('wlesson', l) : ''}
         <div class="muted" style="font-size:12.5px;margin:8px 4px">${t('n_words', { n: list.length })}</div>
         ${wordRows(list, t('not_found'), false)}`;
       bindSearch('q', v => { listQuery = v; }, draw);
@@ -691,7 +730,7 @@
       <div class="section-t">${t('q_types')}</div>
       <div class="checks">${QTYPES.map(k => `<label class="check ${quizTypes.includes(k) ? 'on' : ''}" data-act="qtype" data-k="${k}">${I(quizTypes.includes(k) ? 'check_circle' : 'radio_button_unchecked', quizTypes.includes(k) ? 'fill' : '')}<span><b>${t('q_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('qs_' + k)}</span></span></label>`).join('')}</div>
       <div class="section-t">${t('q_pool')}</div>
-      ${dropdown('qpool', pools.map(([k, c2]) => [k, t('pool_' + k) + (c2 == null ? '' : ` (${n(c2)})`)]), quizPool)}
+      ${dropdown('qpool', pools.map(([k, c2]) => [k, (k === 'all' ? (SC === 'all' ? t('pool_all_any') : t('pool_all', { lv: String(SC) })) : t('pool_' + k)) + (c2 == null ? '' : ` (${n(c2)})`)]), quizPool)}
       ${quizPool === 'lesson' ? lessonChips('qlesson', quizLesson) : ''}
       <button class="btn block mt" data-act="qstart">${t('q_start')}</button>`;
   }, 'learn');
@@ -1201,7 +1240,7 @@
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('find_new')}</div><h1>${t('explore')}</h1></div>
         <a class="iconbtn" style="background:var(--t-lav);color:var(--c-lav);border-color:transparent" href="#/progress">${I('insights')}</a></div>
-      <div class="section-t">${t('tools')}</div>
+      <div class="section-t">${t('tools_practice')}</div>
       <div class="grid2">
         ${tile('#/dict', 'teal', 'dictionary', '典', 'HSK 1–9', t('dict'), t('dict_sub'))}
         ${tile('#/write?sc=all', 'rose', 'draw', '写', lvSpan, t('write'), t('write_sub2'))}
@@ -1211,10 +1250,58 @@
         ${tile('#/saved?sc=all', 'butter', 'bookmark', '藏', lvSpan, t('saved_title'), t('saved_sub', { n: S.saved.length }))}
         ${tile('#/progress', 'lav', 'monitoring', '进', '', t('progress'), t('progress_sub'))}
       </div>
+      <div class="section-t">${t('tools_cn')}</div>
+      <div class="grid2">${(window.HSK_TOOLS || []).map(T => T.locked ? lockedTile(T) : tile('#/tool/' + T.id, T.tint, T.icon, T.ch, '', toolName(T), esc(trSub(T.sub)))).join('')}</div>
       <div class="section-t">${t('soon')}</div>
       <div class="card tinted peach" style="font-size:15px">${WM('新')}<span class="muted">${t('soon_tx')}</span></div>`;
   }, 'explore');
   route('/listen', (q) => { setScope(q.sc || 'all'); startQuiz(['listen']); }, null);
+
+  /* ================= TOOLS: Chinese corner ================= */
+  // names: Chinese only in the Chinese UI, otherwise “中文 (translation)”
+  const toolName = T => S.settings.lang === 'zh' ? T.zh : `${T.zh} <span class="tn-tr">(${esc(S.settings.lang === 'en' ? T.e : T.m)})</span>`;
+  const trSub = o => S.settings.lang === 'zh' ? (o.z || o.m) : S.settings.lang === 'en' ? (o.e || o.m) : (o.m || o.e);
+  // content translation: Burmese or English (Chinese UI follows the meaning-language setting)
+  const trTx = o => { if (!o) return ''; const en = S.settings.lang === 'en' || (S.settings.lang === 'zh' && S.settings.meaning === 'en'); return en ? (o.e || o.m || '') : (o.m || o.e || ''); };
+  const grpTitle = g => !g.t ? '' : S.settings.lang === 'zh' ? g.t.zh : `${esc(g.t.zh)} · ${esc(trTx(g.t))}`;
+  const spk = (text, inner, cls = '') => `<button class="tl-say ${cls}" data-act="speak" data-text="${esc(text)}">${inner}</button>`;
+  const exLine = x => `<div class="tl-ex">${spk(x.zh, I('volume_up'))}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}${trTx(x) ? `<div class="muted">${esc(trTx(x))}</div>` : ''}</div></div>`;
+  // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
+  const lockedTile = T => `<a class="card tile tinted ${T.tint} locked" data-act="soon_tool">${WM(T.ch)}<div class="bubble">${I(T.icon)}</div><span class="tag">${I('lock')} ${t('coming_soon')}</span><b>${toolName(T)}</b><span class="sub">${esc(trSub(T.sub))}</span></a>`;
+  let toolTr = true;
+  route('/tool/:id', (id) => {
+    const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
+    const body = T.groups.map((g, gi) => {
+      const head = `${g.t ? `<div class="section-t">${grpTitle(g)}</div>` : ''}${g.note ? `<div class="tip">${I('lightbulb')}<div>${esc(trTx(g.note))}</div></div>` : ''}`;
+      if (g.kind === 'chips') return head + `<div class="tl-chips">${g.items.map(c => spk(c.say, `<b>${esc(c.l)}</b><small class="zh">${esc(c.say)}</small>`, 'tl-chip')).join('')}</div>`;
+      if (g.kind === 'poly') return head + g.items.map(c => `<div class="card tl-card"><div class="tl-hz zh">${esc(c.hz)}</div>${c.read.map(r => `
+          <div class="tl-read"><div class="tl-rh"><span class="pill">${esc(r.py)}</span> <b>${esc(trTx(r))}</b></div>${exLine(r.ex)}</div>`).join('')}</div>`).join('');
+      if (g.kind === 'texts') return head + g.items.map((c, k) => `<a class="card row-link tinted ${T.tint}" href="#/tool/${T.id}/${gi}-${k}"><div class="bubble zh" style="font-size:20px;font-weight:800">${esc(Array.from(c.hz)[0])}</div><div class="tx"><b class="zh">${esc(c.hz)}</b><span>${esc(c.py)}${c.by ? ' · ' + esc(c.by) : ''} · ${esc(trTx(c.tr))}</span></div>${go_}</a>`).join('');
+      return head + g.items.map(c => `<div class="card tl-card">
+          <div class="tl-top">${spk(c.hz, I('volume_up'))}<div><div class="tl-hz zh">${esc(c.hz)}</div><div class="py">${esc(c.py)}</div></div></div>
+          <div class="tl-mean">${esc(trTx(c.tr))}</div>${c.note ? `<div class="muted tl-note">${esc(trTx(c.note))}</div>` : ''}
+          ${(c.ex || []).map(x => x.py || trTx(x) ? exLine(x) : `<div class="tl-chars zh">${x.zh.split(' ').map(ch => spk(ch, esc(ch), 'tl-char')).join('')}</div>`).join('')}</div>`).join('');
+    }).join('');
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      <div class="card tinted ${T.tint}">${WM(T.ch)}<div style="line-height:1.75;font-size:15px">${esc(trTx(T.intro))}</div></div>
+      ${body}`;
+  }, null);
+  route('/tool/:id/:k', (id, k) => {
+    const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
+    const [gi, ii] = k.split('-').map(Number), c = T.groups[gi] && T.groups[gi].items[ii]; if (!c) return go('/tool/' + id);
+    const all = c.lines.map(l => l.zh).join('');
+    $app.innerHTML = `
+      ${header(esc(c.hz), '#/tool/' + id)}
+      <div class="center" style="margin:4px 0 14px"><div class="py">${esc(c.py)}</div>${c.by ? `<div class="muted">${esc(c.by)}</div>` : ''}<div class="muted">${esc(trTx(c.tr))}</div></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-bottom:14px">
+        <button class="btn" data-act="speak" data-text="${esc(all)}">${I('play_arrow')} ${t('tool_play_all')}</button>
+        <button class="btn ghost" data-act="tooltr">${I('translate')} ${toolTr ? t('tool_hide_tr') : t('tool_show_tr')}</button></div>
+      ${c.note ? `<div class="tip">${I('lightbulb')}<div>${esc(trTx(c.note))}</div></div>` : ''}
+      <div class="card tl-text">${c.lines.map(l => `
+        <div class="tl-line" data-act="speak" data-text="${esc(l.zh)}"><div class="py">${esc(l.py)}</div><div class="zh">${esc(l.zh)}</div>${toolTr && trTx(l) ? `<div class="muted">${esc(trTx(l))}</div>` : ''}</div>`).join('')}</div>
+      ${c.moral ? `<div class="tip warn">${I('emoji_objects')}<div><b>${t('tool_moral')}:</b> ${esc(trTx(c.moral))}</div></div>` : ''}`;
+  }, null);
 
   /* ================= PROGRESS ================= */
   function weekChart() {
@@ -1245,14 +1332,14 @@
   const menuRow = (href, tint, icon, title, sub) => `<a class="row-link tinted ${tint}" href="${href}"><div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span></div>${go_}</a>`;
   route('/me', () => {
     const c = counts(), s = S.settings;
-    const initials = (s.name || t('hello_learner')).trim().split(/\s+/).map(x => Array.from(x)[0]).join('').slice(0, 2).toUpperCase();
+    const initials = (shownName() || t('hello_learner')).trim().split(/\s+/).map(x => Array.from(x)[0]).join('').slice(0, 2).toUpperCase();
     const p = Math.round(c.known / WORDS.length * 100);
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('your_space')}</div><h1>${t('me')}</h1></div>
         <a class="iconbtn tint" href="#/settings" aria-label="${t('settings')}">${I('settings')}</a></div>
       <div class="card dark">${WM('我')}
         <div class="profile-top"><div class="avatar">${esc(initials)}</div>
-          <div class="who"><div class="sub" style="font-size:11.5px;letter-spacing:.1em;font-weight:800">${t('learner').toUpperCase()}</div><b>${esc(s.name || t('no_name'))}</b></div>
+          <div class="who"><div class="sub" style="font-size:11.5px;letter-spacing:.1em;font-weight:800">${t('learner').toUpperCase()}</div><b>${esc(shownName() || t('no_name'))}</b></div>
           <a class="ghost-dark" href="#/settings/profile">${t('edit')}</a></div>
         <div class="statbox"><div class="stat"><b>${n(streak())}</b><span>${t('days_streak')}</span></div><div class="stat"><b>${n(S.saved.length)}</b><span>${t('saved_n')}</span></div><div class="stat"><b>${n(c.due)}</b><span>${t('to_review')}</span></div></div>
       </div>
@@ -1280,7 +1367,7 @@
       ${header(t('settings'), '#/me')}
       <div class="card menu">
         ${window.HSKCloud ? menuRow('#/settings/account', 'sky', 'cloud_sync', t('acct_title'), HSKCloud.status().signedIn ? t('acct_sub_in', { email: esc(HSKCloud.status().email) }) : t('acct_sub_out')) : ''}
-        ${menuRow('#/settings/profile', 'peach', 'person', t('profile'), t('name'))}
+        ${menuRow('#/settings/profile', 'peach', 'person', t('pf_title'), GUEST ? 'GUEST' : window.HSKCloud && HSKCloud.status().signedIn ? esc(S.settings.name || HSKCloud.status().email) : t('pf_sub'))}
         ${menuRow('#/settings/display', 'lav', 'palette', t('display_settings'), t('display_sub'))}
         ${menuRow('#/settings/learning', 'mint', 'tune', t('learning_settings'), t('learning_sub'))}
         ${menuRow('#/settings/data', 'rose', 'cloud_download', t('data_settings'), t('data_sub'))}
@@ -1288,12 +1375,23 @@
   }, 'me');
   const sw = k => `<button class="switch ${S.settings[k] !== false && S.settings[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" aria-pressed="${!!S.settings[k]}"></button>`;
   route('/settings/profile', () => {
+    const c = window.HSKCloud ? HSKCloud.status() : { signedIn: false };
+    const pw = c.provider === 'password';
     $app.innerHTML = `
-      ${header(t('profile'), '#/settings')}
+      ${header(t('pf_title'), '#/settings')}
       <div class="card"><div class="set-row col"><div class="tx"><b>${t('name')}</b></div>
-        <input class="search" id="nm" maxlength="30" placeholder="${t('name_ph')}" value="${esc(S.settings.name)}"></div></div>`;
+        <input class="search" id="nm" maxlength="30" autocomplete="name" placeholder="${t('name_ph')}" value="${esc(shownName())}" ${GUEST ? 'disabled' : ''}></div></div>
+      <div class="section-t">${t('pf_account')}</div>
+      <div class="card" style="padding:6px 18px">${c.signedIn ? `
+        <div class="set-row"><div class="tx"><b>${t('acct_email')}</b><span>${esc(c.email)}</span></div>${I('mail')}</div>
+        <div class="set-row"><div class="tx"><b>${t('pf_method')}</b><span>${pw ? t('pf_m_password') : c.provider ? t('pf_m_google') : '—'}</span></div>${I(pw ? 'password' : 'account_circle')}</div>
+        <div class="set-row"><div class="tx"><b>${t('pf_pw')}</b><span>${pw ? t('pf_pw_sub') : t('pf_pw_google')}</span></div>${pw ? `<button class="btn ghost" data-act="pf_pw">${I('send')}</button>` : ''}</div>
+        <div class="set-row"><a href="#/settings/account" style="font-weight:800;color:var(--accent)">${t('acct_title')} →</a></div>` : `
+        <div class="set-row"><div class="tx"><b>${t('pf_guest')}</b><span>${t('acct_sub_out')}</span></div></div>
+        <div class="set-row"><a class="btn block" href="#/settings/account">${I('login')} ${t('pf_guest_go')}</a></div>`}
+      </div>`;
     const nm = document.getElementById('nm');
-    nm.addEventListener('change', () => { S.settings.name = nm.value.trim().slice(0, 30); save(); toast(t('name_saved')); });
+    nm.addEventListener('change', () => { S.settings.name = nm.value.trim().slice(0, 30); save(); if (window.HSKCloud) HSKCloud.setName(S.settings.name); toast(t('name_saved')); });
   }, 'me');
   route('/settings/display', () => {
     const s = S.settings;
@@ -1340,20 +1438,50 @@
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
       rd.onload = () => {
-        try { const d = JSON.parse(rd.result); if (!d.cards) throw 0; S = Object.assign({}, DEFAULTS, d, { settings: Object.assign({}, DEFAULTS.settings, d.settings || {}) }); save(); applyTheme(); applyLang(); toast(t('imported')); render(); }
+        try { const d = JSON.parse(rd.result); if (!d.cards) throw 0; S = applyDevice(Object.assign({}, DEFAULTS, d, { settings: Object.assign({}, DEFAULTS.settings, d.settings || {}) })); save(); applyTheme(); applyLang(); toast(t('imported')); render(); }
         catch (err) { toast(t('bad_file')); }
       };
       rd.readAsText(f);
     });
   }, 'me');
 
+  /* ---------- first run: sign in / sign up / guest ---------- */
+  // every launch without an account starts here (a guest session is not remembered)
+  function markWelcome() { GUEST = false; }
+  function needWelcome() { return !GUEST && !(window.HSKCloud && HSKCloud.status().signedIn); }
+  function startGuest() { GUEST = true; S = applyDevice(JSON.parse(JSON.stringify(DEFAULTS))); goReplace('/'); }
+  route('/welcome', () => {
+    if (!needWelcome()) { goReplace('/'); return; }
+    if (window.HSKCloud) HSKCloud.preload();
+    const s = S.settings;
+    $app.innerHTML = `
+      <div class="welcome">
+        <div class="seg wl-lang">${['my', 'zh', 'en'].map(l => `<button class="${s.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}">${window.I18N[l].langName}</button>`).join('')}</div>
+        <div class="wl-hero">
+          <img class="wl-logo" src="icons/logo-mark.svg" alt="" width="104" height="104">
+          <div class="brand wl-brand" role="img" aria-label="Jade HSK"><span class="bword"><span class="bj">Jade</span><span class="bh">HSK</span></span></div>
+          <h1>${t('wl_title')}</h1>
+          <p class="muted">${t('wl_sub')}</p>
+        </div>
+        <div class="wl-actions">
+          <a class="btn block" href="#/settings/account?first=in">${I('login')} ${t('wl_login')}</a>
+          <a class="btn ghost block" href="#/settings/account?first=up">${I('person_add')} ${t('wl_signup')}</a>
+          <button class="wl-guest" data-act="wl_guest">${t('wl_guest')}</button>
+          <p class="muted wl-note">${t('wl_guest_note')}</p>
+        </div>
+      </div>`;
+  }, null);
+
   /* ---------- account & cloud sync ---------- */
   const cloudErr = code => { const k = 'cerr_' + code, s = t(k); return s === k ? t('cerr_unknown') : s; };
   const cloudSilent = e => e && ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(e.code);
   const fmtTime = ms => { const d = new Date(ms); return `${today() === dayStr(d) ? '' : dayStr(d) + ' '}${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  route('/settings/account', () => {
+  route('/settings/account', (q) => {
     HSKCloud.preload();
+    const first = q && q.first, up = first === 'up' || (q && q.mode === 'up');
+    const modeHref = m => '#/settings/account?' + (first ? 'first=' + m : 'mode=' + m);
     const c = HSKCloud.status();
+    if (first && c.signedIn) { markWelcome(); goReplace('/'); return; }
     const busy = c.phase === 'busy' || c.phase === 'restoring';
     const tip = (icon, txt, cls = '') => `<div class="tip ${cls}">${I(icon)}<div>${txt}</div></div>`;
     let body;
@@ -1373,38 +1501,43 @@
         <p style="margin:0 0 14px;line-height:1.7">${t('acct_intro')}</p>
         <button class="btn ghost block" data-act="cl_google" ${busy ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> ${t('acct_google')}</button>
         <div class="center muted" style="margin:16px 0 10px;font-size:13.5px">${t('acct_or')}</div>
-        <input class="search" id="cl_em" type="email" autocomplete="email" inputmode="email" placeholder="${t('acct_email')}">
-        <input class="search mt" id="cl_pw" type="password" autocomplete="current-password" placeholder="${t('acct_pw')}">
-        <div style="display:flex;gap:10px;margin-top:12px"><button class="btn" style="flex:1" data-act="cl_in" ${busy ? 'disabled' : ''}>${t('acct_in')}</button><button class="btn ghost" style="flex:1" data-act="cl_up" ${busy ? 'disabled' : ''}>${t('acct_up')}</button></div>
-        <div class="center mt"><button class="linkbtn muted" data-act="cl_forgot" style="background:none;border:0;text-decoration:underline;font-size:13.5px">${t('acct_forgot')}</button></div>
+        ${up ? `<input class="search" id="cl_nm" maxlength="30" autocomplete="name" placeholder="${t('acct_name')}" value="${esc(S.settings.name || '')}">` : ''}
+        <input class="search${up ? ' mt' : ''}" id="cl_em" type="email" autocomplete="email" inputmode="email" placeholder="${t('acct_email')}">
+        <input class="search mt" id="cl_pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${t('acct_pw')}">
+        <button class="btn block" style="margin-top:14px" data-act="${up ? 'cl_up' : 'cl_in'}" ${busy ? 'disabled' : ''}>${up ? t('acct_up') : t('acct_in')}</button>
+        <div class="center mt" style="font-size:14px"><span class="muted">${up ? t('acct_have') : t('acct_no')}</span> <a href="${modeHref(up ? 'in' : 'up')}" data-replace="1" style="font-weight:800;color:var(--accent)">${up ? t('acct_in') : t('acct_up')}</a></div>
+        ${up ? '' : `<div class="center mt"><button class="linkbtn muted" data-act="cl_forgot" style="background:none;border:0;text-decoration:underline;font-size:13.5px">${t('acct_forgot')}</button></div>`}
         ${busy ? `<div class="center mt muted">${t('acct_restoring')}</div>` : c.err ? `<div class="center mt" style="color:var(--bad);font-size:14px">${esc(cloudErr(c.err))}</div>` : ''}
       </div>`;
     }
     $app.innerHTML = `
-      ${header(t('acct_title'), '#/settings')}
+      ${header(first ? (up ? t('wl_signup') : t('wl_login')) : t('acct_title'), first ? '#/welcome' : '#/settings')}
       ${body}
       ${tip('lock', t('acct_privacy'))}
       ${tip('vpn_lock', t('acct_vpn'), 'warn')}`;
   }, 'me');
   function cloudAct(p, okMsg) {
     render();
-    return p.then(() => { if (okMsg) toast(okMsg); render(); }, e => { if (!cloudSilent(e)) toast(cloudErr(e && e.code)); render(); });
+    return p.then(() => { if (okMsg) toast(okMsg); adoptName(); if (HSKCloud.status().signedIn && /[?&]first=/.test(location.hash)) { markWelcome(); goReplace('/'); return; } render(); }, e => { if (!cloudSilent(e)) toast(cloudErr(e && e.code)); render(); });
   }
-  const clVals = () => ({ em: (document.getElementById('cl_em') || {}).value || '', pw: (document.getElementById('cl_pw') || {}).value || '' });
+  const clVals = () => ({ em: (document.getElementById('cl_em') || {}).value || '', pw: (document.getElementById('cl_pw') || {}).value || '', nm: ((document.getElementById('cl_nm') || {}).value || '').trim().slice(0, 30) });
+  // take the account's name when the app has none yet (Google name, or the name given at sign-up)
+  function adoptName() { if (GUEST && HSKCloud.status().signedIn) { GUEST = false; save(); } if (!S.settings.name && window.HSKCloud) { const nm = HSKCloud.status().name; if (nm) { S.settings.name = nm.slice(0, 30); save(); } } }
   if (window.HSKCloud) HSKCloud.init({
     get: () => S,
     set: st => {
-      S = Object.assign({}, DEFAULTS, st, { settings: Object.assign({}, DEFAULTS.settings, st.settings || {}) });
+      S = applyDevice(Object.assign({}, DEFAULTS, st, { settings: Object.assign({}, DEFAULTS.settings, st.settings || {}) }));
+      if (!S.settings.name && HSKCloud.status().name) S.settings.name = HSKCloud.status().name.slice(0, 30);
       saveLocal(); applyTheme(); applyLang();
       // only redraw calm pages, so a running quiz / flashcard session is never interrupted
       if (/^#\/(me|learn|explore|settings(\/.*)?|hsk\/\d+)?$/.test(location.hash || '#/')) render();
     },
-    changed: () => { if (/^#\/(settings(\/account)?|me)$/.test(location.hash)) rerenderKeepSafe(); }
+    changed: () => { const h = location.hash.split('?')[0]; if (/^#\/(settings(\/account)?|me|welcome)$/.test(h)) { if (/[?&]first=/.test(location.hash) && HSKCloud.status().signedIn && HSKCloud.status().phase !== 'busy') { markWelcome(); goReplace('/'); return; } rerenderKeepSafe(); } }
   });
   function rerenderKeepSafe() {
     const a = document.activeElement, em = clVals(); render();
-    const e1 = document.getElementById('cl_em'), p1 = document.getElementById('cl_pw');
-    if (e1) e1.value = em.em; if (p1) p1.value = em.pw;
+    const e1 = document.getElementById('cl_em'), p1 = document.getElementById('cl_pw'), n1 = document.getElementById('cl_nm');
+    if (e1) e1.value = em.em; if (p1) p1.value = em.pw; if (n1 && em.nm) n1.value = em.nm;
     if (a && a.id) { const b = document.getElementById(a.id); if (b) b.focus(); }
   }
 
@@ -1424,6 +1557,8 @@
   function doAct(act, el, e) {
     switch (act) {
       case 'speak': e.stopPropagation(); speak(el.dataset.text); break;
+      case 'pickopen': openPick(el.dataset.pick); break;
+      case 'picksel': { const P = PICKS[el.dataset.pick]; closePick(); if (P) doAct(P.act, { dataset: { v: String(P.opts[+el.dataset.i][0]) } }, e); break; }
       case 'soon': toast(t('coming_soon_toast')); break;
       case 'lview': S.settings.learnView = el.dataset.v; save(); render(); break;
       case 'flip': if (session) { session.flipped = true; drawCard(); } break;
@@ -1439,9 +1574,9 @@
         if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on')); }
         S.savedAt = Date.now(); save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
       }
-      case 'theme': S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); render(); break;
-      case 'settheme': S.settings.theme = el.dataset.v; save(); applyTheme(); render(); break;
-      case 'lang': S.settings.lang = el.dataset.v; save(); applyLang(); render(); break;
+      case 'theme': S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; saveDevice(); save(); applyTheme(); render(); break;
+      case 'settheme': S.settings.theme = el.dataset.v; saveDevice(); save(); applyTheme(); render(); break;
+      case 'lang': S.settings.lang = el.dataset.v; saveDevice(); save(); applyLang(); render(); break;
       case 'qtype': { const k = el.dataset.k; quizTypes = quizTypes.includes(k) ? quizTypes.filter(x => x !== k) : quizTypes.concat(k); render(); break; }
       case 'qpool': quizPool = el.dataset.v; render(); break;
       case 'qstart': startQuiz(el.dataset.again && lastTypes ? lastTypes : null); break;
@@ -1482,19 +1617,23 @@
       case 'lxnext': { const C = LCONTENT[lx.n]; lx.i++; if (lx.i >= C.exercises.length) { S.lessonBest = S.lessonBest || {}; const bk = bestKey(lx.n); S.lessonBest[bk] = Math.max(S.lessonBest[bk] || 0, lx.score); S.xp += lx.score * 2; save(); } else lxPrep(C); render(); break; }
       case 'wrlesson': writeLesson = +el.dataset.v; render(); break;
       case 'qlesson': quizLesson = +el.dataset.v; render(); break;
-      case 'wlesson': goReplace('/hsk/1/words?f=lesson&l=' + el.dataset.v); break;
-      case 'wfilter': goReplace('/hsk/1/words?f=' + el.dataset.v); break;
+      case 'wlesson': goReplace('/hsk/' + SC + '/words?f=lesson&l=' + el.dataset.v); break;
+      case 'wfilter': goReplace('/hsk/' + SC + '/words?f=' + el.dataset.v); break;
       case 'dlevel': dictLevel = +el.dataset.v; render(); break;
       case 'toggle': S.settings[el.dataset.k] = !(S.settings[el.dataset.k] !== false && S.settings[el.dataset.k]); save(); render(); break;
       case 'goal': S.settings.dailyGoal = +el.dataset.n; save(); render(); break;
       case 'meaning': S.settings.meaning = el.dataset.v; save(); render(); break;
       case 'rate': S.settings.rate = +el.dataset.v; save(); render(); speak('你好，欢迎学习汉语！'); break;
+      case 'wl_guest': startGuest(); break;
+      case 'soon_tool': toast(t('coming_soon_toast_tool')); break;
+      case 'tooltr': toolTr = !toolTr; render(); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
       case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
-      case 'cl_up': { const v = clVals(); cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw)); break; }
+      case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name')); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }
+      case 'pf_pw': { const e = HSKCloud.status().email; if (e) cloudAct(HSKCloud.resetPw(e), t('acct_reset_sent')); break; }
       case 'cl_forgot': { const v = clVals(); if (!v.em.trim()) { toast(t('acct_need_email')); break; } cloudAct(HSKCloud.resetPw(v.em.trim()), t('acct_reset_sent')); break; }
       case 'cl_sync': cloudAct(HSKCloud.syncNow(), t('acct_ok')); break;
-      case 'cl_out': cloudAct(HSKCloud.signOut()); break;
+      case 'cl_out': cloudAct(HSKCloud.signOut().then(() => { S = applyDevice(JSON.parse(JSON.stringify(DEFAULTS))); saveLocal(); goReplace('/welcome'); })); break;
       case 'export': {
         const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
         const url = URL.createObjectURL(blob), lk = document.createElement('a');

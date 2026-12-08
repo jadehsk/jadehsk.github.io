@@ -83,7 +83,7 @@
         U.onAuthStateChanged(auth, u => {
           user = u;
           if (u) {
-            meta = { uid: u.uid, email: u.email || '', name: u.displayName || '', lastSync: meta.uid === u.uid ? meta.lastSync : 0 };
+            meta = { uid: u.uid, email: u.email || '', name: u.displayName || '', provider: (u.providerData && u.providerData[0] && u.providerData[0].providerId) || '', lastSync: meta.uid === u.uid ? meta.lastSync : 0 };
             writeMeta(meta);
             sync(true);
           } else {
@@ -146,7 +146,7 @@
       });
       window.addEventListener('online', () => { if (meta.uid && !fb) load().catch(() => { }); else if (user) sync(true); });
     },
-    status() { return { phase, err: errCode, email: (user && user.email) || meta.email || '', name: (user && user.displayName) || meta.name || '', lastSync: meta.lastSync || 0, signedIn: !!(user || meta.uid) }; },
+    status() { return { phase, err: errCode, email: (user && user.email) || meta.email || '', name: (user && user.displayName) || meta.name || '', lastSync: meta.lastSync || 0, signedIn: !!(user || meta.uid), provider: (user && user.providerData && user.providerData[0] && user.providerData[0].providerId) || meta.provider || '' }; },
     queue,
     syncNow() { if (!fb && meta.uid) return load().catch(fail); return sync(true); },
     preload() { if (!fb) load().catch(() => { }); },
@@ -162,18 +162,37 @@
       return withAuth(go);
     },
     emailIn(email, pw) { return withAuth(U => { phase = 'busy'; changed(); return U.signInWithEmailAndPassword(auth, email, pw); }); },
-    emailUp(email, pw) { return withAuth(U => { phase = 'busy'; changed(); return U.createUserWithEmailAndPassword(auth, email, pw); }); },
+    emailUp(email, pw, name) {
+      return withAuth(U => {
+        phase = 'busy'; changed();
+        return U.createUserWithEmailAndPassword(auth, email, pw).then(cr => name ? U.updateProfile(cr.user, { displayName: name }).then(() => { meta.name = name; writeMeta(meta); }, () => { }) : null);
+      });
+    },
+    setName(name) { if (user && fb) fb.U.updateProfile(user, { displayName: name }).then(() => { meta.name = name; writeMeta(meta); }, () => { }); },
     resetPw(email) { return withAuth(U => U.sendPasswordResetEmail(auth, email)); },
     signOut() {
-      clearTimeout(pushT);
-      const done = () => { user = null; meta = {}; writeMeta(null); phase = 'out'; changed(); };
-      return (fb ? (pushT ? sync(true) : Promise.resolve()).then(() => fb.U.signOut(auth)) : Promise.resolve()).then(done, done);
+      // the device copy is wiped after sign-out, so the cloud must have everything first
+      clearTimeout(pushT); pushT = null;
+      if (!user || !fb) return Promise.reject({ code: 'sync-pending' });
+      return sync(true).then(() => {
+        if (phase === 'error') throw { code: 'sync-pending' };
+        return fb.U.signOut(auth);
+      }).then(() => { user = null; meta = {}; writeMeta(null); phase = 'out'; changed(); });
     }
   };
 
   /* ---------- UI strings ---------- */
   const STR = {
     my: {
+      wl_title: 'တရုတ်စာကို မြန်မာလို လေ့လာမယ်', wl_sub: 'စာအုပ်အတိုင်း သင်ခန်းစာ၊ စကားလုံးကတ်၊ quiz',
+      wl_login: 'အကောင့်ဝင်မယ်', wl_signup: 'အကောင့်အသစ် ဖွင့်မယ်', wl_guest: 'အကောင့်မဖွင့်ဘဲ (Guest) သုံးမယ်',
+      wl_guest_note: 'Guest ဆိုရင် ဘာမှ မသိမ်းပါ။ App ပိတ်လိုက်တာနဲ့ လေ့လာထားတာ အကုန်ပျက်မယ်။ မှတ်တမ်း သိမ်းချင်ရင် အကောင့်ဝင်ပါ။',
+      acct_name: 'နာမည် (app ထဲမှာ ပြမယ့်နာမည်)', acct_need_name: 'နာမည် ရိုက်ထည့်ပါ',
+      acct_have: 'အကောင့် ရှိပြီးသားလား?', acct_no: 'အကောင့် မရှိသေးဘူးလား?',
+      pf_title: 'ကိုယ်ရေးအချက်အလက်', pf_sub: 'နာမည်၊ အကောင့်၊ စကားဝှက်',
+      pf_account: 'အကောင့်', pf_guest: 'Guest — အကောင့် မဝင်ရသေးပါ', pf_guest_go: 'အကောင့်ဝင်မယ် / ဖွင့်မယ်',
+      pf_method: 'ဝင်ထားတဲ့နည်း', pf_m_google: 'Google', pf_m_password: 'Email + စကားဝှက်',
+      pf_pw: 'စကားဝှက် ပြောင်းမယ်', pf_pw_sub: 'စကားဝှက်အသစ် သတ်မှတ်ဖို့ လင့်ကို email ပို့ပေးမယ်', pf_pw_google: 'Google အကောင့်နဲ့ ဝင်ထားလို့ စကားဝှက်ကို Google မှာပဲ ပြောင်းရပါတယ်',
       acct_title: 'အကောင့်နဲ့ Sync', acct_sub_out: 'ဖုန်းပြောင်းလည်း မှတ်တမ်း မပျောက်အောင်', acct_sub_in: 'Sync ဖွင့်ထားသည် · {email}',
       acct_intro: 'အကောင့်ဝင်ထားရင် လေ့လာထားတဲ့ စကားလုံး၊ XP၊ သင်ခန်းစာ ရမှတ်တွေကို cloud မှာ သိမ်းထားပေးမယ်။ ဖုန်းအသစ်မှာ ဒီအကောင့်နဲ့ ပြန်ဝင်လိုက်ရင် အကုန်ပြန်ရမယ်။ မဝင်လည်း app ကို အပြည့်သုံးလို့ရတယ်။',
       acct_google: 'Google နဲ့ ဝင်မယ်', acct_or: 'ဒါမှမဟုတ် email နဲ့',
@@ -183,7 +202,8 @@
       acct_need_email: 'Email အရင်ရိုက်ထည့်ပါ',
       acct_signed: 'ဝင်ထားသော အကောင့်', acct_last: 'နောက်ဆုံး sync: {t}', acct_never: 'မ sync ရသေးပါ',
       acct_sync: 'အခု sync လုပ်မယ်', acct_out: 'အကောင့်မှ ထွက်မယ်',
-      acct_out_note: 'ထွက်လိုက်ရင်လည်း ဒီဖုန်းထဲက မှတ်တမ်း မပျက်ပါ။ Cloud နဲ့ sync လုပ်တာပဲ ရပ်သွားမယ်။',
+      acct_out_note: 'ထွက်လိုက်ရင် ဒီဖုန်းထဲက မှတ်တမ်းကို ဖျက်ပါမယ်။ Cloud မှာ သိမ်းပြီးသားမို့ ဒီအကောင့်နဲ့ ပြန်ဝင်ရင် အကုန်ပြန်ရမယ်။',
+      'cerr_sync-pending': 'Cloud မှာ မသိမ်းရသေးလို့ အခု ထွက်လို့ မရသေးပါ — အင်တာနက် (ဒါမှမဟုတ် VPN) ချိတ်ပြီး ပြန်စမ်းပါ',
       acct_busy: 'Sync လုပ်နေသည်…', acct_ok: 'Sync ပြီးပါပြီ', acct_restoring: 'ချိတ်ဆက်နေသည်…',
       acct_privacy: 'ကိုယ်ရေးအချက်အလက်: Email လိပ်စာ (Google ဆိုရင် နာမည်ပါ) နဲ့ app ထဲက လေ့လာမှုမှတ်တမ်း (ကတ်၊ XP၊ ရမှတ်၊ ဆက်တင်) ကိုပဲ Google Firebase မှာ သိမ်းပါတယ်။ ကိုယ့်မှတ်တမ်းကို ကိုယ်ပဲ ဖတ်လို့ရပြီး ဘယ်သူ့ကိုမှ မရောင်းပါ၊ မမျှဝေပါ။',
       acct_vpn: 'တရုတ် network (SIM/WiFi) ပေါ်မှာ Google ပိတ်ထားလို့ VPN မပါရင် အကောင့်ဝင်တာ၊ sync လုပ်တာ မရပါ။ အဲ့လိုနေရာမှာ "မှတ်တမ်းနှင့် Backup" ထဲက ဖိုင်ထုတ်တာကို သုံးပါ။',
@@ -206,6 +226,15 @@
       cerr_unknown: 'တစ်ခုခု မှားသွားတယ် — ပြန်စမ်းကြည့်ပါ'
     },
     en: {
+      wl_title: 'Learn Chinese in Burmese', wl_sub: 'Textbook lessons, flashcards, quizzes',
+      wl_login: 'Sign in', wl_signup: 'Create account', wl_guest: 'Continue as guest',
+      wl_guest_note: 'Guests save nothing: everything you study is gone when you close the app. Sign in to keep your progress.',
+      acct_name: 'Name (shown in the app)', acct_need_name: 'Enter your name',
+      acct_have: 'Already have an account?', acct_no: "Don't have an account?",
+      pf_title: 'Personal details', pf_sub: 'Name, account, password',
+      pf_account: 'Account', pf_guest: 'Guest — not signed in', pf_guest_go: 'Sign in / create account',
+      pf_method: 'Signed in with', pf_m_google: 'Google', pf_m_password: 'Email + password',
+      pf_pw: 'Change password', pf_pw_sub: 'We will email you a link to set a new password', pf_pw_google: 'You signed in with Google, so change your password in your Google account',
       acct_title: 'Account & sync', acct_sub_out: 'Keep your progress when you change phones', acct_sub_in: 'Sync on · {email}',
       acct_intro: 'Sign in to keep your words, XP and lesson scores in the cloud. Sign in with the same account on a new phone and everything comes back. You can use the whole app without signing in.',
       acct_google: 'Continue with Google', acct_or: 'or with email',
@@ -214,7 +243,8 @@
       acct_reset_sent: 'Password reset link sent (check Spam too)', acct_need_email: 'Enter your email first',
       acct_signed: 'Signed in as', acct_last: 'Last sync: {t}', acct_never: 'Not synced yet',
       acct_sync: 'Sync now', acct_out: 'Sign out',
-      acct_out_note: 'Signing out keeps the progress on this phone; it only stops syncing.',
+      acct_out_note: 'Signing out removes the progress from this phone. It is saved in the cloud, so sign in again to get it all back.',
+      'cerr_sync-pending': 'Not saved to the cloud yet, so you cannot sign out — connect to the internet (or VPN) and try again',
       acct_busy: 'Syncing…', acct_ok: 'Synced', acct_restoring: 'Connecting…',
       acct_privacy: 'Privacy: only your email (and name for Google) and your study progress (cards, XP, scores, settings) are stored in Google Firebase. Only you can read your data; it is never sold or shared.',
       acct_vpn: 'Google is blocked on Chinese networks, so sign-in and sync need a VPN there. Without one, use the file export in "Backup & data".',
@@ -232,6 +262,15 @@
       'cerr_permission-denied': 'Not allowed to save to the cloud', cerr_unavailable: 'Offline — will sync later', cerr_unknown: 'Something went wrong — try again'
     },
     zh: {
+      wl_title: '用缅甸语学中文', wl_sub: '课本课文、生词卡、练习',
+      wl_login: '登录', wl_signup: '注册新账号', wl_guest: '以游客身份使用',
+      wl_guest_note: '游客模式不保存任何记录，关闭应用后学习内容全部消失。想保存记录请登录。',
+      acct_name: '名字（在应用里显示）', acct_need_name: '请输入名字',
+      acct_have: '已经有账号？', acct_no: '还没有账号？',
+      pf_title: '个人信息', pf_sub: '名字、账号、密码',
+      pf_account: '账号', pf_guest: '游客——还没登录', pf_guest_go: '登录 / 注册',
+      pf_method: '登录方式', pf_m_google: 'Google', pf_m_password: '邮箱 + 密码',
+      pf_pw: '修改密码', pf_pw_sub: '我们会把设置新密码的链接发到你的邮箱', pf_pw_google: '你用 Google 登录，请在 Google 账号里修改密码',
       acct_title: '账号与同步', acct_sub_out: '换手机也不丢学习记录', acct_sub_in: '同步已开启 · {email}',
       acct_intro: '登录后，你学过的词、XP 和课文成绩会保存在云端。换新手机时用同一个账号登录，记录就都回来了。不登录也可以使用全部功能。',
       acct_google: '用 Google 登录', acct_or: '或用邮箱',
@@ -240,7 +279,8 @@
       acct_reset_sent: '重置密码的链接已发到邮箱（也看看垃圾邮件）', acct_need_email: '请先输入邮箱',
       acct_signed: '当前账号', acct_last: '上次同步：{t}', acct_never: '还没有同步',
       acct_sync: '立即同步', acct_out: '退出登录',
-      acct_out_note: '退出后，这台手机上的记录不会删除，只是不再同步。',
+      acct_out_note: '退出后会删除这台手机上的记录。记录已保存在云端，用这个账号重新登录就能全部找回。',
+      'cerr_sync-pending': '还没保存到云端，暂时不能退出——请连接网络（或 VPN）后再试',
       acct_busy: '正在同步…', acct_ok: '已同步', acct_restoring: '正在连接…',
       acct_privacy: '隐私：只在 Google Firebase 保存你的邮箱（Google 登录时含名字）和学习记录（卡片、XP、成绩、设置）。只有你本人能读取，不会出售或分享。',
       acct_vpn: '中国网络屏蔽 Google，没有 VPN 时无法登录和同步。这种情况请用"备份"里的导出文件。',

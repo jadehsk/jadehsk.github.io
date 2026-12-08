@@ -1,6 +1,6 @@
 /* Offline cache: app files + stroke data/library fetched from jsDelivr */
-const CACHE = 'hskmm-v40';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/hsk1-lessons.js', 'data/hsk2-lessons.js', 'data/hsk3-lessons.js', 'data/placement.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'hskmm-v49';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/hsk1-lessons.js', 'data/hsk2-lessons.js', 'data/hsk3-lessons.js', 'data/placement.js', 'data/tools.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/logo-mark.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
