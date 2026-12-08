@@ -1,25 +1,5 @@
-/* HSK 2 — 《新HSK教程2》 lessons. All 15 lessons done.
-   Same shapes as hsk1-lessons.js. Vocab entries carry their own pinyin/meaning (o) because the
-   HSK 2 word list is not in the app's word data yet. Audio: audio/hsk2/L-k.mp3 (book tracks). */
-window.HSK2_PEOPLE = { bjyan: { zh: '白家月、安妮', py: 'Bái Jiāyuè, Ānnī' } };
-
-window.HSK2_LIST = [
-  { n: 1, zh: '她请我们吃了北京烤鸭', py: 'Tā qǐng wǒmen chīle Běijīng Kǎoyā', my: 'သူက ငါတို့ကို ပေကျင်းဘဲကင် ကျွေးတယ်', en: 'She treated us to Peking Duck' },
-  { n: 2, zh: '还是打车去北大吧', py: 'Háishi dǎchē qù Běidà ba', my: 'တက္ကစီနဲ့ပဲ ပေကျင်းတက္ကသိုလ် သွားရအောင်', en: 'Let’s take a taxi to Peking University instead' },
-  { n: 3, zh: '我想去西安旅游', py: 'Wǒ xiǎng qù Xī’ān lǚyóu', my: 'ရှီအန်းကို ခရီးသွားချင်တယ်', en: 'I want to visit Xi’an' },
-  { n: 4, zh: '你穿红色的很好看', py: 'Nǐ chuān hóngsè de hěn hǎokàn', my: 'အနီရောင် ဝတ်တာ လှတယ်', en: 'You look nice in red' },
-  { n: 5, zh: '第一次去中国朋友家', py: 'Dì-yī cì qù Zhōngguó péngyou jiā', my: 'တရုတ်သူငယ်ချင်းအိမ်ကို ပထမဆုံး သွားလည်ခြင်း', en: 'First visit to a Chinese friend’s home' },
-  { n: 6, zh: '小雪，生日快乐！', py: 'Xiǎoxuě, shēngrì kuàilè!', my: 'ရှောင်ရွှဲ၊ မွေးနေ့ ပျော်ရွှင်ပါစေ!', en: 'Happy birthday, Xiaoxue!' },
-  { n: 7, zh: '他篮球打得很好', py: 'Tā lánqiú dǎ de hěn hǎo', my: 'သူ ဘတ်စကက်ဘော ကောင်းကောင်း ကစားတယ်', en: 'He plays basketball well' },
-  { n: 8, zh: '虽然你忘了，但是我记得', py: 'Suīrán nǐ wàng le, dànshì wǒ jìde', my: 'မင်း မေ့သွားပေမယ့် ငါ မှတ်မိတယ်', en: 'You forgot, but I remember' },
-  { n: 9, zh: '我去买杯奶茶', py: 'Wǒ qù mǎi bēi nǎichá', my: 'နို့လက်ဖက်ရည် တစ်ခွက် သွားဝယ်မယ်', en: 'I’ll go and buy a milk tea' },
-  { n: 10, zh: '就要考试了', py: 'Jiù yào kǎoshì le', my: 'စာမေးပွဲ ဖြေရတော့မယ်', en: 'The exam is coming' },
-  { n: 11, zh: '我最喜欢吃中国菜', py: 'Wǒ zuì xǐhuan chī Zhōngguó cài', my: 'တရုတ်ဟင်း စားရတာ အကြိုက်ဆုံးပဲ', en: 'I like Chinese food best' },
-  { n: 12, zh: '这里比北京冷多了', py: 'Zhèlǐ bǐ Běijīng lěng duō le', my: 'ဒီမှာ ပေကျင်းထက် အများကြီး ပိုအေးတယ်', en: 'It’s much colder here than in Beijing' },
-  { n: 13, zh: '我们爱上中文课', py: 'Wǒmen ài shàng Zhōngwén kè', my: 'ငါတို့ တရုတ်စာ အတန်းတက်ရတာ ကြိုက်တယ်', en: 'We love our Chinese class' },
-  { n: 14, zh: '一个人过年多没意思啊', py: 'Yí ge rén guònián duō méi yìsi a', my: 'တစ်ယောက်တည်း နှစ်သစ်ကူးရတာ ဘယ်လောက် ပျင်းစရာကောင်းလဲ', en: 'How dull to spend the New Year alone' },
-  { n: 15, zh: '我想再去一次中国', py: 'Wǒ xiǎng zài qù yí cì Zhōngguó', my: 'တရုတ်ကို နောက်တစ်ခေါက် ထပ်သွားချင်တယ်', en: 'I want to go to China again' }
-];
+/* HSK 2 — lesson content (课文, grammar, exercises, 小语彩蛋 videos). Loaded only when a HSK 2 lesson is opened.
+   Words/vocab: hsk2-words.js. */
 
 window.HSK2_LESSONS = {
   1: {
@@ -404,84 +384,6 @@ window.HSK2_LESSONS = {
   }
 };
 
-window.HSK2_VOCAB = {
-  1: [
-    { track: '1-2', words: [
-      { hz: '就', o: { py: 'jiù', my: 'ပဲ (အတိအကျ)၊ …ဆိုရင် (တန်း)', pos: 'ကြိယာဝိသေသန' }, n: '你们就是她的学生 = မင်းတို့ပဲ သူ့ကျောင်းသားတွေ။ 有事就找我 = ကိစ္စရှိရင် ငါ့ကို ရှာ။' },
-      { hz: '给', at: '给我打电话', o: { py: 'gěi', my: '…ကို (…အတွက်)', pos: 'ဝိဘတ်' }, n: '给 + လူ + ကြိယာ: 给我打电话 = ငါ့ကို ဖုန်းဆက်။ (HSK 1 မှာ 给 = ပေးသည်)' },
-      { hz: '让', o: { py: 'ràng', my: 'ခိုင်းသည်၊ …ခွင့်ပြုသည်', pos: 'ကြိယာ' }, n: '让 + လူ + ကြိယာ = …ကို …ခိုင်းတယ်။' },
-      { hz: '接', star: true, o: { py: 'jiē', my: 'ကြိုသည်', pos: 'ကြိယာ' }, i: 'waving_hand' }
-    ] },
-    { track: '1-4', words: [
-      { hz: '次', o: { py: 'cì', my: 'ကြိမ်၊ ခေါက်', pos: 'ရေတွက်ပုံ' }, n: '第一次 = ပထမအကြိမ်။' },
-      { hz: '旅游', o: { py: 'lǚyóu', my: 'ခရီးသွားသည် (အလည်အပတ်)', pos: 'ကြိယာ' }, i: 'luggage', n: 'lǚ — ü အသံ (နှုတ်ခမ်းဝိုင်းပြီး “ယီ”)။' }
-    ] },
-    { track: '1-6', words: [
-      { hz: '帮忙', o: { py: 'bāngmáng', my: 'ကူညီသည်', pos: 'ကြိယာ' }, i: 'handshake', n: 'ခွဲလို့ရတဲ့ စကားလုံး — 帮个忙、帮帮忙။' },
-      { hz: '不好意思', o: { py: 'bù hǎoyìsi', my: 'အားနာပါတယ်၊ ဆောရီး', pos: 'စကားစု' }, n: '对不起 ထက် ပေါ့တယ် — သေးသေးလေး အားနာရင် သုံးတယ်။' },
-      { hz: '已经', o: { py: 'yǐjīng', my: '…ပြီးပြီ (ရှိနှင့်ပြီ)', pos: 'ကြိယာဝိသေသန' }, n: '已经……了 တွဲသုံးလေ့ရှိ: 我已经到北京了။' },
-      { hz: '那', at: '那我给他', o: { py: 'nà', my: 'ဒါဆိုရင်', pos: 'သမ္ဗန္ဓ' } }
-    ] },
-    { track: '1-8', words: [
-      { hz: '介绍', o: { py: 'jièshào', my: 'မိတ်ဆက်သည်၊ ရှင်းပြသည်', pos: 'ကြိယာ' }, n: '给你介绍一下 = မိတ်ဆက်ပေးမယ်။' },
-      { hz: '有时', o: { py: 'yǒushí', my: 'တစ်ခါတလေ', pos: 'ကြိယာဝိသေသန' } },
-      { hz: '懂', o: { py: 'dǒng', my: 'နားလည်သည်', pos: 'ကြိယာ' }, i: 'lightbulb' },
-      { hz: '意思', o: { py: 'yìsi', my: 'အဓိပ္ပာယ်၊ ဆိုလိုရင်း', pos: 'နာမ်' }, n: '思 ကို အသံပေါ့ (yìsi)။' }
-    ], proper: [{ zh: '北京烤鸭', py: 'Běijīng Kǎoyā', my: 'ပေကျင်းဘဲကင်' }] }
-  ],
-  2: [
-    { track: '2-2', words: [
-      { hz: '公交车', o: { py: 'gōngjiāochē', my: 'ဘတ်စ်ကား', pos: 'နာမ်' }, i: 'directions_bus' },
-      { hz: '但', o: { py: 'dàn', my: 'ဒါပေမယ့်', pos: 'သမ္ဗန္ဓ' } },
-      { hz: '车站', o: { py: 'chēzhàn', my: 'ကားမှတ်တိုင်၊ ဘူတာ', pos: 'နာမ်' }, i: 'signpost' },
-      { hz: '远', o: { py: 'yuǎn', my: 'ဝေးသော', pos: 'နာမဝိသေသန' }, n: '离……远 = …နဲ့ ဝေးတယ် (သင်ခန်းစာ ၉)။' },
-      { hz: '打车', o: { py: 'dǎchē', my: 'တက္ကစီ ငှားစီးသည်', pos: 'ကြိယာ' }, i: 'local_taxi' },
-      { hz: '还是', o: { py: 'háishi', my: '…ပဲ …တာ ကောင်းမယ်', pos: 'ကြိယာဝိသေသန' }, n: '还是……吧 = ရွေးချယ်တာ/အကြံပေးတာ။' }
-    ], proper: [{ zh: '北京大学', py: 'Běijīng Dàxué', my: 'ပေကျင်းတက္ကသိုလ် (北大 Běidà)' }] },
-    { track: '2-4', words: [
-      { hz: '啊', o: { py: 'a', my: '(အာမေဍိတ်) …ပဲ/…ပေါ့', pos: 'ပစ္စည်း' }, n: 'စာကြောင်းဆုံးမှာ အံ့သြတာ၊ သဘောတူတာ — 人真多啊!、是啊。' },
-      { hz: '万', o: { py: 'wàn', my: 'သောင်း (၁၀,၀၀၀)', pos: 'ဂဏန်း' }, n: '四万 = ၄၀,၀၀၀။ တရုတ်က 万 နဲ့ ရေတွက်တယ် — 十万 = တစ်သိန်း။' },
-      { hz: '名', o: { py: 'míng', my: 'ယောက် (လူ ရေတွက်ပုံ)', pos: 'ရေတွက်ပုံ' }, n: '个 ထက် ပိုတရားဝင်တယ်: 四万多名学生။' },
-      { hz: '网上', o: { py: 'wǎngshang', my: 'အင်တာနက်ပေါ်၊ အွန်လိုင်း', pos: 'နာမ်' }, i: 'language' },
-      { hz: '外国', o: { py: 'wàiguó', my: 'နိုင်ငံခြား', pos: 'နာမ်' }, i: 'public' },
-      { hz: '间', o: { py: 'jiān', my: 'ခန်း (အခန်း ရေတွက်ပုံ)', pos: 'ရေတွက်ပုံ' }, n: '一间教室 = စာသင်ခန်း တစ်ခန်း။' },
-      { hz: '教室', o: { py: 'jiàoshì', my: 'စာသင်ခန်း', pos: 'နာမ်' }, i: 'meeting_room' }
-    ] },
-    { track: '2-6', words: [
-      { hz: '票', o: { py: 'piào', my: 'လက်မှတ်', pos: 'နာမ်' }, i: 'confirmation_number', n: '电影票 = ရုပ်ရှင်လက်မှတ်၊ 车票 = ကားလက်မှတ်။' },
-      { hz: '别', o: { py: 'bié', my: 'မ…နဲ့', pos: 'ကြိယာဝိသေသန' }, n: '别……了 = မ…တော့နဲ့။ 不要 နဲ့ အဓိပ္ပာယ်တူ။' }
-    ] },
-    { track: '2-8', words: [
-      { hz: '过来', o: { py: 'guòlái', my: 'ဒီဘက် လာသည်', pos: 'ကြိယာ' }, n: 'ပြောသူဆီ ဦးတည်လာတာ။' }
-    ] }
-  ],
-  3: [
-    { track: '3-2', words: [
-      { hz: '回来', o: { py: 'huílái', my: 'ပြန်လာသည်', pos: 'ကြိယာ' }, i: 'home' },
-      { hz: '这么', o: { py: 'zhème', my: 'ဒီလောက်', pos: 'နာမ်စား' }, n: '这么晚 = ဒီလောက် နောက်ကျ။' },
-      { hz: '完', o: { py: 'wán', my: 'ပြီးဆုံးသည်', pos: 'ကြိယာ' }, n: 'ကြိယာ + 完 = …လို့ ပြီး: 做完、吃完။' }
-    ] },
-    { track: '3-4', words: [
-      { hz: '一起', o: { py: 'yìqǐ', my: 'အတူတူ', pos: 'ကြိယာဝိသေသန' }, i: 'group', n: '一 + tone 3 → yì။' },
-      { hz: '出去', o: { py: 'chūqù', my: 'အပြင်ထွက်သည်', pos: 'ကြိယာ' }, i: 'logout' }
-    ] },
-    { track: '3-6', words: [
-      { hz: '洗', o: { py: 'xǐ', my: 'ဆေးသည်၊ လျှော်သည်', pos: 'ကြိယာ' }, i: 'wash' },
-      { hz: '自己', o: { py: 'zìjǐ', my: 'ကိုယ်တိုင်', pos: 'နာမ်စား' }, n: 'z — လျှာကို သွားနောက်မှာ ထောက် (zh နဲ့ မရောနဲ့)။' },
-      { hz: '拿', o: { py: 'ná', my: 'ယူသည်၊ ကိုင်သည်', pos: 'ကြိယာ' }, i: 'back_hand' },
-      { hz: '手', o: { py: 'shǒu', my: 'လက်', pos: 'နာမ်' }, i: 'pan_tool' },
-      { hz: '为什么', o: { py: 'wèi shénme', my: 'ဘာကြောင့်', pos: 'စကားစု' }, n: '为 ကို wèi (tone 4) လို့ ဖတ်တယ်။' },
-      { hz: '不错', o: { py: 'búcuò', my: 'မဆိုးဘူး၊ ကောင်းတယ်', pos: 'နာမဝိသေသန' }, n: '不 + tone 4 → bú။' }
-    ] },
-    { track: '3-8', words: [
-      { hz: '送', o: { py: 'sòng', my: 'လိုက်ပို့သည်၊ လက်ဆောင်ပေးသည်', pos: 'ကြိယာ' }, n: 'ဒီမှာ “ကလေးကို ကျောင်းလိုက်ပို့” — 送孩子去学校။' },
-      { hz: '回去', o: { py: 'huíqù', my: 'ပြန်သွားသည်', pos: 'ကြိယာ' }, n: '回来 (ပြောသူဆီ ပြန်လာ) ↔ 回去 (ဟိုဘက် ပြန်သွား)။' },
-      { hz: '每', o: { py: 'měi', my: 'တိုင်း', pos: 'နာမ်စား' }, n: '每天都…… = နေ့တိုင်း… (每 နဲ့ 都 တွဲလေ့ရှိ)။' },
-      { hz: '累', o: { py: 'lèi', my: 'ပင်ပန်းသော', pos: 'နာမဝိသေသန' }, i: 'bedtime' }
-    ] }
-  ]
-};
-
 window.HSK2_BONUS = {
   1: {
     video: 'video/H2-L01.mp4', title: '北京烤鸭的吃法', titleMy: 'ပေကျင်းဘဲကင် စားနည်း',
@@ -565,20 +467,6 @@ window.HSK2_BONUS = {
     ]
   }
 };
-
-/* short English glosses (for the “meaning in English” setting and search) */
-window.HSK2_EN = {
-  就: 'exactly; then', 给: 'to; for', 让: 'let; ask (sb to do)', 接: 'pick up; meet', 次: 'time (occurrence)', 旅游: 'travel', 帮忙: 'help', 不好意思: 'sorry; excuse me',
-  已经: 'already', 那: 'then; in that case', 介绍: 'introduce', 有时: 'sometimes', 懂: 'understand', 意思: 'meaning',
-  公交车: 'bus', 但: 'but', 车站: 'stop; station', 远: 'far', 打车: 'take a taxi', 还是: 'had better', 啊: '(particle of exclamation)', 万: 'ten thousand',
-  名: '(measure word for people)', 网上: 'online', 外国: 'foreign country', 间: '(measure word for rooms)', 教室: 'classroom', 票: 'ticket', 别: "don't", 过来: 'come over',
-  回来: 'come back', 这么: 'so; this', 完: 'finish', 一起: 'together', 出去: 'go out', 洗: 'wash', 自己: 'oneself', 拿: 'take; hold', 手: 'hand',
-  为什么: 'why', 不错: 'not bad; pretty good', 送: 'take (sb somewhere); give', 回去: 'go back', 每: 'every', 累: 'tired'
-};
-
-/* ---------- Lessons 4–6 ---------- */
-window.HSK2_PEOPLE.lyy = { zh: '刘爷爷', py: 'Liú yéye' };
-
 Object.assign(window.HSK2_LESSONS, {
   4: {
     goals: [
@@ -967,87 +855,6 @@ Object.assign(window.HSK2_LESSONS, {
   }
 });
 
-Object.assign(window.HSK2_VOCAB, {
-  4: [
-    { track: '4-2', words: [
-      { hz: '过', at: '来过', o: { py: 'guo', my: '…ဖူးသည် (အတိတ် အတွေ့အကြုံ)', pos: 'ပစ္စည်း' }, n: 'ကြိယာနောက်မှာ ကပ်ပြီး အသံပေါ့ (guo) ဖတ်တယ်: 来过、吃过။ အငြင်း: 没 + ကြိယာ + 过။' },
-      { hz: '商场', o: { py: 'shāngchǎng', my: 'ကုန်တိုက်', pos: 'နာမ်' }, i: 'storefront', n: 'sh — လျှာဖျားကို နောက်နည်းနည်း ကော့ (s နဲ့ မရောနဲ့)။' },
-      { hz: '进去', o: { py: 'jìnqù', my: '(အထဲ) ဝင်သွားသည်', pos: 'ကြိယာ' }, i: 'login' },
-      { hz: '条', at: '买条', o: { py: 'tiáo', my: 'ထည်/ကောင် (ရှည်မျောမျော ပစ္စည်း ရေတွက်ပုံ)', pos: 'ရေတွက်ပုံ' }, n: '一条裤子 (ဘောင်းဘီ)၊ 一条鱼 (ငါး)၊ 一条路 (လမ်း)။' },
-      { hz: '裤子', o: { py: 'kùzi', my: 'ဘောင်းဘီ', pos: 'နာမ်' }, i: 'apparel' }
-    ] },
-    { track: '4-4', words: [
-      { hz: '白色', o: { py: 'báisè', my: 'အဖြူရောင်', pos: 'နာမ်' }, i: 'circle' },
-      { hz: '因为', o: { py: 'yīnwèi', my: '…ကြောင့်၊ …လို့', pos: 'သမ္ဗန္ဓ' }, n: '因为…，所以… — အကြောင်းရင်းကို အရင်ပြော။' },
-      { hz: '试', star: true, at: '试试', o: { py: 'shì', my: 'စမ်းသည်၊ (ဝတ်) ကြည့်သည်', pos: 'ကြိယာ' }, n: '试试 = စမ်းကြည့်။ ဒီမှာ “ဝတ်ကြည့်” ဆိုတဲ့ အဓိပ္ပာယ်။' },
-      { hz: '红色', o: { py: 'hóngsè', my: 'အနီရောင်', pos: 'နာမ်' }, i: 'favorite' },
-      { hz: '所以', o: { py: 'suǒyǐ', my: 'ဒါကြောင့်', pos: 'သမ္ဗန္ဓ' }, n: '所 tone 3 + 以 tone 3 → suó yǐ လို့ ဖတ်တယ် (tone 3 နှစ်လုံးဆက်ရင် ရှေ့က tone 2)။' }
-    ] },
-    { track: '4-6', words: [
-      { hz: '书包', o: { py: 'shūbāo', my: 'ကျောင်းလွယ်အိတ်', pos: 'နာမ်' }, i: 'backpack' },
-      { hz: '过去', o: { py: 'guòqù', my: '(ဟိုဘက်) ကူးသွားသည်', pos: 'ကြိယာ' }, n: '过来 (ဒီဘက် လာ) ↔ 过去 (ဟိုဘက် သွား)။' },
-      { hz: '绿色', o: { py: 'lǜsè', my: 'အစိမ်းရောင်', pos: 'နာမ်' }, i: 'eco', n: 'ü — “ယူ” ပြောတဲ့ နှုတ်ခမ်းပုံနဲ့ “အီ” ဖတ် (lù နဲ့ မရောနဲ့)။' },
-      { hz: '黑色', o: { py: 'hēisè', my: 'အနက်ရောင်', pos: 'နာမ်' }, i: 'dark_mode' },
-      { hz: '更', star: true, o: { py: 'gèng', my: 'ပို၍', pos: 'ကြိယာဝိသေသန' }, n: '更好看 = ပိုလှတယ်။ နှိုင်းယှဉ်ရာမှာ 很 အစား 更 သုံး။' }
-    ] },
-    { track: '4-8', words: [
-      { hz: '颜色', o: { py: 'yánsè', my: 'အရောင်', pos: 'နာမ်' }, i: 'palette', n: '什么颜色？ = ဘာအရောင်လဲ။' }
-    ] }
-  ],
-  5: [
-    { track: '5-2', words: [
-      { hz: '快', at: '快下来', o: { py: 'kuài', my: 'မြန်မြန်၊ မြန်သော', pos: 'ကြိယာဝိသေသန' }, n: '快 + ကြိယာ = မြန်မြန် …: 快下来、快进来။' },
-      { hz: '下来', o: { py: 'xiàlái', my: 'ဆင်းလာသည်', pos: 'ကြိယာ' }, i: 'south' },
-      { hz: '上来', o: { py: 'shànglái', my: 'တက်လာသည်', pos: 'ကြိယာ' }, i: 'north' },
-      { hz: '上去', o: { py: 'shàngqù', my: 'တက်သွားသည်', pos: 'ကြိယာ' }, n: 'ပြောသူ အောက်မှာ ရှိရင် 上去၊ အပေါ်မှာ ရှိရင် 上来။' },
-      { hz: '下面', o: { py: 'xiàmian', my: 'အောက်ဘက်', pos: 'နာမ်' }, n: '上面 (အပေါ်)၊ 下面 (အောက်)၊ 里面 (အထဲ)၊ 外面 (အပြင်)။' },
-      { hz: '面', at: '下面', o: { py: 'miàn', my: '…ဘက် (နေရာပြ နောက်ဆက်)', pos: 'နောက်ဆက်' }, n: '上/下/里/外/前/后 + 面 = နေရာပြ နာမ်။' },
-      { hz: '等', o: { py: 'děng', my: 'စောင့်သည်', pos: 'ကြိယာ' }, i: 'hourglass_top' },
-      { hz: '一会儿', o: { py: 'yíhuìr', my: 'ခဏ၊ ခဏနေ', pos: 'ရေတွက်ပုံ' }, n: '一 + tone 4 (会) → yí။ 一会儿就… = ခဏနေ (ချက်ချင်း)…။' },
-      { hz: '下去', o: { py: 'xiàqù', my: 'ဆင်းသွားသည်', pos: 'ကြိယာ' } }
-    ] },
-    { track: '5-4', words: [
-      { hz: '进来', o: { py: 'jìnlái', my: '(အထဲ) ဝင်လာသည်', pos: 'ကြိယာ' }, i: 'door_open' },
-      { hz: '爷爷', o: { py: 'yéye', my: 'အဘိုး', pos: 'နာမ်' }, i: 'elderly', n: 'အဖေ့ဘက်က အဘိုး။ အသက်ကြီးသူကို “姓 + 爷爷” လို့လည်း ခေါ်တယ် (刘爷爷)။' },
-      { hz: '奶奶', o: { py: 'nǎinai', my: 'အဘွား', pos: 'နာမ်' }, i: 'elderly_woman' },
-      { hz: '礼物', star: true, o: { py: 'lǐwù', my: 'လက်ဆောင်', pos: 'နာမ်' }, i: 'redeem' },
-      { hz: '准备', o: { py: 'zhǔnbèi', my: 'ပြင်ဆင်သည်', pos: 'ကြိယာ' }, n: 'zh — လျှာဖျား ကော့ (z နဲ့ မရောနဲ့)။' }
-    ] },
-    { track: '5-6', words: [
-      { hz: '奶茶', o: { py: 'nǎichá', my: 'နို့လက်ဖက်ရည် (ပုလဲ)', pos: 'နာမ်' }, i: 'local_cafe' },
-      { hz: '跟', at: '跟我', o: { py: 'gēn', my: '…နဲ့၊ နောက်က လိုက်သည်', pos: 'ဝိဘတ်' }, n: '跟我去 = ငါနဲ့ (ငါ့နောက် လိုက်ပြီး) သွား။' }
-    ] },
-    { track: '5-8', words: [
-      { hz: '走', o: { py: 'zǒu', my: 'လမ်းလျှောက်သည်၊ သွားသည်', pos: 'ကြိယာ' }, i: 'directions_walk' },
-      { hz: '酒店', o: { py: 'jiǔdiàn', my: 'ဟိုတယ်', pos: 'နာမ်' }, i: 'hotel', n: '酒 (အရက်) ပါပေမယ့် “ဟိုတယ်” လို့ အဓိပ္ပာယ်ရတယ်။' }
-    ] }
-  ],
-  6: [
-    { track: '6-2', words: [
-      { hz: '生日', o: { py: 'shēngrì', my: 'မွေးနေ့', pos: 'နာမ်' }, i: 'cake' },
-      { hz: '忘', o: { py: 'wàng', my: 'မေ့သည်', pos: 'ကြိယာ' }, n: '别忘了 = မမေ့နဲ့နော်။' },
-      { hz: '画', o: { py: 'huà', my: 'ပုံဆွဲသည်၊ ပုံ', pos: 'ကြိယာ' }, i: 'brush', n: '画画 = ပုံဆွဲ (ပထမ 画 ကြိယာ၊ ဒုတိယ 画 နာမ်)။' },
-      { hz: '画笔', star: true, o: { py: 'huàbǐ', my: 'ရောင်စုံခဲတံ၊ ပန်းချီစုတ်တံ', pos: 'နာမ်' }, i: 'stylus' },
-      { hz: '蛋糕', star: true, o: { py: 'dàngāo', my: 'ကိတ်မုန့်', pos: 'နာမ်' }, i: 'cake' }
-    ] },
-    { track: '6-4', words: [
-      { hz: '快乐', o: { py: 'kuàilè', my: 'ပျော်ရွှင်သော', pos: 'နာမဝိသေသန' }, i: 'sentiment_very_satisfied', n: '生日快乐！ = မွေးနေ့ ပျော်ရွှင်ပါစေ!' },
-      { hz: '打开', o: { py: 'dǎkāi', my: 'ဖွင့်သည်', pos: 'ကြိယာ' }, i: 'package_2' }
-    ] },
-    { track: '6-6', words: [
-      { hz: '长', at: '长长', o: { py: 'cháng', my: 'ရှည်သော', pos: 'နာမဝိသေသန' }, n: '多音字: cháng (ရှည်) ↔ zhǎng (ကြီးထွား၊ 长大)။ ဒီမှာ cháng။' },
-      { hz: '鱼', o: { py: 'yú', my: 'ငါး', pos: 'နာမ်' }, i: 'set_meal', n: 'yu = ü အသံ (“ယူ” နှုတ်ခမ်းနဲ့ “အီ”)။' },
-      { hz: '肉', o: { py: 'ròu', my: 'အသား', pos: 'နာမ်' }, i: 'kebab_dining' },
-      { hz: '过', at: '过生日', o: { py: 'guò', my: '(နေ့ထူးနေ့မြတ်) ကျင်းပသည်၊ ဖြတ်သန်းသည်', pos: 'ကြိယာ' }, n: '过生日 = မွေးနေ့ ကျင်းပ။ L4 ရဲ့ 过 (guo၊ …ဖူး) နဲ့ မတူဘူး — ဒီမှာ tone 4 guò။' },
-      { hz: '地', at: '兴地', o: { py: 'de', my: '…စွာ (ကြိယာရှေ့ ဝိဘတ်)', pos: 'ပစ္စည်း' }, n: '多音字: de (…စွာ) ↔ dì (မြေ၊ 地铁)။ 的/地/得 သုံးလုံးလုံး de လို့ ဖတ်တယ်။' }
-    ] },
-    { track: '6-8', words: [
-      { hz: '床', o: { py: 'chuáng', my: 'ကုတင်', pos: 'နာမ်' }, i: 'bed', n: '上床 = အိပ်ရာဝင်။' },
-      { hz: '舒服', o: { py: 'shūfu', my: 'သက်တောင့်သက်သာ ရှိသော', pos: 'နာမဝိသေသန' }, n: 'AABB: 舒舒服服 (shūshūfúfú)။' }
-    ] }
-  ]
-});
-
 Object.assign(window.HSK2_BONUS, {
   5: {
     video: 'video/H2-L05.mp4', title: '中国人打招呼的方式', titleMy: 'တရုတ်လူတွေ နှုတ်ဆက် ခေါ်ဝေါ်ပုံ',
@@ -1105,14 +912,6 @@ Object.assign(window.HSK2_BONUS, {
       { t: 75, zh: '人们过生日时，会吃什么特别的食物？', py: 'rénmen guò shēngrì shí, huì chī shénme tèbié de shíwù?', my: 'မွေးနေ့မှာ ဘာထူးခြားတဲ့ အစားအစာ စားကြလဲ။' }
     ]
   }
-});
-
-Object.assign(window.HSK2_EN, {
-  过: 'particle of experience; spend (a day)', 商场: 'shopping mall', 进去: 'go in', 条: '(measure word for long things)', 裤子: 'trousers',
-  白色: 'white', 因为: 'because', 试: 'try', 红色: 'red', 所以: 'so; therefore', 书包: 'schoolbag', 过去: 'go over', 绿色: 'green', 黑色: 'black', 更: 'even more', 颜色: 'colour',
-  快: 'quickly; fast', 下来: 'come down', 上来: 'come up', 上去: 'go up', 下面: 'below; downstairs', 面: '(suffix of location)', 等: 'wait', 一会儿: 'a moment', 下去: 'go down',
-  进来: 'come in', 爷爷: 'grandpa', 奶奶: 'grandma', 礼物: 'gift', 准备: 'prepare', 奶茶: 'milk tea', 跟: 'with; follow', 走: 'walk', 酒店: 'hotel',
-  生日: 'birthday', 忘: 'forget', 画: 'draw; painting', 画笔: 'colour pen', 蛋糕: 'cake', 快乐: 'happy', 打开: 'open', 长: 'long', 鱼: 'fish', 肉: 'meat', 地: '(structural particle)', 床: 'bed', 舒服: 'comfortable'
 });
 
 /* ---------- Lessons 7–9 ---------- */
@@ -1501,83 +1300,6 @@ Object.assign(window.HSK2_LESSONS, {
   }
 });
 
-Object.assign(window.HSK2_VOCAB, {
-  7: [
-    { track: '7-2', words: [
-      { hz: '从', o: { py: 'cóng', my: '…ကနေ', pos: 'ဝိဘတ်' }, n: '从北京回来 = ပေကျင်းကနေ ပြန်လာ။ c — “ts” လေထွက် (ch နဲ့ မရောနဲ့)။' },
-      { hz: '往', o: { py: 'wǎng', my: '…ဘက်ကို (ဦးတည်)', pos: 'ဝိဘတ်' }, n: '往外跑 = အပြင်ဘက်ကို ပြေး။' },
-      { hz: '跑', o: { py: 'pǎo', my: 'ပြေးသည်', pos: 'ကြိယာ' }, i: 'directions_run' },
-      { hz: '打', at: '打篮球', o: { py: 'dǎ', my: '(ဘော) ကစားသည်', pos: 'ကြိယာ' }, n: '打篮球 (ဘတ်စကက်ဘော)၊ 打车 (တက္ကစီ ငှား)၊ 打电话 (ဖုန်းဆက်) — 打 က အဓိပ္ပာယ် များတယ်။' },
-      { hz: '篮球', o: { py: 'lánqiú', my: 'ဘတ်စကက်ဘော', pos: 'နာမ်' }, i: 'sports_basketball' }
-    ] },
-    { track: '7-4', words: [
-      { hz: '运动', o: { py: 'yùndòng', my: 'အားကစား၊ လေ့ကျင့်ခန်း လုပ်သည်', pos: 'နာမ်' }, i: 'fitness_center', n: 'ü: yùn — “ယွင်” နီးပါး။' },
-      { hz: '踢', o: { py: 'tī', my: 'ကန်သည်', pos: 'ကြိယာ' }, n: '踢足球 = ဘောလုံးကန်။ ဘောလုံးကို 打 မသုံးဘူး။' },
-      { hz: '足球', o: { py: 'zúqiú', my: 'ဘောလုံး (ကန်ဘော)', pos: 'နာမ်' }, i: 'sports_soccer' },
-      { hz: '球', at: '踢球', o: { py: 'qiú', my: 'ဘော', pos: 'နာမ်' }, i: 'sports_baseball' },
-      { hz: '得', at: '踢得', o: { py: 'de', my: '(ကြိယာ နောက် အခြေအနေ ပြ ဝိဘတ်)', pos: 'ပစ္စည်း' }, n: '多音字: de (跑得快) ↔ dé (得到 ရရှိ) ↔ děi (ရမယ်)။ ဒီမှာ de။' }
-    ] },
-    { track: '7-6', words: [
-      { hz: '跑步', o: { py: 'pǎobù', my: 'အပြေး လေ့ကျင့်သည်', pos: 'ကြိယာ' }, i: 'directions_run', n: '跑步 က ခွဲလို့ရတဲ့ စကားလုံး: 跑步跑得快။' },
-      { hz: '游泳', o: { py: 'yóuyǒng', my: 'ရေကူးသည်', pos: 'ကြိယာ' }, i: 'pool' },
-      { hz: '游', at: '游得', o: { py: 'yóu', my: 'ကူးသည် (ရေ)', pos: 'ကြိယာ' } }
-    ] },
-    { track: '7-8', words: [
-      { hz: '爱好', o: { py: 'àihào', my: 'ဝါသနာ', pos: 'နာမ်' }, i: 'interests' },
-      { hz: '开始', o: { py: 'kāishǐ', my: 'စတင်သည်', pos: 'ကြိယာ' }, i: 'play_arrow', n: '从…开始 = …ကတည်းက စပြီး။' }
-    ] }
-  ],
-  8: [
-    { track: '8-2', words: [
-      { hz: '手表', o: { py: 'shǒubiǎo', my: 'လက်ပတ်နာရီ', pos: 'နာမ်' }, i: 'watch', n: '一块手表 — နာရီကို 块 နဲ့ ရေတွက်။' },
-      { hz: '左边', o: { py: 'zuǒbian', my: 'ဘယ်ဘက်', pos: 'နာမ်' }, i: 'west' },
-      { hz: '左', at: '左边', o: { py: 'zuǒ', my: 'ဘယ်', pos: 'နာမ်' } },
-      { hz: '比', o: { py: 'bǐ', my: '…ထက်', pos: 'ဝိဘတ်' }, n: 'A 比 B + နာမဝိသေသန = A က B ထက် …။' },
-      { hz: '右边', o: { py: 'yòubian', my: 'ညာဘက်', pos: 'နာမ်' }, i: 'east' },
-      { hz: '右', at: '右边', o: { py: 'yòu', my: 'ညာ', pos: 'နာမ်' } }
-    ] },
-    { track: '8-4', words: [
-      { hz: '记得', o: { py: 'jìde', my: 'မှတ်မိသည်', pos: 'ကြိယာ' }, n: '记得 ↔ 忘 (မေ့)။' },
-      { hz: '爱情片', star: true, o: { py: 'àiqíngpiàn', my: 'အချစ်ဇာတ်ကား', pos: 'နာမ်' }, i: 'movie' },
-      { hz: '有意思', o: { py: 'yǒu yìsi', my: 'စိတ်ဝင်စားဖို့ ကောင်းသော', pos: 'နာမဝိသေသန' }, n: '没意思 = ပျင်းစရာ။ 有 tone 3 + 意 → yǒu yìsi။' }
-    ] },
-    { track: '8-6', words: [
-      { hz: '点', at: '点这么多菜', o: { py: 'diǎn', my: '(ဟင်း) မှာသည်', pos: 'ကြိယာ' }, n: '点菜 = ဟင်းမှာ။ 一点儿 (နည်းနည်း)၊ 八点 (နာရီ) နဲ့ အဓိပ္ပာယ် မတူ။' },
-      { hz: '虽然', o: { py: 'suīrán', my: '…ပေမယ့်', pos: 'သမ္ဗန္ဓ' } },
-      { hz: '但是', o: { py: 'dànshì', my: 'ဒါပေမယ့်', pos: 'သမ္ဗန္ဓ' } },
-      { hz: '花', at: '花了', o: { py: 'huā', my: '(ပိုက်ဆံ/အချိန်) သုံးသည်', pos: 'ကြိယာ' }, n: '花 = ပန်း (နာမ်) လည်း ဖြစ်တယ်။ ဒီမှာ 花钱 = ပိုက်ဆံ သုံး။' }
-    ] },
-    { track: '8-8', words: [
-      { hz: '妻子', o: { py: 'qīzi', my: 'ဇနီး', pos: 'နာမ်' } },
-      { hz: '丈夫', o: { py: 'zhàngfu', my: 'ခင်ပွန်း', pos: 'နာမ်' } },
-      { hz: '饭馆', o: { py: 'fànguǎn', my: 'စားသောက်ဆိုင်', pos: 'နာမ်' }, i: 'restaurant' }
-    ] }
-  ],
-  9: [
-    { track: '9-2', words: [
-      { hz: '坏', o: { py: 'huài', my: 'ပျက်စီးသော၊ ဆိုးသော', pos: 'နာမဝိသေသန' }, n: '裤子坏了 = ဘောင်းဘီ ပေါက်/ပျက်သွားပြီ။' },
-      { hz: '旁边', o: { py: 'pángbiān', my: 'ဘေး', pos: 'နာမ်' } },
-      { hz: '男孩儿', o: { py: 'nánháir', my: 'ကောင်လေး', pos: 'နာမ်' }, i: 'boy', n: '女孩儿 = ကောင်မလေး။' },
-      { hz: '这样', o: { py: 'zhèyàng', my: 'ဒီလို', pos: 'နာမ်စား' } },
-      { hz: '个子', o: { py: 'gèzi', my: 'အရပ်', pos: 'နာမ်' }, i: 'height', n: '个子很高 = အရပ်ရှည်တယ်။' },
-      { hz: '那么', at: '那么高', o: { py: 'nàme', my: 'အဲ့လောက်', pos: 'နာမ်စား' } },
-      { hz: '高', o: { py: 'gāo', my: 'မြင့်သော', pos: 'နာမဝိသေသန' } }
-    ] },
-    { track: '9-4', words: [
-      { hz: '门口', o: { py: 'ménkǒu', my: 'ဝင်ပေါက်', pos: 'နာမ်' }, i: 'door_front' },
-      { hz: '咖啡', o: { py: 'kāfēi', my: 'ကော်ဖီ', pos: 'နာမ်' }, i: 'coffee' },
-      { hz: '离', o: { py: 'lí', my: '…ကနေ (အကွာအဝေး)', pos: 'ကြိယာ' }, n: 'A 离 B 远/近 = A က B ကနေ ဝေး/နီး။' }
-    ] },
-    { track: '9-6', words: [
-      { hz: '近', o: { py: 'jìn', my: 'နီးသော', pos: 'နာမဝိသေသန' }, n: '近 ↔ 远 (ဝေး)။' },
-      { hz: '走路', o: { py: 'zǒulù', my: 'လမ်းလျှောက်သည်', pos: 'ကြိယာ' }, i: 'directions_walk' }
-    ] },
-    { track: '9-8', words: [
-      { hz: '周', at: '这周', o: { py: 'zhōu', my: 'အပတ်', pos: 'နာမ်' }, i: 'date_range', n: '这周 = ဒီအပတ်၊ 周末 = စနေ တနင်္ဂနွေ။' }
-    ] }
-  ]
-});
-
 Object.assign(window.HSK2_BONUS, {
   8: {
     video: 'video/H2-L08.mp4', title: '中国人对数字的喜好', titleMy: 'တရုတ်လူတွေ နှစ်သက်တဲ့ ဂဏန်းများ',
@@ -1629,14 +1351,6 @@ Object.assign(window.HSK2_BONUS, {
       { t: 95, zh: '你们国家的人都喜欢什么饮品？', py: 'Nǐmen guójiā de rén dōu xǐhuan shénme yǐnpǐn?', my: 'မင်းတို့ နိုင်ငံက လူတွေ ဘာအဖျော်ယမကာ ကြိုက်ကြလဲ။' }
     ]
   }
-});
-
-Object.assign(window.HSK2_EN, {
-  从: 'from', 往: 'towards', 跑: 'run', 打: 'play (ball games)', 篮球: 'basketball', 运动: 'sports; exercise', 踢: 'kick', 足球: 'football', 球: 'ball', 得: '(complement particle)',
-  跑步: 'run; jog', 游泳: 'swim', 游: 'swim', 爱好: 'hobby', 开始: 'start',
-  手表: 'watch', 左边: 'left side', 左: 'left', 比: 'than', 右边: 'right side', 右: 'right', 记得: 'remember', 爱情片: 'romantic movie', 有意思: 'interesting',
-  点: 'order (food)', 虽然: 'although', 但是: 'but', 花: 'spend', 妻子: 'wife', 丈夫: 'husband', 饭馆: 'restaurant',
-  坏: 'bad; broken', 旁边: 'side; next to', 男孩儿: 'boy', 这样: 'like this', 个子: 'height', 那么: 'so; like that', 高: 'tall; high', 门口: 'doorway', 咖啡: 'coffee', 离: 'be away from', 近: 'near', 走路: 'walk', 周: 'week'
 });
 
 /* ---------- Lessons 10–12 ---------- */
@@ -2029,77 +1743,6 @@ Object.assign(window.HSK2_LESSONS, {
   }
 });
 
-Object.assign(window.HSK2_VOCAB, {
-  10: [
-    { track: '10-2', words: [
-      { hz: '开学', o: { py: 'kāixué', my: 'ကျောင်းဖွင့်သည်', pos: 'ကြိယာ' }, i: 'school' },
-      { hz: '门', o: { py: 'mén', my: 'တံခါး', pos: 'နာမ်' }, i: 'door_front' },
-      { hz: '后面', o: { py: 'hòumiàn', my: 'နောက်ဘက်', pos: 'နာမ်' } },
-      { hz: '笔', o: { py: 'bǐ', my: 'ဘောပင်၊ ခဲတံ', pos: 'နာမ်' }, i: 'edit' },
-      { hz: '帮', o: { py: 'bāng', my: 'ကူညီသည်', pos: 'ကြိယာ' }, i: 'volunteer_activism', n: '帮 + လူ + ကြိယာ = …ကို …ပေး: 帮你准备။' }
-    ] },
-    { track: '10-4', words: [
-      { hz: '考试', o: { py: 'kǎoshì', my: 'စာမေးပွဲ (ဖြေသည်)', pos: 'ကြိယာ' }, i: 'quiz' },
-      { hz: '词', at: '这些词', o: { py: 'cí', my: 'စကားလုံး', pos: 'နာမ်' }, n: 'c — “ts” လေထွက်။' },
-      { hz: '本子', o: { py: 'běnzi', my: 'မှတ်စုစာအုပ်', pos: 'နာမ်' }, i: 'book' },
-      { hz: '错', at: '做错', o: { py: 'cuò', my: 'မှားသော', pos: 'နာမဝိသေသန' }, n: 'ကြိယာ + 错 = …မှား: 做错、写错။' },
-      { hz: '题', o: { py: 'tí', my: 'မေးခွန်း၊ ပုစ္ဆာ', pos: 'နာမ်' } },
-      { hz: '还是', at: '考试还是', o: { py: 'háishi', my: '…လား (ရွေးခိုင်း)', pos: 'သမ္ဗန္ဓ' }, n: 'A 还是 B？ = A လား B လား။ L2 ရဲ့ 还是…吧 (…ပဲ လုပ်ရအောင်) နဲ့ မတူ။' }
-    ] },
-    { track: '10-6', words: [
-      { hz: '考', at: '考得', o: { py: 'kǎo', my: '(စာမေးပွဲ) ဖြေသည်', pos: 'ကြိယာ' } },
-      { hz: '快要', o: { py: 'kuàiyào', my: '…တော့မယ်', pos: 'ကြိယာဝိသေသန' }, n: '快要…了 = မကြာခင် …တော့မယ်။' }
-    ] },
-    { track: '10-8', words: [
-      { hz: '笑', o: { py: 'xiào', my: 'ရယ်သည်၊ ပြုံးသည်', pos: 'ကြိယာ' }, i: 'mood' }
-    ] }
-  ],
-  11: [
-    { track: '11-2', words: [
-      { hz: '头', o: { py: 'tóu', my: 'ခေါင်း', pos: 'နာမ်' }, i: 'face' },
-      { hz: '疼', o: { py: 'téng', my: 'နာကျင်သော၊ ကိုက်သော', pos: 'နာမဝိသေသန' }, n: '头疼 = ခေါင်းကိုက်။' },
-      { hz: '经常', o: { py: 'jīngcháng', my: 'ခဏခဏ', pos: 'ကြိယာဝိသေသန' } },
-      { hz: '动', o: { py: 'dòng', my: 'လှုပ်သည်', pos: 'ကြိယာ' } },
-      { hz: '着', at: '坐着', o: { py: 'zhe', my: '…နေ/…ထား (ဆက်ဖြစ်နေ)', pos: 'ပစ္စည်း' }, n: '多音字: zhe (坐着) ↔ zháo (睡着 အိပ်ပျော်)။ ဒီမှာ zhe။' }
-    ] },
-    { track: '11-4', words: [
-      { hz: '路上', o: { py: 'lùshang', my: 'လမ်းပေါ်မှာ', pos: 'နာမ်' }, i: 'add_road' },
-      { hz: '慢', o: { py: 'màn', my: 'နှေးသော', pos: 'နာမဝိသေသန' }, i: 'slow_motion_video', n: '慢 ↔ 快။' }
-    ] },
-    { track: '11-6', words: [
-      { hz: '进', at: '请进', o: { py: 'jìn', my: 'ဝင်သည်', pos: 'ကြိယာ' }, n: '请进 = ဝင်ပါ။' },
-      { hz: '药', o: { py: 'yào', my: 'ဆေး', pos: 'နာမ်' }, i: 'medication' },
-      { hz: '身体', o: { py: 'shēntǐ', my: 'ကိုယ်ခန္ဓာ၊ ကျန်းမာရေး', pos: 'နာမ်' }, i: 'accessibility_new' },
-      { hz: '时', at: '舒服时', o: { py: 'shí', my: '…တဲ့အချိန်', pos: 'နာမ်' }, n: '…时 = …的时候။' },
-      { hz: '最', o: { py: 'zuì', my: 'အ…ဆုံး', pos: 'ကြိယာဝိသေသန' } }
-    ] },
-    { track: '11-8', words: [
-      { hz: '药店', o: { py: 'yàodiàn', my: 'ဆေးဆိုင်', pos: 'နာမ်' }, i: 'local_pharmacy' }
-    ] }
-  ],
-  12: [
-    { track: '12-2', words: [
-      { hz: '事情', o: { py: 'shìqing', my: 'ကိစ္စ', pos: 'နာမ်' } },
-      { hz: '晴', o: { py: 'qíng', my: 'နေသာသော', pos: 'နာမဝိသေသန' }, i: 'sunny', n: '晴天 = နေသာတဲ့နေ့။' },
-      { hz: '正', at: '正下着', o: { py: 'zhèng', my: '…နေတုန်း', pos: 'ကြိယာဝိသေသန' }, n: '正 + ကြိယာ (+着) + 呢 = …နေတုန်း။' }
-    ] },
-    { track: '12-4', words: [
-      { hz: '外面', o: { py: 'wàimiàn', my: 'အပြင်ဘက်', pos: 'နာမ်' } },
-      { hz: '阴', o: { py: 'yīn', my: 'မိုးအုံ့သော', pos: 'နာမဝိသေသန' }, i: 'cloud' }
-    ] },
-    { track: '12-6', words: [
-      { hz: '从小', o: { py: 'cóngxiǎo', my: 'ငယ်ငယ်ကတည်းက', pos: 'ကြိယာဝိသေသန' } },
-      { hz: '地铁', o: { py: 'dìtiě', my: 'မြေအောက်ရထား', pos: 'နာမ်' }, i: 'subway', n: '地 ကို ဒီမှာ dì လို့ ဖတ် (地 de နဲ့ မတူ)။' },
-      { hz: '楼', o: { py: 'lóu', my: 'အဆောက်အအုံ၊ ထပ်', pos: 'နာမ်' }, i: 'apartment', n: '楼下 = အောက်ထပ်/အဆောက်အအုံ အောက်။' }
-    ] },
-    { track: '12-8', words: [
-      { hz: '站', at: '两站', o: { py: 'zhàn', my: 'ဘူတာ၊ မှတ်တိုင်', pos: 'နာမ်' }, n: '坐两站地铁 = မြေအောက်ရထား နှစ်ဘူတာ စီး။' },
-      { hz: '小时候', o: { py: 'xiǎoshíhou', my: 'ငယ်ငယ်တုန်းက', pos: 'နာမ်' } },
-      { hz: '好', at: '好高兴', o: { py: 'hǎo', my: 'အရမ်း (ကြိယာဝိသေသန)', pos: 'ကြိယာဝိသေသန' }, n: '好 + နာမဝိသေသန = အရမ်း …: 好高兴、好高。' }
-    ] }
-  ]
-});
-
 Object.assign(window.HSK2_BONUS, {
   11: {
     video: 'video/H2-L11.mp4', title: '中国人喝热水的习惯', titleMy: 'တရုတ်လူတွေ ရေနွေး သောက်တဲ့ အလေ့အထ',
@@ -2126,12 +1769,6 @@ Object.assign(window.HSK2_BONUS, {
       { t: 73, zh: '你在什么情况下会选择喝热水？', py: 'Nǐ zài shénme qíngkuàng xià huì xuǎnzé hē rèshuǐ?', my: 'ဘယ်လို အခြေအနေမှာ ရေနွေး သောက်ဖို့ ရွေးလဲ။' }
     ]
   }
-});
-
-Object.assign(window.HSK2_EN, {
-  开学: 'school starts', 门: 'door', 后面: 'back; behind', 笔: 'pen', 帮: 'help', 考试: 'exam; take an exam', 词: 'word', 本子: 'notebook', 错: 'wrong', 题: 'question', 还是: 'had better; or', 考: 'take an exam', 快要: 'about to', 笑: 'laugh; smile',
-  头: 'head', 疼: 'hurt; ache', 经常: 'often', 动: 'move', 着: '(continuous particle)', 路上: 'on the road', 慢: 'slow', 进: 'enter', 药: 'medicine', 身体: 'body; health', 时: 'time; when', 最: 'most', 药店: 'pharmacy',
-  事情: 'matter', 晴: 'sunny', 正: 'in the middle of', 外面: 'outside', 阴: 'cloudy', 从小: 'since childhood', 地铁: 'subway', 楼: 'building', 站: 'stop; station', 小时候: 'childhood', 好: 'very; good'
 });
 
 /* ---------- Lessons 13–15 ---------- */
@@ -2521,75 +2158,6 @@ Object.assign(window.HSK2_LESSONS, {
   }
 });
 
-Object.assign(window.HSK2_VOCAB, {
-  13: [
-    { track: '13-2', words: [
-      { hz: '新年', star: true, o: { py: 'xīnnián', my: 'နှစ်သစ်', pos: 'နာမ်' }, i: 'celebration', n: '新年快乐！ = နှစ်သစ် ပျော်ရွှင်ပါစေ!' },
-      { hz: '教', o: { py: 'jiāo', my: 'သင်ပေးသည်', pos: 'ကြိယာ' }, i: 'school', n: '多音字: jiāo (教 + လူ + ဘာသာ၊ 教我们中文) ↔ jiào (教室)။' },
-      { hz: '花', at: '送给她花', o: { py: 'huā', my: 'ပန်း', pos: 'နာမ်' }, i: 'local_florist', n: 'L8 မှာ 花 = (ပိုက်ဆံ) သုံး (ကြိယာ)။ ဒီမှာ နာမ် “ပန်း”။' },
-      { hz: '希望', o: { py: 'xīwàng', my: 'မျှော်လင့်သည်', pos: 'ကြိယာ' } }
-    ] },
-    { track: '13-4', words: [
-      { hz: '上面', o: { py: 'shàngmiàn', my: 'အပေါ်မျက်နှာပြင်', pos: 'နာမ်' } },
-      { hz: '洗手间', o: { py: 'xǐshǒujiān', my: 'အိမ်သာ၊ ရေချိုးခန်း', pos: 'နာမ်' }, i: 'wc' },
-      { hz: '里面', o: { py: 'lǐmiàn', my: 'အထဲ', pos: 'နာမ်' } },
-      { hz: '笔', at: '一笔', o: { py: 'bǐ', my: 'ချက် (စာလုံး စုတ်ချက်)', pos: 'ရေတွက်ပုံ' }, n: 'L10 မှာ 笔 = ဘောပင် (နာမ်)။ ဒီမှာ စုတ်ချက် ရေတွက်ပုံ: 多一笔။' }
-    ] },
-    { track: '13-6', words: [
-      { hz: '可能', o: { py: 'kěnéng', my: '…ဖြစ်နိုင်သည်', pos: 'ကြိယာ' } },
-      { hz: '上网', o: { py: 'shàngwǎng', my: 'အင်တာနက် သုံးသည်', pos: 'ကြိယာ' }, i: 'wifi' },
-      { hz: '那样', o: { py: 'nàyàng', my: 'အဲ့လို', pos: 'နာမ်စား' } }
-    ] },
-    { track: '13-8', words: [
-      { hz: '告诉', o: { py: 'gàosu', my: 'ပြောပြသည်', pos: 'ကြိယာ' }, n: '告诉 + လူ + အကြောင်းအရာ။' },
-      { hz: '班', o: { py: 'bān', my: 'အတန်း', pos: 'နာမ်' }, i: 'groups' }
-    ] }
-  ],
-  14: [
-    { track: '14-2', words: [
-      { hz: '站', at: '站着', o: { py: 'zhàn', my: 'ရပ်သည်', pos: 'ကြိယာ' }, n: 'L12 မှာ 站 = ဘူတာ (နာမ်)။ ဒီမှာ ကြိယာ “ရပ်”။' },
-      { hz: '包', o: { py: 'bāo', my: 'အိတ်', pos: 'နာမ်' }, i: 'shopping_bag' }
-    ] },
-    { track: '14-4', words: [
-      { hz: '过年', o: { py: 'guònián', my: '(တရုတ်) နှစ်သစ် ကူးသည်', pos: 'ကြိယာ' } },
-      { hz: '没意思', o: { py: 'méi yìsi', my: 'ပျင်းစရာကောင်းသော', pos: 'နာမဝိသေသန' }, n: '有意思 ↔ 没意思။' },
-      { hz: '位', o: { py: 'wèi', my: 'ဦး (လူကို ယဉ်ကျေးစွာ ရေတွက်)', pos: 'ရေတွက်ပုံ' }, n: '这位 = ဒီလူကြီးမင်း၊ 几位？ = ဘယ်နှယောက်လဲ (ဆိုင်မှာ)။' },
-      { hz: '前面', o: { py: 'qiánmiàn', my: 'ရှေ့ဘက်', pos: 'နာမ်' } }
-    ] },
-    { track: '14-6', words: [
-      { hz: '房子', star: true, o: { py: 'fángzi', my: 'အိမ်', pos: 'နာမ်' }, i: 'house' },
-      { hz: '小孩儿', o: { py: 'xiǎoháir', my: 'ကလေး', pos: 'နာမ်' }, i: 'child_care' },
-      { hz: '女孩儿', o: { py: 'nǚháir', my: 'ကောင်မလေး', pos: 'နာမ်' }, i: 'girl', n: 'nǚ — ü အသံ (nǔ နဲ့ မရောနဲ့)။' }
-    ] },
-    { track: '14-8', words: [
-      { hz: '姓', o: { py: 'xìng', my: 'မျိုးရိုးအမည် …ဖြစ်သည်', pos: 'ကြိယာ' }, n: '我姓李 = ကျွန်တော့် မျိုးရိုးအမည် လီ။ 您贵姓？ = ယဉ်ကျေးစွာ မေး။' },
-      { hz: '眼睛', o: { py: 'yǎnjing', my: 'မျက်လုံး', pos: 'နာမ်' }, i: 'visibility' },
-      { hz: '跳舞', o: { py: 'tiàowǔ', my: 'ကသည်', pos: 'ကြိယာ' }, i: 'nightlife', n: '跳舞 ခွဲလို့ရ: 跳舞跳得不错။' }
-    ] }
-  ],
-  15: [
-    { track: '15-2', words: [
-      { hz: '姓名', o: { py: 'xìngmíng', my: 'အမည် (မျိုးရိုး + နာမည်)', pos: 'နာမ်' }, i: 'badge' }
-    ] },
-    { track: '15-4', words: [
-      { hz: '出国', o: { py: 'chūguó', my: 'နိုင်ငံခြား သွားသည်', pos: 'ကြိယာ' }, i: 'flight_takeoff' },
-      { hz: '门票', o: { py: 'ménpiào', my: 'ဝင်ကြေး လက်မှတ်', pos: 'နာမ်' }, i: 'confirmation_number' },
-      { hz: '高中', o: { py: 'gāozhōng', my: 'အထက်တန်းကျောင်း', pos: 'နာမ်' } },
-      { hz: '出门', o: { py: 'chūmén', my: 'အိမ်က ထွက်သည်၊ ခရီးထွက်သည်', pos: 'ကြိယာ' } },
-      { hz: '路', at: '条路', o: { py: 'lù', my: 'လမ်း', pos: 'နာမ်' }, i: 'route', n: '多个朋友多条路 = သူငယ်ချင်း များရင် လမ်း များတယ် (စကားပုံ)။' }
-    ], proper: [{ zh: '颐和园', py: 'Yíhé Yuán', my: 'ယီဟယွမ် — ပေကျင်းက နွေရာသီ နန်းတော်' }] },
-    { track: '15-6', words: [
-      { hz: '机场', o: { py: 'jīchǎng', my: 'လေဆိပ်', pos: 'နာမ်' }, i: 'local_airport' },
-      { hz: '机票', o: { py: 'jīpiào', my: 'လေယာဉ်လက်မှတ်', pos: 'နာမ်' }, i: 'airplane_ticket' },
-      { hz: '飞', o: { py: 'fēi', my: 'ပျံသည်၊ (လေယာဉ်) စီးသွားသည်', pos: 'ကြိယာ' }, i: 'flight' }
-    ] },
-    { track: '15-8', words: [
-      { hz: '好像', star: true, o: { py: 'hǎoxiàng', my: '…နဲ့ တူသည်', pos: 'ကြိယာ' }, n: '我们好像小鸟 = ငါတို့ ငှက်ကလေးတွေလိုပဲ။' },
-      { hz: '鸟', o: { py: 'niǎo', my: 'ငှက်', pos: 'နာမ်' }, i: 'flutter_dash' }
-    ] }
-  ]
-});
-
 Object.assign(window.HSK2_BONUS, {
   15: {
     video: 'video/H2-L15.mp4', title: '中国240小时过境免签政策', titleMy: 'တရုတ်ရဲ့ နာရီ ၂၄၀ ဖြတ်သန်းခရီး ဗီဇာကင်းလွတ် မူဝါဒ',
@@ -2637,11 +2205,4 @@ Object.assign(window.HSK2_BONUS, {
       { t: 131, zh: '来一场特别的中国过境之旅吧！', py: 'lái yì chǎng tèbié de Zhōngguó guòjìng zhī lǚ ba!', my: 'ထူးခြားတဲ့ တရုတ် ဖြတ်သန်းခရီး တစ်ခု လာလိုက်ပါ!' }
     ]
   }
-});
-
-Object.assign(window.HSK2_EN, {
-  新年: 'New Year', 教: 'teach', 希望: 'hope', 上面: 'top; surface', 洗手间: 'restroom', 里面: 'inside', 可能: 'probably', 上网: 'go online', 那样: 'like that', 告诉: 'tell', 班: 'class',
-  站: 'stand; stop', 包: 'bag', 过年: 'celebrate the Spring Festival', 没意思: 'boring', 位: '(polite measure word for people)', 前面: 'front', 房子: 'house', 小孩儿: 'child', 女孩儿: 'girl', 姓: 'be surnamed', 眼睛: 'eye', 跳舞: 'dance',
-  姓名: 'name', 出国: 'go abroad', 门票: 'entrance ticket', 高中: 'high school', 出门: 'go out', 路: 'road; way', 机场: 'airport', 机票: 'air ticket', 飞: 'fly', 好像: 'be like', 鸟: 'bird',
-  花: 'spend; flower', 笔: 'pen; stroke'
 });

@@ -1,16 +1,6 @@
 /* 《新HSK教程1》 lesson content — 课文 transcribed from the coursebook; Burmese translations,
    grammar explanations and extra exercises written for this app (review needed).
-   Speakers: key → {zh, py}. Tracks: audio/book/LL-k.mp3 (the book's own recordings). */
-window.HSK1_PEOPLE = {
-  wyf: { zh: '王一飞', py: 'Wáng Yīfēi' },
-  xy: { zh: '小语', py: 'Xiǎoyǔ' },
-  xs: { zh: '学生们', py: 'xuéshēngmen' },
-  ctz: { zh: '陈天中', py: 'Chén Tiānzhōng' },
-  bjy: { zh: '白家月', py: 'Bái Jiāyuè' },
-  an: { zh: '安妮', py: 'Ānnī' },
-  lw: { zh: '李文', py: 'Lǐ Wén' },
-  wyx: { zh: '王一雪', py: 'Wáng Yīxuě' }
-};
+   Speakers (key → {zh, py}) are in hsk1-people.js. Tracks: audio/LL-k.mp3 in the hsk1-media site (the book's own recordings). */
 
 window.HSK1_LESSONS = {
   1: {
@@ -447,12 +437,6 @@ window.HSK1_BONUS = {
 };
 
 /* ---------- Lessons 4–6 ---------- */
-Object.assign(window.HSK1_PEOPLE, {
-  lm: { zh: '刘明', py: 'Liú Míng' },
-  ytl: { zh: '杨同乐', py: 'Yáng Tónglè' },
-  lxx: { zh: '刘小雪', py: 'Liú Xiǎoxuě' },
-  lxm: { zh: '刘小明', py: 'Liú Xiǎomíng' }
-});
 
 Object.assign(window.HSK1_LESSONS, {
   4: {
@@ -993,7 +977,6 @@ Object.assign(window.HSK1_BONUS, {
 })();
 
 /* ---------- Lessons 7–9 ---------- */
-window.HSK1_PEOPLE.hu = { zh: '胡医生', py: 'Hú yīshēng' };
 
 Object.assign(window.HSK1_LESSONS, {
   7: {
@@ -1468,7 +1451,6 @@ window.HSK1_LESSONS[7].warmup = {
 };
 
 /* ---------- Lessons 10–12 ---------- */
-window.HSK1_PEOPLE.shy = { zh: '售货员', py: 'shòuhuòyuán' };
 
 Object.assign(window.HSK1_LESSONS, {
   10: {
@@ -1916,7 +1898,6 @@ window.HSK1_BONUS[10] = {
 };
 
 /* ---------- Lessons 13–15 ---------- */
-window.HSK1_PEOPLE.fwy = { zh: '服务员', py: 'fúwùyuán' };
 
 Object.assign(window.HSK1_LESSONS, {
   13: {
@@ -2391,3 +2372,35 @@ window.HSK1_BONUS[15] = {
     { t: 103, zh: '北京欢迎你！', py: 'Běijīng huānyíng nǐ!', my: 'ပေကျင်းက မင်းကို ကြိုဆိုပါတယ်!' }
   ]
 };
+
+/* 生词 card example where a word comes back in a later lesson with another meaning (key 汉字#lesson or 汉字#lesson@at).
+   The words' own examples (two each, only HSK 1 words) are in hsk1.js. */
+window.HSK1_CARD = {"工作#8":{"zh":"我爸爸在公司工作。","py":"Wǒ bàba zài gōngsī gōngzuò.","my":"ကျွန်တော့်အဖေ ကုမ္ပဏီမှာ အလုပ်လုပ်တယ်။"},
+"对#11":{"zh":"她对我很好。","py":"Tā duì wǒ hěn hǎo.","my":"သူမ ကျွန်တော့်အပေါ် အရမ်းကောင်းတယ်။"},
+"想#3":{"zh":"我很想我妈妈。","py":"Wǒ hěn xiǎng wǒ māma.","my":"ကျွန်တော် အမေ့ကို အရမ်းလွမ်းတယ်။"},
+"想#6":{"zh":"我想喝水。","py":"Wǒ xiǎng hē shuǐ.","my":"ရေသောက်ချင်တယ်။"},
+"呢#7":{"zh":"现在还早呢。","py":"Xiànzài hái zǎo ne.","my":"အခု စောပါသေးတယ်။"},
+"家#7":{"zh":"我回家了。","py":"Wǒ huí jiā le.","my":"ကျွန်တော် အိမ်ပြန်ပြီ။"},
+"家#9":{"zh":"这里有一家书店。","py":"Zhèlǐ yǒu yì jiā shūdiàn.","my":"ဒီမှာ စာအုပ်ဆိုင် တစ်ဆိုင် ရှိတယ်။"},
+"几#15":{"zh":"我买了几个苹果。","py":"Wǒ mǎile jǐ ge píngguǒ.","my":"ကျွန်တော် ပန်းသီး အလုံးအနည်းငယ် ဝယ်ခဲ့တယ်။"},
+"和#4":{"zh":"我喜欢猫和狗。","py":"Wǒ xǐhuan māo hé gǒu.","my":"ကျွန်တော် ကြောင်နဲ့ ခွေးကို ကြိုက်တယ်။"},
+"和#9":{"zh":"我想和你说话。","py":"Wǒ xiǎng hé nǐ shuōhuà.","my":"မင်းနဲ့ စကားပြောချင်တယ်။"},
+"多#4":{"zh":"你儿子多大了？","py":"Nǐ érzi duō dà le?","my":"မင်းသား အသက် ဘယ်လောက် ရှိပြီလဲ။"},
+"大#4":{"zh":"你今年多大？","py":"Nǐ jīnnián duō dà?","my":"မင်း ဒီနှစ် အသက်ဘယ်လောက်ရှိပြီလဲ။"},
+"号#6":{"zh":"我住在八号房间。","py":"Wǒ zhù zài bā hào fángjiān.","my":"ကျွန်တော် အခန်းနံပါတ် ၈ မှာ တည်းတယ်။"},
+"做#9":{"zh":"你做什么工作？","py":"Nǐ zuò shénme gōngzuò?","my":"မင်း ဘာအလုပ် လုပ်လဲ။"},
+"菜#7":{"zh":"妈妈去超市买菜。","py":"Māma qù chāoshì mǎi cài.","my":"အမေ စူပါမားကတ်ကို ဟင်းချက်စရာ ဝယ်သွားတယ်။"},
+"坐#6":{"zh":"我坐出租车去公司。","py":"Wǒ zuò chūzūchē qù gōngsī.","my":"ကျွန်တော် တက္ကစီစီးပြီး ကုမ္ပဏီ သွားတယ်။"},
+"在#8":{"zh":"他在学校学习。","py":"Tā zài xuéxiào xuéxí.","my":"သူ ကျောင်းမှာ စာသင်တယ်။"},
+"在#11":{"zh":"他在吃饭。","py":"Tā zài chī fàn.","my":"သူ ထမင်းစားနေတယ်။"},
+"下#8":{"zh":"桌子下有一只猫。","py":"Zhuōzi xià yǒu yì zhī māo.","my":"စားပွဲအောက်မှာ ကြောင်တစ်ကောင် ရှိတယ်။"},
+"下#12":{"zh":"外边在下雪。","py":"Wàibian zài xià xuě.","my":"အပြင်မှာ နှင်းကျနေတယ်။"},
+"上#14@上火车":{"zh":"他上车了。","py":"Tā shàng chē le.","my":"သူ ကားပေါ် တက်သွားပြီ။"},
+"上#14@上中学":{"zh":"我妹妹上中学了。","py":"Wǒ mèimei shàng zhōngxué le.","my":"ညီမလေး အလယ်တန်းကျောင်း တက်နေပြီ။"},
+"那#15@那我们":{"zh":"那我们明天见吧。","py":"Nà wǒmen míngtiān jiàn ba.","my":"ဒါဆို မနက်ဖြန် တွေ့ကြမယ်။"},
+"要#11":{"zh":"明天我要去北京。","py":"Míngtiān wǒ yào qù Běijīng.","my":"မနက်ဖြန် ပေကျင်း သွားမယ်။"},
+"要#15@要几个":{"zh":"坐火车要几个小时？","py":"Zuò huǒchē yào jǐ ge xiǎoshí?","my":"ရထားစီးရင် ဘယ်နှနာရီ ကြာလဲ။"},
+"天#12@的天":{"zh":"今天天很热。","py":"Jīntiān tiān hěn rè.","my":"ဒီနေ့ ရာသီဥတု အရမ်းပူတယ်။"},
+"了#12":{"zh":"下雨了。","py":"Xià yǔ le.","my":"မိုးရွာပြီ။"},
+"了#14@看了":{"zh":"昨天我看了一个电影。","py":"Zuótiān wǒ kàn le yí ge diànyǐng.","my":"မနေ့က ရုပ်ရှင်တစ်ကား ကြည့်ခဲ့တယ်။"},
+"再#13":{"zh":"再喝一杯吧！","py":"Zài hē yì bēi ba!","my":"နောက်တစ်ခွက် ထပ်သောက်ပါဦး။"}};

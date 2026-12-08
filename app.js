@@ -6,21 +6,23 @@
   const HSK1W = DATA.words;
   HSK1W.forEach(w => { w.lv = 1; });
   const LV1_LESSONS = DATA.lessons || [];
-  // HSK 2+ words are built from the lessons that are already in the app, so each level's word tools
-  // (cards, quiz, writing, word list) grow lesson by lesson. Ids: level × 1000 + running number.
+  // HSK 2+ words are built from the 生词 lists of the lessons already in the app (data/hskN-words.js), so each
+  // level's word tools (cards, quiz, writing, word list) grow lesson by lesson. Ids: level × 1000 + running number.
+  // Every level's data loads on demand: hskN-words.js when its words are needed, hskN-lessons.js (课文, grammar,
+  // exercises, videos) only when a lesson of that level is opened. data/levels.js says which levels/lessons exist.
   const plainPy = py => py.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'v').replace(/[^a-zA-Z]/g, '').toLowerCase();
   function buildLevel(lv) {
-    const V = window['HSK' + lv + '_VOCAB'] || {}, C = window['HSK' + lv + '_LESSONS'] || {}, LIST = window['HSK' + lv + '_LIST'] || [], EN = window['HSK' + lv + '_EN'] || {};
+    const V = window['HSK' + lv + '_VOCAB'] || {}, LIST = window['HSK' + lv + '_LIST'] || [], EN = window['HSK' + lv + '_EN'] || {}, EXS = window['HSK' + lv + '_EX'] || {};
     const words = [], lessons = [];
     let k = 0;
-    LIST.filter(L => V[L.n] && C[L.n]).forEach(L => {
-      const lines = [].concat(...C[L.n].texts.map(T => T.lines)).concat(...C[L.n].grammar.map(G => G.examples));
+    LIST.filter(L => V[L.n]).forEach(L => {
       const ids = [];
       V[L.n].forEach(g => g.words.forEach(v => {
         if (ids.some(id => words.find(w => w.id === id && w.hz === v.hz))) return; // same word twice in one lesson (two meanings) → one card
         const o = v.o || {};
-        const ex = lines.filter(l => l.zh.includes(v.at || v.hz) && l.my).slice(0, 2).map(l => ({ zh: l.zh, py: l.py, my: l.my, en: '' }));
-        const w = { id: lv * 1000 + (++k), lv, hz: v.hz, py: o.py || '', pyPlain: plainPy(o.py || ''), pos: o.pos || '', posMy: o.pos || '', my: o.my || '', en: EN[v.hz] || '', ex, lesson: L.n, lessons: [L.n], extra: !!v.star };
+        // our own example (level-bound words); a line from the lesson text is added once that lesson's content is loaded
+        const ex = (EXS[v.hz + '#' + L.n] || []).map(e => ({ zh: e.zh, py: e.py, my: e.my, en: '' }));
+        const w = { id: lv * 1000 + (++k), lv, hz: v.hz, py: o.py || '', pyPlain: plainPy(o.py || ''), pos: o.pos || '', posMy: o.pos || '', my: o.my || '', en: EN[v.hz] || '', ex, lesson: L.n, lessons: [L.n], extra: !!v.star, at: v.at };
         words.push(w); ids.push(w.id);
       }));
       lessons.push({ n: lv * 100 + L.n, no: L.n, lv, zh: L.zh, my: L.my, en: L.en, ids });
@@ -28,9 +30,66 @@
     words.sort((a, b) => a.pyPlain.localeCompare(b.pyPlain));
     return { words, lessons };
   }
-  const LV = { 1: { words: HSK1W, lessons: LV1_LESSONS.map(L => Object.assign(L, { no: L.n, lv: 1 })) }, 2: buildLevel(2), 3: buildLevel(3) };
-  const ALLW = [].concat(...Object.values(LV).map(x => x.words));
-  const BY_ID = Object.fromEntries(ALLW.map(w => [w.id, w]));
+  // once a level's lesson content is in, each word also gets one line from its lesson's text (context)
+  function addTextLines(lv) {
+    const C = window['HSK' + lv + '_LESSONS'] || {};
+    if (lv === 1 || !LV[lv]) return;
+    LV[lv].words.forEach(w => {
+      const c = C[w.lesson]; if (!c || w.ex.some(e => e.ctx)) return;
+      const lines = [].concat(...c.texts.map(T => T.lines)).concat(...c.grammar.map(G => G.examples));
+      const l = lines.find(l => l.zh.includes(w.at || w.hz) && l.my && !w.ex.some(e => e.zh === l.zh));
+      if (l) w.ex.push({ zh: l.zh, py: l.py, my: l.my, en: '', ctx: true });
+    });
+  }
+  const LV = { 1: { words: HSK1W, lessons: LV1_LESSONS.map(L => Object.assign(L, { no: L.n, lv: 1 })) } };
+  const ALLW = [], BY_ID = {}, DICT = [];
+  function reindex() {
+    ALLW.length = 0; DICT.length = 0;
+    Object.keys(LV).map(Number).sort((a, b) => a - b).forEach(k => LV[k].words.forEach(w => { ALLW.push(w); BY_ID[w.id] = w; DICT.push(Object.assign({ level: w.lv }, w)); }));
+  }
+  reindex();
+  /* ---------- on-demand level data ---------- */
+  const LEVEL_INFO = window.HSK_LEVELS || { 1: { total: 15, ready: 15 } };
+  const dataLevels = () => Object.keys(LEVEL_INFO).map(Number).sort((a, b) => a - b);
+  const lvOfId = id => id >= 2000 ? Math.floor(id / 1000) : 1;
+  const scriptP = {};
+  function loadScript(src) {
+    return scriptP[src] || (scriptP[src] = new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = src;
+      el.onload = res; el.onerror = () => { el.remove(); delete scriptP[src]; rej(new Error(src)); };
+      document.head.appendChild(el);
+    }));
+  }
+  function ensureWords(lv) {
+    if (LV[lv] || !LEVEL_INFO[lv]) return Promise.resolve();
+    return loadScript('data/hsk' + lv + '-words.js').then(() => { if (!LV[lv]) { LV[lv] = buildLevel(lv); reindex(); addPeople(lv); } });
+  }
+  // a lesson's dialogues may use speakers from lower levels, so their word files (with PEOPLE) come along
+  const lowerLv = lv => dataLevels().filter(k => k <= lv);
+  function ensureLessons(lv) {
+    if (!LEVEL_INFO[lv]) return Promise.resolve();
+    return Promise.all(lowerLv(lv).map(ensureWords)).then(() => window['HSK' + lv + '_LESSONS'] ? null : loadScript('data/hsk' + lv + '-lessons.js')).then(() => { lowerLv(lv).forEach(addPeople); addTextLines(lv); });
+  }
+  const wordsReady = lv => !!LV[lv] || !LEVEL_INFO[lv];
+  const lessonsReady = lv => !LEVEL_INFO[lv] || (lowerLv(lv).every(wordsReady) && !!window['HSK' + lv + '_LESSONS']);
+  // levels this learner already uses (current level, cards, saved words)
+  function usedLevels() {
+    const s = new Set([1, +S.curLv || 1]);
+    Object.keys(S.cards || {}).forEach(id => s.add(lvOfId(+id)));
+    (S.saved || []).forEach(id => s.add(lvOfId(+id)));
+    return [...s];
+  }
+  // which level files a page needs before it can be drawn
+  function needsFor(path, q) {
+    const w = new Set(), l = new Set(), all = () => dataLevels().forEach(x => w.add(x));
+    let m;
+    if ((m = path.match(/^\/hsk\/(\d+)(\/lessons?\b)?/))) { w.add(+m[1]); if (m[2]) l.add(+m[1]); }
+    else if ((m = path.match(/^\/(word|write)\/(\d+)$/))) w.add(lvOfId(+m[2]));
+    else if (/^\/(dict|explore|progress|me)$/.test(path) || (path === '/listen' && !q.sc)) all();
+    if (q.sc) { if (q.sc === 'all') all(); else w.add(+q.sc); }
+    usedLevels().forEach(x => w.add(x));
+    return { w: [...w], l: [...l] };
+  }
   // tool scope: a level number (that level's words only) or 'all' (Explore: every level together)
   let SC = 1, WORDS = HSK1W, LESSONS = LV[1].lessons;
   function setScope(sc) {
@@ -40,8 +99,10 @@
   }
   const scBack = () => SC === 'all' ? '#/explore' : '#/hsk/' + SC;
   const scQ = () => 'sc=' + SC;
-  // all levels in the dictionary
-  const DICT = ALLW.map(w => Object.assign({ level: w.lv }, w));
+  // all levels in the dictionary: DICT (filled by reindex)
+  // book audio + videos live in one GitHub Pages site per level (repo jadehsk/hskN-media), outside the app site,
+  // so the app stays small; files keep their old names: audio/<lesson>-<track>.mp3, video/<name>.mp4
+  const MEDIA = lv => (location.hostname === 'jadehsk.github.io' ? '/' : 'https://jadehsk.github.io/') + 'hsk' + lv + '-media/';
   const STORE_KEY = 'hskmm.v1';
   const INTERVALS = [0, 1, 2, 4, 7, 15, 30]; // days per box
   const KNOWN_BOX = 4;
@@ -229,6 +290,18 @@
     const [path, qs] = raw.split('?');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
     if (needWelcome() && path !== '/welcome' && path !== '/settings/account') { goReplace('/welcome'); return; }
+    dispatch(path, q, cur);
+  }
+  // draw the page once the level files it needs are loaded (a short wait the first time a level is opened)
+  function dispatch(path, q, cur) {
+    const need = needsFor(path, q);
+    if (!need.w.every(wordsReady) || !need.l.every(lessonsReady)) {
+      $app.innerHTML = `<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+      Promise.all(need.w.map(ensureWords).concat(need.l.map(ensureLessons)))
+        .then(() => { if ((location.hash || '#/') === cur) dispatch(path, q, cur); })
+        .catch(() => { if ((location.hash || '#/') === cur) $app.innerHTML = `<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+      return;
+    }
     for (const r of routes) {
       const m = path.match(r.re);
       if (m) {
@@ -315,10 +388,10 @@
     { lv: 9, id: '9', n: 0, color: '#383A4F', deep: '#222333', ch: '九' },
   ];
   // levels that have content in the app (HSK 2: lessons only, filled step by step)
-  const READY = { 1: true, 2: true, 3: true };
+  const READY = Object.fromEntries(dataLevels().map(k => [k, true]));
   const levelSub = L => L.vol ? t('ab_words', { lv: String(L.lv), n: L.n.toLocaleString('en') }) : L.n ? t('new_words_n', { n: L.n.toLocaleString('en') }) : t('lv79_words');
-  const lvDone = lv => Object.keys(window['HSK' + lv + '_LESSONS'] || {}).length;
-  const lvTotal = lv => (window['HSK' + lv + '_LIST'] || []).length || 15;
+  const lvDone = lv => (LEVEL_INFO[lv] || {}).ready || 0;
+  const lvTotal = lv => (LEVEL_INFO[lv] || {}).total || 15;
   route('/learn', () => {
     setScope(1);
     const c = counts(), seen = c.known + c.learning;
@@ -474,7 +547,7 @@
     const c = counts(), seen = c.known + c.learning, L = LEVELS.find(x => x.lv === SC);
     const row = (href, tint, icon, ch, title, sub, extra = '') => `<a class="card row-link tinted ${tint}" href="${href}">${WM(ch)}<div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span>${extra}</div>${go_}</a>`;
     const saved = S.saved.filter(id => BY_ID[id] && BY_ID[id].lv === SC).length;
-    const total = (window['HSK' + SC + '_LIST'] || LV1_LESSONS).length;
+    const total = lvTotal(SC);
     $app.innerHTML = `
       ${header('HSK ' + SC, '#/learn')}
       <div class="card hero-book" style="${lvColor()}">${WM(L.ch)}
@@ -484,7 +557,7 @@
       </div>
       <div class="section-t">${t('modules')}</div>
       <div class="list">
-        ${row('#/hsk/' + SC + '/lessons', SC === 1 ? 'rose' : 'butter', 'menu_book', '课', t('lessons_title'), t('lessons_row_sub', { a: Object.keys(LCONTENT).length, b: total }))}
+        ${row('#/hsk/' + SC + '/lessons', SC === 1 ? 'rose' : 'butter', 'menu_book', '课', t('lessons_title'), t('lessons_row_sub', { a: lvDone(SC), b: total }))}
         ${row('#/hsk/' + SC + '/cards', 'lav', 'style', '卡', t('fc'), t('fc_sub', { a: seen, b: WORDS.length }), `<div class="mini-prog"><i style="width:${seen / Math.max(1, WORDS.length) * 100}%"></i></div>`)}
         ${row('#/study?mode=review&sc=' + SC, 'peach', 'autorenew', '复', t('rev_title'), c.due ? t('rev_sub_n', { n: c.due }) : t('rev_sub_0'))}
         ${row('#/quiz?sc=' + SC, 'mint', 'quiz', '考', t('quiz_title'), t('quiz_sub'))}
@@ -861,7 +934,9 @@
   /* ---------- textbook lessons (课文 / grammar / practice) ---------- */
   // lesson engine works per level: CUR picks the level's data (HSK 1 or HSK 2 …)
   let CUR = 1, LCONTENT = window.HSK1_LESSONS || {}, LVOCAB = window.HSK1_VOCAB || {}, LBONUS = window.HSK1_BONUS || {}, LLIST = LV1_LESSONS;
-  const PEOPLE = Object.assign({}, window.HSK1_PEOPLE || {}, window.HSK2_PEOPLE || {}, window.HSK3_PEOPLE || {});
+  const PEOPLE = {};
+  function addPeople(lv) { Object.assign(PEOPLE, window['HSK' + lv + '_PEOPLE'] || {}); }
+  addPeople(1);
   function setLevel(lv) {
     CUR = +lv || 1;
     const g = k => window['HSK' + CUR + '_' + k] || {};
@@ -887,7 +962,7 @@
       hiLine(btnKey, -1); done();
     };
     if (!track || S.settings.audioFiles === false) return viaTts();
-    const a = new Audio((CUR === 1 ? 'audio/book/' : 'audio/hsk' + CUR + '/') + track + '.mp3'); curAudio = a;
+    const a = new Audio(MEDIA(CUR) + 'audio/' + track + '.mp3'); curAudio = a;
     a.playbackRate = Math.max(0.5, Math.min(2, S.settings.rate || 1));
     let fell = false; const fb = () => { if (fell) return; fell = true; if (playing === btnKey) viaTts(); };
     a.onerror = fb; a.onended = done;
@@ -1020,22 +1095,27 @@
         <div class="lqo">${q.opts.map(([zh, py], k) => `<button class="lqb ${a == null ? '' : k === q.ans ? 'is-right' : k === a ? 'is-wrong' : ''}" data-act="lq" data-key="${key}" data-k="${k}" data-ans="${q.ans}" ${a == null ? '' : 'disabled'}>${lessonShowPy ? `<small>${esc(py)}</small>` : ''}<span class="zh">${'ABC'[k]} ${esc(zh)}</span></button>`).join('')}</div></div>`;
     }).join('')}</div>`;
   }
-  // 生词: one card per word, grouped by 课文 like the book; example = the line of the text that uses it
+  // 生词: one card per word, grouped by 课文 like the book; example = our own sentence for the word (text line only as a fallback)
   function vocabHtml(L, C) {
     const G = LVOCAB[L.n] || []; let no = 0;
     const mark = (line, hz, at) => at ? esc(line).split(esc(at)).join(esc(at).replace(esc(hz), `<b>${esc(hz)}</b>`)) : esc(line).split(esc(hz)).join(`<b>${esc(hz)}</b>`);
+    // the card's example: our own sentence for this word (HSK 1: the one matching this lesson's meaning)
+    const ownEx = (n, v) => {
+      if (CUR === 1) { const CARD1 = window.HSK1_CARD || {}, c = CARD1[v.hz + '#' + n + '@' + (v.at || '')] || CARD1[v.hz + '#' + n]; if (c) return c; const w = BY_HZ[v.hz]; return w && w.ex && w.ex[0] && w.ex[0].zh.includes(v.hz) ? w.ex[0] : null; }
+      const E = (window['HSK' + CUR + '_EX'] || {})[v.hz + '#' + n]; return E && E[0] || null;
+    };
     const findLine = (gi, hz) => { const T = C.texts[gi]; const pool = (T ? T.lines : []).concat(...C.texts.map(x => x.lines)); return pool.find(l => l.zh.includes(hz)); };
     const proper = p => { const w = p.hz ? BY_HZ[p.hz] : null; const zh = p.zh || p.hz, py = p.py || (w && w.py), my = p.my || (w && w.my); return `<div class="prow" data-act="speak" data-text="${esc(zh)}"><span class="zh">${esc(zh)}</span><span class="muted">${esc(py || '')}</span><span>${esc(my || '')}</span></div>`; };
     return `<p class="muted vintro">${t('l_vocab_sub')}</p>${G.some(g => g.words.some(v => v.star || (BY_HZ[v.hz] || {}).extra)) ? `<p class="muted vintro"><sup class="star">*</sup> ${t('extra_word_sub', { lv: String(CUR) })}</p>` : ''}` + G.map((g, gi) => `<div class="card dlg" data-blk="v${gi}">
       <div class="dlg-h"><b>${g.title ? t('l_numbers') : t('l_vgroup', { n: gi + 1 })}</b>${g.track ? `<span class="muted">${t('l_track', { k: g.track.replace(/^0/, '') })}</span>${trackBtn('v' + gi)}` : ''}</div>
       <div class="vgrid">${g.words.map(v => {
-        const w = BY_HZ[v.hz] || {}, o = v.o || {}, py = o.py || w.py, my = o.my || w.my, pos = o.pos || w.posMy, ex = g.title ? null : findLine(gi, v.at || v.hz);
+        const w = BY_HZ[v.hz] || {}, o = v.o || {}, py = o.py || w.py, my = o.my || w.my, pos = o.pos || w.posMy, own = g.title ? null : ownEx(L.n, v), ex = g.title ? null : own || findLine(gi, v.at || v.hz);
         return `<div class="vcard" data-act="speak" data-text="${esc(v.hz)}">
           <div class="vmain"><span class="vno">${lnum(no++)}</span>
           <div class="vword"><div class="vpy">${esc(py || '')}</div><div class="vhz zh">${esc(v.hz)}${v.star || w.extra ? '<sup class="star">*</sup>' : ''}</div></div>
           <div class="vmy">${pos ? `<span class="vpos">${esc(String(pos).split('、')[0])}</span>` : ''}<div>${esc(my)}</div></div>
           ${v.i ? `<span class="vic">${I(v.i)}</span>` : ''}</div>
-          ${ex ? `<div class="vex" data-act="speak" data-text="${esc(ex.zh)}">${lessonShowPy ? `<div class="dpy">${esc(ex.py)}</div>` : ''}<div class="zh">${mark(ex.zh, v.hz, v.at)}</div><div class="dtr">${esc(ex.my)}</div></div>` : ''}
+          ${ex ? `<div class="vex" data-act="speak" data-text="${esc(ex.zh)}">${lessonShowPy ? `<div class="dpy">${esc(ex.py)}</div>` : ''}<div class="zh">${mark(ex.zh, v.hz, own ? null : v.at)}</div><div class="dtr">${esc(ex.my)}</div></div>` : ''}
           ${v.n ? `<div class="vnote">${I('lightbulb')}<span>${esc(v.n)}</span></div>` : ''}
         </div>`; }).join('')}</div>
       ${g.proper ? `<div class="proper"><div class="section-t" style="margin:6px 0">${t('l_proper')}</div>${g.proper.map(proper).join('')}</div>` : ''}
@@ -1047,7 +1127,7 @@
     const drill = d => `<div class="tdrill"><div class="section-t" style="margin:4px 0 8px"><span class="zh">${esc(d.drill)}</span> · ${esc(d.my)}</div>${d.country
       ? `<div class="tcountries">${d.items.map(([tt, zh, py, my]) => `<div class="tl tc" data-act="seek" data-t="${tt}"><div class="dpy">${esc(py)}</div><div class="zh tzh">${esc(zh)}</div><div class="dtr">${esc(my)}</div></div>`).join('')}</div>`
       : `<div class="tchips">${d.items.map(([tt, sd]) => `<button class="tl tchip" data-act="seek" data-t="${tt}">${esc(sd)}</button>`).join('')}</div>`}</div>`;
-    return `<div class="vidwrap mt"><video id="bv" src="${B.video}" controls playsinline preload="metadata"></video></div>
+    return `<div class="vidwrap mt"><video id="bv" src="${MEDIA(CUR) + B.video}" controls playsinline preload="metadata"></video></div>
       <div class="card mt"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b class="zh" style="font-size:18px">${esc(B.title)}</b><div class="muted" style="font-size:13.5px">${esc(B.titleMy)}</div></div>
         <div class="ltoggles" style="margin:0"><button class="chip ${lessonShowPy ? 'on' : ''}" data-act="bpy">Pinyin</button><button class="chip ${lessonShowTr ? 'on' : ''}" data-act="btr">${t('l_tr')}</button></div></div>
         <p class="muted" style="font-size:12.5px;margin:8px 0 0">${t('l_bonus_hint')}</p>
@@ -1426,6 +1506,16 @@
     const vs = document.getElementById('voicesel');
     if (vs) vs.addEventListener('change', () => { S.settings.voice = vs.value; save(); tts('你好，欢迎学习汉语！'); });
   }, 'me');
+  // "save for offline": fetch a level's data files once so the service worker keeps them (videos/audio stream only)
+  const OFF_KEY = 'hskmm.offline';
+  const offlineSaved = () => { try { return JSON.parse(localStorage.getItem(OFF_KEY)) || []; } catch (e) { return []; } };
+  function saveLevelOffline(lv) {
+    const files = ['data/hsk' + lv + '-lessons.js'].concat(lv === 1 ? [] : ['data/hsk' + lv + '-words.js']);
+    toast(t('ld_loading'));
+    return Promise.all(files.map(f => fetch(f, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(f); })))
+      .then(() => { const a = offlineSaved(); if (!a.includes(lv)) a.push(lv); try { localStorage.setItem(OFF_KEY, JSON.stringify(a)); } catch (e) { } toast(t('off_done', { lv: String(lv) })); render(); })
+      .catch(() => toast(t('ld_fail')));
+  }
   route('/settings/data', () => {
     $app.innerHTML = `
       ${header(t('data_settings'), '#/settings')}
@@ -1433,7 +1523,15 @@
         <div class="set-row"><div class="tx"><b>${t('export')}</b><span>${t('export_sub')}</span></div><button class="iconbtn" data-act="export">${I('download')}</button></div>
         <div class="set-row"><div class="tx"><b>${t('import')}</b><span>${t('import_sub')}</span></div><label class="iconbtn" style="cursor:pointer">${I('upload')}<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
         <div class="set-row"><div class="tx"><b style="color:var(--bad)">${t('reset')}</b><span>${t('reset_sub')}</span></div><button class="btn bad" data-act="reset">${t('del')}</button></div>
-      </div>`;
+      </div>
+      <div class="section-t">${t('off_title')}</div>
+      <p class="muted" style="margin:0 4px 10px;font-size:13.5px">${t('off_sub')}</p>
+      <div class="card" style="padding:6px 18px">${dataLevels().map(k => {
+        const done = offlineSaved().includes(k);
+        return `<div class="set-row"><div class="tx"><b>HSK ${k}</b><span>${t('lessons_ready', { a: lvDone(k), b: lvTotal(k) })}</span></div>${done
+          ? `<span class="pill" style="padding:4px 12px">${I('check')} ${t('off_saved')}</span>`
+          : `<button class="iconbtn" data-act="offlv" data-lv="${k}" aria-label="${t('off_title')} HSK ${k}">${I('download')}</button>`}</div>`;
+      }).join('')}</div>`;
     document.getElementById('imp').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
@@ -1560,6 +1658,8 @@
       case 'pickopen': openPick(el.dataset.pick); break;
       case 'picksel': { const P = PICKS[el.dataset.pick]; closePick(); if (P) doAct(P.act, { dataset: { v: String(P.opts[+el.dataset.i][0]) } }, e); break; }
       case 'soon': toast(t('coming_soon_toast')); break;
+      case 'ldretry': render(); break;
+      case 'offlv': saveLevelOffline(+el.dataset.lv); break;
       case 'lview': S.settings.learnView = el.dataset.v; save(); render(); break;
       case 'flip': if (session) { session.flipped = true; drawCard(); } break;
       case 'grade': {

@@ -1,6 +1,7 @@
 /* UI strings — 3 languages. Lesson content (meanings, examples) is not translated here. */
 window.I18N = {
   my: {
+    ld_loading: 'ဖွင့်နေတယ်…', ld_fail: 'ဒေတာ ဖွင့်လို့ မရဘူး — အင်တာနက် ချိတ်ပြီး ထပ်စမ်းပါ', ld_retry: 'ထပ်စမ်းမယ်', off_title: 'အင်တာနက်မရှိလည်း သုံးနိုင်အောင် သိမ်းမယ်', off_sub: 'Level တစ်ခုရဲ့ သင်ခန်းစာနဲ့ စကားလုံးတွေကို ဖုန်းထဲ သိမ်းထားမယ်။ ဖွင့်ဖူးတဲ့ level တွေကိုတော့ အလိုလို သိမ်းပြီးသား။ Video နဲ့ အသံဖိုင်တွေကတော့ အင်တာနက် လိုတယ်။', off_saved: 'သိမ်းပြီး', off_done: 'HSK {lv} ကို သိမ်းပြီးပြီ',
     extra_word: "စာအုပ်ထပ်ဆောင်း",
     extra_word_sub: "《新HSK教程{lv}》 စာအုပ်ထဲမှာ ပါပေမယ့် HSK {lv} စံစာရင်း ပြင်ပက စကားလုံး",
     l_retry: "ပြန်ဖြေမယ်",
@@ -137,6 +138,7 @@ window.I18N = {
     footer: 'Jade HSK · data {v} · HSK 2025 syllabus',
   },
   en: {
+    ld_loading: 'Loading…', ld_fail: 'Could not load — connect to the internet and try again', ld_retry: 'Try again', off_title: 'Save for offline use', off_sub: 'Keep a level\'s lessons and words on this device. Levels you have opened are saved automatically. Videos and audio still need the internet.', off_saved: 'Saved', off_done: 'HSK {lv} saved for offline use',
     extra_word: "Book extra",
     extra_word_sub: "In 《新HSK教程{lv}》 but outside the official HSK {lv} list",
     l_retry: "Try again",
@@ -273,6 +275,7 @@ window.I18N = {
     footer: 'Jade HSK · data {v} · HSK 2025 syllabus',
   },
   zh: {
+    ld_loading: '加载中…', ld_fail: '加载失败，请联网后再试', ld_retry: '重试', off_title: '离线保存', off_sub: '把某一级的课文和词语保存在本机。打开过的级别会自动保存。视频和音频仍需联网。', off_saved: '已保存', off_done: 'HSK {lv} 已离线保存',
     extra_word: "超纲词",
     extra_word_sub: "《新HSK教程{lv}》中的超纲词",
     l_retry: "重新作答",
