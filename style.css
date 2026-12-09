@@ -989,3 +989,53 @@ html.scrolled .bar::after { opacity: 1; }
 .admc small.free { color: var(--good); font-weight: 700; }
 .admb { display: flex; gap: 6px; flex: none; }
 .admb .chip { cursor: pointer; padding: 5px 10px; }
+
+/* ---------- bottom nav: full width, evenly spread (v55) ---------- */
+.nav { width: min(calc(100% - 24px), 560px); justify-content: space-between; gap: 2px; }
+.nav a, .nav a.navsoon { flex: 1 1 0; min-width: 0; padding: 7px 4px; }
+.nav a .nl { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 380px) { .nav a, .nav a.navsoon { padding: 7px 2px; } .nav a .nl { font-size: 11.5px; } }
+
+/* settings rows: a segmented switch never breaks into two lines; on a narrow phone the whole switch moves under the text */
+.set-row:not(.col) { flex-wrap: wrap; row-gap: 10px; }
+.set-row:not(.col) > .tx { flex: 1 1 160px; min-width: 0; }
+.set-row:not(.col) > .seg { flex-wrap: nowrap; flex: none; margin-left: auto; }
+.set-row:not(.col) > .seg button { white-space: nowrap; }
+
+/* ---------- Jade+ look (html.jplus is set while the account has an active code) ---------- */
+:root { --gold: #c9971f; --gold2: #f3d27a; --gold-ink: #7a5300; }
+[data-theme="dark"] { --gold: #e2b54a; --gold2: #f7dc8f; --gold-ink: #f7dc8f; }
+.bword .bj { position: relative; }
+.bword .bj .jp { display: none; position: absolute; left: 100%; top: -.12em; margin-left: .04em; font-style: normal; font-size: .62em; font-weight: 700;
+  background: linear-gradient(160deg, var(--gold2), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.jplus .bword .bj .jp { display: inline; }
+.jpchip { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 3px 9px 2px; border-radius: 99px; font-size: 11.5px; font-weight: 800; letter-spacing: .03em;
+  color: #4a3200; background: linear-gradient(135deg, var(--gold2), var(--gold)); box-shadow: 0 2px 8px rgba(201, 151, 31, .35); }
+/* gold progress ring + crown on the profile avatar */
+.jplus .mehead .ring .rf { stroke: var(--gold); }
+.jplus .mehead .ring .rt { stroke: color-mix(in srgb, var(--gold) 18%, var(--soft)); }
+.ring .ri { position: absolute; }
+.avcrown { position: absolute; right: 4px; bottom: 6px; width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--gold2), var(--gold)); color: #4a3200; border: 3px solid var(--card); box-shadow: 0 3px 10px rgba(201, 151, 31, .4); }
+.avcrown .msr { font-size: 17px; }
+/* membership strip */
+.jpcard { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-decoration: none; color: #fbf3dc;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(243, 210, 122, .28), transparent 55%), linear-gradient(135deg, #0f4a35, #1f7a57);
+  border: 1px solid rgba(243, 210, 122, .55); box-shadow: 0 10px 24px rgba(15, 74, 53, .25); }
+.jpcard .tx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.jpcard .tx b { font-size: 16px; color: var(--gold2); letter-spacing: .01em; }
+.jpcard .tx small { font-size: 12.5px; color: rgba(251, 243, 220, .8); font-weight: 600; }
+.jpcard > .msr { color: rgba(251, 243, 220, .7); }
+.jpgem { width: 42px; height: 42px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #4a3200; background: linear-gradient(135deg, var(--gold2), var(--gold)); }
+.jpgem .msr { font-size: 23px; }
+.jpcard.off { background: var(--card); color: var(--ink); border: 1px dashed color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: none; }
+.jpcard.off .tx b { color: var(--gold-ink); }
+.jpcard.off .tx small { color: var(--muted); }
+.jpcard.off > .msr { color: var(--muted); }
+/* small touches across the app for members */
+.jplus .nav { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.jplus .pmcard.on { background: radial-gradient(120% 140% at 100% 0%, rgba(243, 210, 122, .3), transparent 55%), linear-gradient(135deg, #0f4a35, #1f7a57); border-color: rgba(243, 210, 122, .6); color: #fbf3dc; }
+.jplus .pmcard.on .muted { color: rgba(251, 243, 220, .8) !important; }
+.jplus .pmcard.on .pmstate { color: var(--gold2); }
+.jplus .pmcard.on .wm { color: #fff; }
+.jplus .pmcard.on .pmcode { color: #fbf3dc; }

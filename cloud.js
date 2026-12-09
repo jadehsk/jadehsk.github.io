@@ -58,7 +58,8 @@
     o.days = {};
     new Set([...Object.keys(L.days || {}), ...Object.keys(R.days || {})]).forEach(d => {
       const a = (L.days || {})[d] || {}, b = (R.days || {})[d] || {};
-      o.days[d] = { learned: Math.max(num(a.learned), num(b.learned)), reviewed: Math.max(num(a.reviewed), num(b.reviewed)), quiz: Math.max(num(a.quiz), num(b.quiz)) };
+      o.days[d] = Object.assign({}, b, a);   // keep every field (study seconds, lessons…), then the counters take the larger side
+      ['learned', 'reviewed', 'quiz', 'sec', 'lessons'].forEach(k => { const m = Math.max(num(a[k]), num(b[k])); if (m || k in a || k in b) o.days[d][k] = m; });
     });
     o.xp = Math.max(num(L.xp), num(R.xp));
     o.quizBest = Math.max(num(L.quizBest), num(R.quizBest));
@@ -74,7 +75,14 @@
     o.savedAt = Math.max(ls, rs);
     const lp = L.placement, rp = R.placement;
     o.placement = lp && rp ? (num(lp.at) >= num(rp.at) ? lp : rp) : (lp || rp);
-    o.settings = newer.settings || L.settings;
+    o.settings = Object.assign({}, newer.settings || L.settings);
+    // name and avatar carry their own change time: the later edit wins even if the other device saved something more recently
+    const ls2 = L.settings || {}, rs2 = R.settings || {};
+    [['nameAt', ['name', 'nameAt']], ['avatarAt', ['avatar', 'avatarAt']]].forEach(([at, keys]) => {
+      if (num(ls2[at]) === num(rs2[at])) return;
+      const src = num(ls2[at]) > num(rs2[at]) ? ls2 : rs2;
+      keys.forEach(k => { if (k in src) o.settings[k] = src[k]; });
+    });
     if ('curLv' in newer) o.curLv = newer.curLv;
     if ('azBy' in newer) o.azBy = newer.azBy;
     o._mt = Math.max(num(L._mt), num(R._mt));

@@ -286,6 +286,7 @@
   }
   function render() {
     const cur = location.hash || '#/';
+    document.documentElement.classList.toggle('jplus', PREM());
     if (backNav) backNav = false;
     else if (replaceNav) { replaceNav = false; if (!TRANSIENT.test(cur)) navStack[Math.max(0, navStack.length - 1)] = cur; }
     else if (!TRANSIENT.test(cur) && navStack[navStack.length - 1] !== cur) {
@@ -328,7 +329,7 @@
   }
   window.addEventListener('hashchange', render);
   // Guest (test phase): only HSK 1 and its own tools; every other level and the Tools tab need an account.
-  // Later this becomes the Premium gate.
+  // Later this becomes the Jade+ gate.
   function guestBlocked(path, q) {
     if (/^\/(dict|placement|progress|listen|tool|game)(\/|$)/.test(path)) return true;
     let m = path.match(/^\/hsk\/(\d+)/); if (m && +m[1] !== 1) return true;
@@ -369,7 +370,11 @@
   const header = (title, back = '#/', right = '') =>
     `<div class="bar"><a class="backbtn" href="${back}" data-back="${back}" aria-label="${t('back')}">${BACK_SVG}</a><h1>${title}</h1>${right || '<span style="width:48px"></span>'}</div>`;
   const pyHtml = w => S.settings.showPinyin ? `<div class="pyl">${esc(w.py)}</div>` : '';
-  const brand = () => `<div class="brand" role="img" aria-label="Jade HSK"><img class="logo" src="icons/logo-mark.svg" alt="" width="48" height="48"><span class="bdiv"></span><span class="bword"><span class="bj">Jade</span><span class="bh">HSK</span></span></div>`;
+  // clipboard: async API first, then the old textarea + execCommand way (works where the API is refused)
+  function copyOld(v) { const ta = document.createElement('textarea'); ta.value = v; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
+  const copyText = v => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(v).catch(() => copyOld(v) ? 0 : Promise.reject()) : (copyOld(v) ? Promise.resolve() : Promise.reject());
+  const brand = () => `<div class="brand" role="img" aria-label="Jade HSK"><img class="logo" src="icons/logo-mark.svg" alt="" width="48" height="48"><span class="bdiv"></span><span class="bword"><span class="bj">Jade<i class="jp">+</i></span><span class="bh">HSK</span></span></div>`;
 
   /* ================= HOME ================= */
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
@@ -420,10 +425,10 @@
     return { pct: Math.round(r * 100), passed: r >= PASS, started: best != null };
   }
   const lessonDone = (lv, no) => lessonState(lv, no).passed;
-  /* Free vs Premium (redeem code, see cloud.js). Free: all of HSK 1, lesson 1 of every other level, no Tools.
-     Premium: every lesson open (no 90% rule), the review can be skipped, Tools, own daily goals. */
+  /* Free vs Jade+ (redeem code, see cloud.js). Free: all of HSK 1, lesson 1 of every other level, no Tools.
+     Jade+: every lesson open (no 90% rule), the review can be skipped, Tools, own daily goals. */
   const PREM = () => !GUEST && !!window.HSKCloud && HSKCloud.premium().active;
-  // why a lesson is closed: '' open · 'prem' needs Premium · 'score' previous lesson under 90%
+  // why a lesson is closed: '' open · 'prem' needs Jade+ · 'score' previous lesson under 90%
   const lessonLock = (lv, no) => {
     if (PREM() || no <= 1) return '';
     if (lv >= 2) return 'prem';
@@ -433,7 +438,7 @@
   const lessonsDone = lv => ((LV[lv] || {}).lessons || []).filter(L => lessonDone(lv, bookNo(L))).length;
   // the lesson to continue with: the first one of the current level without a lesson score yet
   const nextLesson = lv => { const L = (LV[lv] || {}).lessons || []; return L.find(x => lessonOpen(lv, bookNo(x)) && !lessonDone(lv, bookNo(x))) || L[L.length - 1]; };
-  // daily goals: words for everyone; Premium can add minutes of study, lessons finished and quizzes
+  // daily goals: words for everyone; Jade+ can add minutes of study, lessons finished and quizzes
   const PGOALS = { min: [0, 10, 20, 30, 60], les: [0, 1, 2, 3], quiz: [0, 1, 2, 3] };
   function goalParts() {
     const r = dayRec(), G = S.settings.goals || {};
@@ -483,7 +488,7 @@
     $app.innerHTML = `
       <div class="top">${brand()}
         <button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(S.settings.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button></div>
-      <div class="hello"><div><div class="hello-s">${hello}</div><div class="hello-n">${name || t('hello_learner')}</div></div>
+      <div class="hello"><div><div class="hello-s">${hello}</div><div class="hello-n">${name || t('hello_learner')}${PREM() ? '<span class="jpchip">Jade+</span>' : ''}</div></div>
         <div class="streakbadge" title="${t('days_streak')}">${I('local_fire_department', 'fill')}<b>${n(streak())}</b></div></div>
       ${sayingCard()}
       <a class="card goalrow mt" href="#/study?mode=${c.due ? 'review' : 'quest'}&${scQ()}">${ring(pct, '', 'sm')}
@@ -935,6 +940,8 @@
   route('/quiz', (q) => {
     if (q && q.sc) setScope(q.sc);
     if (q && q.l) { quizPool = 'lesson'; quizLesson = +q.l; }
+    // came here through the lesson path (text → flashcards → quiz): the result screen offers "next" to the grammar part
+    quizFlow = q && q.l && SC !== 'all' ? { lv: +SC, n: +SC === 1 ? +q.l : +q.l % 100 } : null;
     const c = counts();
     const pools = [['all', WORDS.length], ['seen', c.known + c.learning], ['saved', S.saved.length], ['lesson', null]];
     $app.innerHTML = `
@@ -967,14 +974,17 @@
     const key = type === 'meaning' ? (S.settings.meaning === 'en' ? 'en' : 'my') : type === 'pinyin' ? 'py' : 'hz';
     return { type, w, key, opts: shuffle([w].concat(distractors(w, 3, key))), answer: w.id };
   }
+  let quizFlow = null;
   function startQuiz(types) {
     types = types || quizTypes;
     if (!types.length) { toast(t('pick_type'), 'warn'); return; }
     lastTypes = types;
     const ids = shuffle(poolIds()).slice(0, 10);
     quiz = { qs: ids.map(id => makeQuestion(id, types[Math.floor(Math.random() * types.length)])), i: 0, score: 0, answered: false, wrong: [] };
-    go('/quiz/run');
+    runQuiz();
   }
+  // "try again" starts from the run page itself: the hash does not change, so draw directly
+  function runQuiz() { if (location.hash === '#/quiz/run') render(); else go('/quiz/run'); }
   route('/quiz/run', () => { if (!quiz) return go('/quiz'); drawQ(); }, null);
   function drawQ(picked) {
     const qz = quiz;
@@ -1028,6 +1038,17 @@
     if (ok) speak(q.w.hz);
     drawQ(q.type === 'type' ? null : +val);
   }
+  // result buttons. Lesson path: full marks → next + home; half or more → again + next + home; under half → again + home.
+  // Anywhere else (level page, Tools): again + home.
+  function quizEndBtns(qz) {
+    const tot = qz.qs.length, F = quizFlow;
+    const home = `<a class="btn ghost" href="#/">${I('home')} ${t('to_home')}</a>`, again = cls => `<button class="btn ${cls}" data-act="qstart" data-again="1">${I('replay')} ${t('again')}</button>`;
+    if (!F) return `<div class="grid2 mt">${home}${again('')}</div>`;
+    const next = `<a class="btn block mt" href="#/hsk/${F.lv}/lesson/${F.n}/grammar" data-replace="1">${t('q_go_next')} · ${partLabel('grammar')} ${I('arrow_forward')}</a>`;
+    if (qz.score >= tot) return next + `<div class="mt">${home.replace('btn ghost', 'btn ghost block')}</div>`;
+    if (qz.score * 2 >= tot) return next + `<div class="grid2 mt">${home}${again('ghost')}</div>`;
+    return `<div class="grid2 mt">${home}${again('')}</div>`;
+  }
   function drawQuizEnd() {
     const qz = quiz, xp = qz.score * 10;
     S.xp += xp; dayRec().quiz++;
@@ -1039,7 +1060,7 @@
       ${qz.wrong.length ? `<div class="section-t">${t('wrong_words')}</div>
         <div class="card" style="padding:4px 14px"><div class="words">${qz.wrong.map(id => { const w = BY_ID[id]; return `<a class="wrow" href="#/word/${id}"><span class="hz">${esc(w.hz)}</span><span class="mid"><span class="py">${esc(w.py)}</span><div class="mm">${esc(w.my)}</div></span></a>`; }).join('')}</div></div>` : ''}
       ${qz.rev ? `<a class="btn block mt" href="${qz.rev.href}" data-replace="1">${I('arrow_forward')} ${t('rv_next')}</a>`
-        : `<div class="grid2 mt"><a class="btn ghost" href="#/">${t('to_home')}</a><button class="btn" data-act="qstart" data-again="1">${t('again')}</button></div>`}`;
+        : quizEndBtns(qz)}`;
     quiz = null;
   }
 
@@ -1770,6 +1791,15 @@
 
   /* ================= ME ================= */
   const menuRow = (href, tint, icon, title, sub) => `<a class="row-link tinted ${tint}" href="${href}"><div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span></div>${go_}</a>`;
+  // Jade+ membership strip on Profile: gold card for members, quiet invitation for signed-in free users
+  function jpCard() {
+    if (GUEST || !window.HSKCloud || !HSKCloud.status().signedIn) return '';
+    const P = HSKCloud.premium();
+    if (P.active) return `<a class="card jpcard mt" href="#/settings/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
+      <span class="tx"><b>Jade+ ${t('jp_member')}</b><small>${P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })}</small></span>${I('chevron_right')}</a>`;
+    return `<a class="card jpcard off mt" href="#/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
+      <span class="tx"><b>${t('jp_get')}</b><small>${t('jp_get_sub')}</small></span>${I('chevron_right')}</a>`;
+  }
   route('/me', () => {
     setScope(S.curLv || 1);
     const all = counts(ALLW), cur = +S.curLv || 1;
@@ -1777,10 +1807,11 @@
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('your_space')}</div><h1>${t('me')}</h1></div>
         <a class="iconbtn tint" href="#/settings" aria-label="${t('settings')}">${I('settings')}</a></div>
-      <div class="mehead">${ring(ALLW.length ? all.known / ALLW.length * 100 : 0, avatarHtml(), 'big')}
+      <div class="mehead">${ring(ALLW.length ? all.known / ALLW.length * 100 : 0, avatarHtml() + (PREM() ? `<span class="avcrown">${I('workspace_premium', 'fill')}</span>` : ''), 'big')}
         <div class="mename">${esc(shownName() || t('no_name'))}</div>
         ${GUEST ? '' : `<a class="chip" href="#/me/edit" data-act="ed_open">${I('edit')} ${t('edit')}</a>`}</div>
       ${window.HSKCloud && !HSKCloud.status().signedIn ? `<a class="card row-link tinted sky mt" href="#/settings/account"><div class="bubble">${I('cloud_sync')}</div><div class="tx"><b>${t('me_cloud_cta')}</b></div>${go_}</a>` : ''}
+      ${jpCard()}
       <div class="mt">${todayCard()}</div>
       <div class="mstats mt">
         ${tileS('local_fire_department', 'peach', n(streak()), t('days_streak'))}
@@ -1805,22 +1836,22 @@
         ${menuRow('#/settings/data', 'rose', 'cloud_download', t('data_settings'), t('data_sub'))}
       </div>
       <div class="card menu mt">
-        ${menuRow('#/settings/premium', 'butter', 'workspace_premium', t('pm_title'), PREM() ? t('pm_on_sub') : t('pm_off_sub'))}
+        ${menuRow('#/settings/premium', 'butter', 'redeem', t('rd_title'), PREM() ? t('pm_on_sub') : t('pm_off_sub'))}
         ${menuRow('#/settings/remind', 'mint', 'notifications', t('rm_title'), S.settings.remind ? t('rm_sub_on', { t: S.settings.remind.time }) : t('rm_sub'))}
         ${menuRow('#/settings/feedback', 'peach', 'rate_review', t('fb_title'), t('fb_sub'))}
         ${menuRow('#/settings/contact', 'teal', 'support_agent', t('ct_title'), t('ct_sub'))}
       </div>`;
   }, 'me');
-  /* ---------- Premium status + redeem code ---------- */
+  /* ---------- Jade+ status + redeem code ---------- */
   const fmtDate = ms => new Date(ms).toLocaleDateString(S.settings.lang === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   route('/settings/premium', () => {
     const signed = !GUEST && window.HSKCloud && HSKCloud.status().signedIn, P = signed ? HSKCloud.premium() : { active: false };
     const perks = ['pm_p1', 'pm_p2', 'pm_p3', 'pm_p4', 'pm_p5'].map(k => `<li>${I('check_circle', 'fill')} ${t(k)}</li>`).join('');
     $app.innerHTML = `
-      ${header(t('pm_title'), '#/settings')}
+      ${header(t('rd_title'), '#/settings')}
       <div class="card pmcard ${P.active ? 'on' : ''}">${WM('会')}
         <div class="pmtop"><span class="glicon">${I('workspace_premium', 'fill')}</span>
-          <div><div class="pmstate">${P.active ? 'Premium' : 'Free'}</div>
+          <div><div class="pmstate">${P.active ? 'Jade+' : 'Free'}</div>
           <div class="muted" style="font-size:13.5px">${P.active ? (P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })) : t('pm_free_tx')}</div></div></div>
         ${P.active ? `<div class="pmcode">${esc(P.code.replace(/-([A-Z0-9]{4})$/, '-••••'))}</div>` : `<ul class="pmperks">${perks}</ul>`}</div>
       ${P.other && !P.active ? `<div class="card tinted peach mt" style="font-size:14px">${I('devices')} ${t('pm_other')}</div>` : ''}
@@ -1893,15 +1924,15 @@
       <p><b>ကွန်ပျူတာ</b> — Chrome/Edge address bar ညာဘက်က install icon ကို နှိပ်ပါ။</p>
       <p><b>Update ရဖို့:</b> app ကို အပြည့်ပိတ်ပြီး ပြန်ဖွင့်ပါ။ <b>Offline</b> သုံးချင်ရင် ကျွန်ုပ် → ⚙️ → မှတ်တမ်းနှင့် Backup မှာ level ကို သိမ်းထားပါ။</p>
       <p><b>တရုတ်နိုင်ငံ network</b> မှာ login/sync လုပ်ဖို့ VPN လိုပါတယ်။</p>` },
-    { id: 'premium', icon: 'workspace_premium', tint: 'butter', title: 'Premium ဝယ်နည်း', body: `
+    { id: 'premium', icon: 'workspace_premium', tint: 'butter', title: 'Jade+ ဝယ်နည်း', body: `
       <p><b>Free:</b> HSK 1 အကုန်နဲ့ HSK 2 ကနေ level တိုင်းရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။</p>
-      <p><b>Premium:</b> သင်ခန်းစာ အားလုံး (၉၀% မလိုဘဲ ကြိုက်တဲ့ အစဉ်နဲ့)၊ ပြန်လည်စစ်ဆေးမှု ကျော်ခွင့်၊ Tools အားလုံး၊ ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင်။</p>
-      <p><b>Redeem code ထည့်နည်း:</b> ကျွန်ုပ် → ⚙️ → <b>Premium</b> → code ရိုက်ထည့် → <b>အသုံးပြုမယ်</b>။ Code တစ်ခုကို အကောင့်တစ်ခု၊ device တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ။</p>
-      <p>Premium ဈေးနှုန်းနဲ့ ဝယ်ယူနည်းကို အောက်က ခလုတ်နဲ့ ဆက်သွယ်မေးမြန်းပါ။</p>
+      <p><b>Jade+:</b> သင်ခန်းစာ အားလုံး (၉၀% မလိုဘဲ ကြိုက်တဲ့ အစဉ်နဲ့)၊ ပြန်လည်စစ်ဆေးမှု ကျော်ခွင့်၊ Tools အားလုံး၊ ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင်။</p>
+      <p><b>Redeem code ထည့်နည်း:</b> ပရိုဖိုင် → ⚙️ → <b>Redeem code</b> → code ရိုက်ထည့် → <b>အသုံးပြုမယ်</b>။ Code တစ်ခုကို အကောင့်တစ်ခု၊ device တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ။</p>
+      <p>Jade+ ဈေးနှုန်းနဲ့ ဝယ်ယူနည်းကို အောက်က ခလုတ်နဲ့ ဆက်သွယ်မေးမြန်းပါ။</p>
       <a class="btn ghost block" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a>` },
     { id: 'support', icon: 'support_agent', tint: 'peach', title: 'အကူအညီ နဲ့ ဆက်သွယ်ရန်', body: `
       <p><b>အမှားတွေ့ရင် / အကြံပြုချင်ရင်</b> — Feedback ကနေ ရေးပို့ပါ (အကောင့်ဝင်ထားဖို့ လိုပါတယ်)။ ပို့သမျှ စာတိုင်းကို ဖတ်ပါတယ်။</p>
-      <p><b>App အသုံးပြုပုံ၊ Premium နဲ့ တခြား မေးချင်တာ</b> — ဆက်သွယ်ရန် စာမျက်နှာက နည်းလမ်းတစ်ခုခုနဲ့ ဆက်သွယ်ပါ။</p>
+      <p><b>App အသုံးပြုပုံ၊ Jade+ နဲ့ တခြား မေးချင်တာ</b> — ဆက်သွယ်ရန် စာမျက်နှာက နည်းလမ်းတစ်ခုခုနဲ့ ဆက်သွယ်ပါ။</p>
       <div class="grid2"><a class="btn ghost" href="#/settings/feedback">${I('rate_review')} Feedback</a><a class="btn ghost" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a></div>
       <p class="muted" style="margin-top:12px">Login ဝင်မရရင် — အင်တာနက် စစ်ပါ၊ တရုတ် network ဆိုရင် VPN ဖွင့်ပါ၊ စကားဝှက် မေ့ရင် login စာမျက်နှာက "စကားဝှက် မေ့နေလား" ကို သုံးပါ။</p>` }
   ];
@@ -2289,7 +2320,7 @@
       case 'rmadd': S.settings.remind = rmCfg(); save(); break;
       case 'fbcat': fbCat = el.dataset.k; document.querySelectorAll('[data-act=fbcat]').forEach(b => b.classList.toggle('on', b.dataset.k === fbCat)); break;
       case 'fbsend': sendFeedback(el); break;
-      case 'copy': { const v = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast(t('ct_copied'), 'ok'), () => toast(v)); break; }
+      case 'copy': { const v = el.dataset.text; copyText(v).then(() => toast(t('ct_copied'), 'ok'), () => toast(v)); break; }
       case 'ai_soon': toast(t('ai_soon'), 'soon'); break;
       case 'lesson_locked': toast(t('l_locked'), 'lock'); break;
       case 'rv_start': startReview(+el.dataset.n); break;

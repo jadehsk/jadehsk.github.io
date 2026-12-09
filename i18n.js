@@ -69,7 +69,7 @@ window.I18N = {
     dict_all: 'HSK 1–9 စကားလုံးအားလုံး', dict_all_sub: 'အဆင့်အားလုံးက စကားလုံးတွေကို တစ်နေရာတည်းမှာ ရှာပါ (လောလောဆယ် {n} လုံး — အဆင့်သစ်ထည့်တိုင်း တိုးလာမယ်)',
     pool_lesson: 'သင်ခန်းစာအလိုက်', w_tab_random: 'ကျပန်း', w_tab_lesson: 'သင်ခန်းစာအလိုက်', w_rand_all: 'HSK {lv} ထဲက ကျပန်း', w_rand_learned: 'လေ့လာပြီးသားထဲက ကျပန်း', w_pick_lesson: 'သင်ခန်းစာ ရွေးပါ',
     langName: 'မြန်မာ',
-    nav_home: 'ပင်မ', nav_learn: 'လေ့လာ', nav_explore: 'Tools', nav_me: 'ကျွန်ုပ်',
+    nav_home: 'ပင်မ', nav_learn: 'လေ့လာ', nav_explore: 'Tools', nav_me: 'ပရိုဖိုင်',
     back: 'နောက်သို့',
     brand_sub: 'HSK 1 · {n} လုံး',
     hello_m: 'မင်္ဂလာနံနက်ခင်းပါ', hello_a: 'မင်္ဂလာနေ့လယ်ခင်းပါ', hello_e: 'မင်္ဂလာညနေခင်းပါ',
@@ -118,7 +118,7 @@ window.I18N = {
     progress: 'တိုးတက်မှု', progress_sub: 'ကျက်ပြီး စကားလုံး၊ ၇ ရက်မှတ်တမ်း', soon: 'မကြာမီ',
     soon_tx: 'သဒ္ဒါသင်ခန်းစာ၊ ယူနစ်ပုံပြင်များ၊ စာဖတ်လေ့ကျင့်ခန်း၊ Hanzi ဂိမ်း၊ HSK 3 နဲ့အထက် — နောက်အဆင့်များတွင် ထည့်ပါမည်။',
     days_streak: 'ရက်ဆက်တိုက်', week_title: 'ပြီးခဲ့သော ၇ ရက် (ကတ်အရေအတွက်)', dow: ['နွေ', 'လာ', 'ဂါ', 'ဟူး', 'တေး', 'ကြာ', 'နေ'],
-    me: 'ကျွန်ုပ်', learner: 'လေ့လာသူ', no_name: 'နာမည် မထည့်ရသေး', saved_n: 'သိမ်းထား',
+    me: 'ပရိုဖိုင်', learner: 'လေ့လာသူ', no_name: 'နာမည် မထည့်ရသေး', saved_n: 'သိမ်းထား',
     settings: 'ဆက်တင်', ui_lang: 'App ဘာသာစကား', ui_lang_sub: 'ခလုတ်နဲ့ ညွှန်ကြားချက်များ',
     name: 'နာမည်', name_ph: 'နာမည် ထည့်ပါ', name_saved: 'နာမည် သိမ်းပြီးပါပြီ',
     daily_goal: 'တစ်နေ့ ပန်းတိုင်', daily_goal_sub: 'တစ်နေ့ လေ့ကျင့်မည့် ကတ်အရေအတွက်',
@@ -207,7 +207,7 @@ window.I18N = {
     dict_all: 'Every word in HSK 1–9', dict_all_sub: 'Search all levels in one place ({n} words for now — it grows as levels are added)',
     pool_lesson: 'By lesson', w_tab_random: 'Random', w_tab_lesson: 'By lesson', w_rand_all: 'Random from HSK {lv}', w_rand_learned: 'Random from studied words', w_pick_lesson: 'Pick a lesson',
     langName: 'English',
-    nav_home: 'Home', nav_learn: 'Learn', nav_explore: 'Tools', nav_me: 'Me',
+    nav_home: 'Home', nav_learn: 'Learn', nav_explore: 'Tools', nav_me: 'Profile',
     back: 'Back',
     brand_sub: 'HSK 1 · {n} words',
     hello_m: 'Good morning', hello_a: 'Good afternoon', hello_e: 'Good evening',
@@ -256,7 +256,7 @@ window.I18N = {
     progress: 'Progress', progress_sub: 'Mastered words, last 7 days', soon: 'Coming soon',
     soon_tx: 'Grammar lessons, unit stories, reading practice, a Hanzi game and HSK 3+ are planned for later versions.',
     days_streak: 'day streak', week_title: 'Last 7 days (cards)', dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    me: 'Me', learner: 'Learner', no_name: 'No name yet', saved_n: 'Saved',
+    me: 'Profile', learner: 'Learner', no_name: 'No name yet', saved_n: 'Saved',
     settings: 'Settings', ui_lang: 'App language', ui_lang_sub: 'Buttons and instructions',
     name: 'Name', name_ph: 'Enter your name', name_saved: 'Name saved',
     daily_goal: 'Daily goal', daily_goal_sub: 'Cards to practise each day',
@@ -345,7 +345,7 @@ window.I18N = {
     dict_all: 'HSK 1–9 全部词语', dict_all_sub: '在一个地方查所有等级的词（目前 {n} 个，加入新等级后会增加）',
     pool_lesson: '按课', w_tab_random: '随机', w_tab_lesson: '按课', w_rand_all: 'HSK {lv} 随机', w_rand_learned: '已学词语随机', w_pick_lesson: '选择一课',
     langName: '中文',
-    nav_home: '首页', nav_learn: '学习', nav_explore: '工具', nav_me: '我的',
+    nav_home: '首页', nav_learn: '学习', nav_explore: '工具', nav_me: '个人',
     back: '返回',
     brand_sub: 'HSK 1 · {n} 个词',
     hello_m: '早上好', hello_a: '下午好', hello_e: '晚上好',
@@ -394,7 +394,7 @@ window.I18N = {
     progress: '学习进度', progress_sub: '已掌握的词、近 7 天记录', soon: '即将推出',
     soon_tx: '语法课、单元故事、阅读练习、汉字游戏和 HSK 3 及以上将在后续版本加入。',
     days_streak: '连续天数', week_title: '近 7 天（卡片数）', dow: ['日', '一', '二', '三', '四', '五', '六'],
-    me: '我的', learner: '学习者', no_name: '还没有名字', saved_n: '收藏',
+    me: '个人', learner: '学习者', no_name: '还没有名字', saved_n: '收藏',
     settings: '设置', ui_lang: '界面语言', ui_lang_sub: '按钮和说明文字',
     name: '名字', name_ph: '输入你的名字', name_saved: '名字已保存',
     daily_goal: '每日目标', daily_goal_sub: '每天练习的卡片数',
@@ -565,7 +565,7 @@ Object.assign(window.I18N.my, {
   fb_cat: 'အမျိုးအစား', fb_c_bug: 'အမှား', fb_c_idea: 'အကြံ', fb_c_content: 'သင်ခန်းစာ', fb_c_other: 'တခြား', fb_msg: 'စာ',
   fb_ph: 'ဥပမာ — HSK 2 သင်ခန်းစာ ၅ မှာ pinyin မှားနေတယ်…', fb_send: 'ပို့မယ်', fb_note: 'သင့်နာမည်၊ email နဲ့ app version ပါ ပါသွားမယ်။ တရုတ် network မှာ VPN လိုတယ်။',
   fb_login: 'Login ဝင်ထားမှ feedback ပို့လို့ရပါတယ်', fb_login_sub: 'ပြန်ဖြေချင်ရင် ဆက်သွယ်လို့ရအောင်ပါ', fb_short: 'နည်းနည်း ပိုရေးပေးပါ', fb_wait: 'ခဏနေမှ ထပ်ပို့ပါ', fb_ok: 'ပို့ပြီးပါပြီ — ကျေးဇူးတင်ပါတယ်', fb_fail: 'မပို့နိုင်ဘူး — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ',
-  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Premium၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade HSK ကို ဆက်သွယ်ပါ', ct_intro: 'Premium / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
+  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Jade+၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade HSK ကို ဆက်သွယ်ပါ', ct_intro: 'Jade+ / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'ဖုန်း', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: '抖音 Douyin', ct_copy: 'ကူးမယ်', ct_copied: 'ကူးပြီးပါပြီ'
 });
 Object.assign(window.I18N.en, {
@@ -581,7 +581,7 @@ Object.assign(window.I18N.en, {
   fb_cat: 'Type', fb_c_bug: 'Bug', fb_c_idea: 'Idea', fb_c_content: 'Lessons', fb_c_other: 'Other', fb_msg: 'Message',
   fb_ph: 'e.g. HSK 2, lesson 5: wrong pinyin…', fb_send: 'Send', fb_note: 'Your name, email and the app version are included. In China you need a VPN.',
   fb_login: 'Sign in to send feedback', fb_login_sub: 'So we can reply to you', fb_short: 'Please write a little more', fb_wait: 'Please wait a minute before sending again', fb_ok: 'Sent — thank you!', fb_fail: 'Could not send — check your connection and try again',
-  ct_title: 'Contact', ct_sub: 'Premium, subscription, help', ct_head: 'Contact Jade HSK', ct_intro: 'Ask about Premium / subscriptions or how to use the app through any of these.',
+  ct_title: 'Contact', ct_sub: 'Jade+, subscription, help', ct_head: 'Contact Jade HSK', ct_intro: 'Ask about Jade+ / subscriptions or how to use the app through any of these.',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'Phone', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: 'Douyin', ct_copy: 'Copy', ct_copied: 'Copied'
 });
 Object.assign(window.I18N.zh, {
@@ -597,7 +597,7 @@ Object.assign(window.I18N.zh, {
   fb_cat: '类型', fb_c_bug: '错误', fb_c_idea: '建议', fb_c_content: '课程', fb_c_other: '其他', fb_msg: '内容',
   fb_ph: '例如：HSK 2 第 5 课拼音错了……', fb_send: '发送', fb_note: '会附上你的名字、邮箱和版本号。在中国需要 VPN。',
   fb_login: '登录后才能发送反馈', fb_login_sub: '方便我们回复你', fb_short: '请再多写一点', fb_wait: '请稍等一分钟再发', fb_ok: '已发送，谢谢！', fb_fail: '发送失败，请检查网络后再试',
-  ct_title: '联系我们', ct_sub: '会员、订阅、使用帮助', ct_head: '联系 Jade HSK', ct_intro: '关于会员 / 订阅和使用方法，可以通过下面的方式咨询。',
+  ct_title: '联系我们', ct_sub: 'Jade+、订阅、使用帮助', ct_head: '联系 Jade HSK', ct_intro: '关于 Jade+ / 订阅和使用方法，可以通过下面的方式咨询。',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: '电话', ct_email: '邮箱', ct_wechat: '微信', ct_tiktok: 'TikTok', ct_douyin: '抖音', ct_copy: '复制', ct_copied: '已复制'
 });
 /* Edit profile, guest lock, AI tab */
@@ -620,40 +620,47 @@ Object.assign(window.I18N.zh, { home_due: '{n} 张卡片待复习——点这里
 Object.assign(window.I18N.my, { rv_fix: 'အမှားပြင်', rv_fix_tx: 'မှားခဲ့တဲ့ မေးခွန်းတွေကို မှန်အောင် ပြန်ဖြေပါ', q_lesson_all: 'ဒီသင်ခန်းစာ စကားလုံးတွေနဲ့ မေးခွန်းပုံစံ ၆ မျိုးလုံး ရောမေးပါမယ်' });
 Object.assign(window.I18N.en, { rv_fix: 'Fix mistakes', rv_fix_tx: 'Answer the ones you missed until they are right', q_lesson_all: 'All 6 question types, mixed, with this lesson\'s words' });
 Object.assign(window.I18N.zh, { rv_fix: '改错', rv_fix_tx: '把答错的题再做一遍，直到答对', q_lesson_all: '用本课词语，6 种题型混合出题' });
-/* Premium / redeem code / goals */
+/* Jade+ / redeem code / goals */
 Object.assign(window.I18N.my, {
-  pl_title: 'Premium', pl_head: 'Premium နဲ့ပဲ သုံးလို့ရပါတယ်', pl_tx: 'Free မှာ HSK 1 အကုန်နဲ့ တခြား level တွေရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။ ကျန်တဲ့ သင်ခန်းစာတွေ၊ Tools တွေ သုံးဖို့ Premium redeem code ထည့်ပါ။', pl_go: 'Redeem code ထည့်မယ်', pl_ask: 'Premium အကြောင်း မေးမြန်းရန်',
-  rv_skip: 'ကျော်မယ် (Premium)',
+  pl_title: 'Jade+', pl_head: 'Jade+ နဲ့ပဲ သုံးလို့ရပါတယ်', pl_tx: 'Free မှာ HSK 1 အကုန်နဲ့ တခြား level တွေရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။ ကျန်တဲ့ သင်ခန်းစာတွေ၊ Tools တွေ သုံးဖို့ Jade+ redeem code ထည့်ပါ။', pl_go: 'Redeem code ထည့်မယ်', pl_ask: 'Jade+ အကြောင်း မေးမြန်းရန်',
+  rv_skip: 'ကျော်မယ် (Jade+)',
   g_words: 'စကားလုံး', g_min: 'မိနစ်', g_les: 'သင်ခန်းစာ', g_quiz: 'Quiz', g_min_u: ' မိနစ်', g_off: 'မထား',
   g_min_t: 'နေ့စဉ် စာလုပ်ချိန်', g_min_sub: 'သင်ခန်းစာ၊ ကတ်၊ quiz လုပ်နေတဲ့ အချိန်ကို တွက်တယ်', g_les_t: 'နေ့စဉ် သင်ခန်းစာ', g_les_sub: 'လေ့ကျင့်ခန်း ပြီးတဲ့ သင်ခန်းစာ အရေအတွက်', g_quiz_t: 'နေ့စဉ် Quiz', g_quiz_sub: 'ပြီးတဲ့ Quiz အကြိမ်ရေ',
-  pm_title: 'Premium', pm_on_sub: 'Premium သုံးနေပါတယ်', pm_off_sub: 'Free · Redeem code ထည့်ရန်', pm_forever: 'သက်တမ်း မကုန်ပါ', pm_until: '{d} အထိ', pm_free_tx: 'HSK 1 အကုန် + level တိုင်းရဲ့ သင်ခန်းစာ ၁',
+  pm_title: 'Jade+', pm_on_sub: 'Jade+ သုံးနေပါတယ်', pm_off_sub: 'Free · Redeem code ထည့်ရန်', pm_forever: 'သက်တမ်း မကုန်ပါ', pm_until: '{d} အထိ', pm_free_tx: 'HSK 1 အကုန် + level တိုင်းရဲ့ သင်ခန်းစာ ၁',
   pm_p1: 'HSK 2 ကနေ အကုန် — သင်ခန်းစာတိုင်း ပွင့်', pm_p2: 'ကြိုက်တဲ့ သင်ခန်းစာကို ကြိုက်သလို လေ့လာ (၉၀% မလို)', pm_p3: 'ပြန်လည်စစ်ဆေးမှုကို ကျော်ခွင့်', pm_p4: 'Tools အားလုံး (အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်၊ Quiz…)', pm_p5: 'ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင် (အချိန်၊ သင်ခန်းစာ၊ Quiz)',
-  pm_other: 'ဒီအကောင့်ရဲ့ Premium code ကို တခြား device မှာ သုံးထားပါတယ်။ Code တစ်ခုကို device တစ်ခုမှာပဲ သုံးလို့ရပါတယ် — ပြောင်းချင်ရင် ဆက်သွယ်ပါ။',
-  pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခု၊ device (ဖုန်း/browser) တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ (Safari ထဲမှာ မထည့်ပါနဲ့)။', pm_refresh: 'Premium အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Premium code သုံးဖို့ အကောင့် လိုပါတယ်',
-  pm_ok: 'Premium ဖွင့်ပြီးပါပြီ 🎉', pm_expired: 'ဒီ code ရဲ့ သက်တမ်း ကုန်သွားပါပြီ', pm_checked: 'စစ်ပြီးပါပြီ',
+  pm_other: 'ဒီအကောင့်ရဲ့ Jade+ code ကို တခြား device မှာ သုံးထားပါတယ်။ Code တစ်ခုကို device တစ်ခုမှာပဲ သုံးလို့ရပါတယ် — ပြောင်းချင်ရင် ဆက်သွယ်ပါ။',
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခု၊ device (ဖုန်း/browser) တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ (Safari ထဲမှာ မထည့်ပါနဲ့)။', pm_refresh: 'Jade+ အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Jade+ code သုံးဖို့ အကောင့် လိုပါတယ်',
+  pm_ok: 'Jade+ ဖွင့်ပြီးပါပြီ 🎉', pm_expired: 'ဒီ code ရဲ့ သက်တမ်း ကုန်သွားပါပြီ', pm_checked: 'စစ်ပြီးပါပြီ',
   'pm_e_code-not-found': 'Code မှားနေပါတယ် — ပြန်စစ်ပါ', 'pm_e_code-used': 'ဒီ code ကို တခြားအကောင့်က သုံးပြီးသားပါ', 'pm_e_code-other-device': 'ဒီ code ကို တခြား device မှာ သုံးထားပါတယ်', 'pm_e_not-signed-in': 'အကောင့် ဝင်ပါ', pm_e_network: 'မရပါ — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ'
 });
 Object.assign(window.I18N.en, {
-  pl_title: 'Premium', pl_head: 'This is a Premium feature', pl_tx: 'Free includes all of HSK 1 and lesson 1 of every other level. Add a Premium redeem code to open every lesson and the Tools.', pl_go: 'Enter a redeem code', pl_ask: 'Ask about Premium',
-  rv_skip: 'Skip (Premium)',
+  pl_title: 'Jade+', pl_head: 'This is a Jade+ feature', pl_tx: 'Free includes all of HSK 1 and lesson 1 of every other level. Add a Jade+ redeem code to open every lesson and the Tools.', pl_go: 'Enter a redeem code', pl_ask: 'Ask about Jade+',
+  rv_skip: 'Skip (Jade+)',
   g_words: 'Words', g_min: 'Minutes', g_les: 'Lessons', g_quiz: 'Quiz', g_min_u: ' min', g_off: 'Off',
   g_min_t: 'Daily study time', g_min_sub: 'Time spent in lessons, flashcards and quizzes', g_les_t: 'Daily lessons', g_les_sub: 'Lessons with the practice finished', g_quiz_t: 'Daily quizzes', g_quiz_sub: 'Quizzes finished',
-  pm_title: 'Premium', pm_on_sub: 'Premium is on', pm_off_sub: 'Free · enter a redeem code', pm_forever: 'No end date', pm_until: 'Until {d}', pm_free_tx: 'All of HSK 1 + lesson 1 of each level',
+  pm_title: 'Jade+', pm_on_sub: 'Jade+ is on', pm_off_sub: 'Free · enter a redeem code', pm_forever: 'No end date', pm_until: 'Until {d}', pm_free_tx: 'All of HSK 1 + lesson 1 of each level',
   pm_p1: 'Every lesson from HSK 2 up', pm_p2: 'Study any lesson in any order (no 90% rule)', pm_p3: 'Skip the review before a lesson', pm_p4: 'All Tools (dictionary, writing, listening, quiz…)', pm_p5: 'Your own daily goals (time, lessons, quizzes)',
-  pm_other: "This account's Premium code is used on another device. A code works on one device only — contact us to move it.",
-  pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code works for one account on one device (phone/browser). On iPhone, redeem inside the Home-screen app, not in Safari.', pm_refresh: 'Check Premium status again', pm_login: 'You need an account to use a Premium code',
-  pm_ok: 'Premium is on 🎉', pm_expired: 'This code has expired', pm_checked: 'Checked',
+  pm_other: "This account's Jade+ code is used on another device. A code works on one device only — contact us to move it.",
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code works for one account on one device (phone/browser). On iPhone, redeem inside the Home-screen app, not in Safari.', pm_refresh: 'Check Jade+ status again', pm_login: 'You need an account to use a Jade+ code',
+  pm_ok: 'Jade+ is on 🎉', pm_expired: 'This code has expired', pm_checked: 'Checked',
   'pm_e_code-not-found': 'Wrong code — please check it', 'pm_e_code-used': 'This code was already used by another account', 'pm_e_code-other-device': 'This code is in use on another device', 'pm_e_not-signed-in': 'Please sign in', pm_e_network: 'Failed — check your connection and try again'
 });
 Object.assign(window.I18N.zh, {
-  pl_title: '会员', pl_head: '会员功能', pl_tx: '免费版包含 HSK 1 全部内容和其他等级的第 1 课。输入会员兑换码即可打开所有课程和工具。', pl_go: '输入兑换码', pl_ask: '咨询会员',
-  rv_skip: '跳过（会员）',
+  pl_title: 'Jade+', pl_head: 'Jade+ 功能', pl_tx: '免费版包含 HSK 1 全部内容和其他等级的第 1 课。输入 Jade+ 兑换码即可打开所有课程和工具。', pl_go: '输入兑换码', pl_ask: '咨询Jade+ ',
+  rv_skip: '跳过（Jade+）',
   g_words: '词语', g_min: '分钟', g_les: '课', g_quiz: '测验', g_min_u: ' 分钟', g_off: '不设',
   g_min_t: '每日学习时间', g_min_sub: '上课、卡片、测验的时间', g_les_t: '每日课数', g_les_sub: '完成练习的课数', g_quiz_t: '每日测验', g_quiz_sub: '完成的测验次数',
-  pm_title: '会员', pm_on_sub: '会员已开通', pm_off_sub: '免费版 · 输入兑换码', pm_forever: '永久有效', pm_until: '有效期至 {d}', pm_free_tx: 'HSK 1 全部 + 各等级第 1 课',
+  pm_title: 'Jade+', pm_on_sub: 'Jade+ 已开通', pm_off_sub: '免费版 · 输入兑换码', pm_forever: '永久有效', pm_until: '有效期至 {d}', pm_free_tx: 'HSK 1 全部 + 各等级第 1 课',
   pm_p1: 'HSK 2 起的所有课程', pm_p2: '任意顺序学习（不需要 90%）', pm_p3: '可以跳过课前复习', pm_p4: '全部工具（词典、写字、听力、测验……）', pm_p5: '自定每日目标（时间、课数、测验）',
-  pm_other: '这个账号的会员兑换码已在另一台设备上使用。一个兑换码只能用于一台设备，需要更换请联系我们。',
-  pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只能用于一个账号、一台设备（手机/浏览器）。iPhone 请在主屏幕应用里兑换，不要在 Safari 里。', pm_refresh: '重新检查会员状态', pm_login: '使用兑换码需要账号',
-  pm_ok: '会员已开通 🎉', pm_expired: '这个兑换码已过期', pm_checked: '已检查',
+  pm_other: '这个账号的 Jade+ 兑换码已在另一台设备上使用。一个兑换码只能用于一台设备，需要更换请联系我们。',
+  pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只能用于一个账号、一台设备（手机/浏览器）。iPhone 请在主屏幕应用里兑换，不要在 Safari 里。', pm_refresh: '重新检查Jade+ 状态', pm_login: '使用兑换码需要账号',
+  pm_ok: 'Jade+ 已开通 🎉', pm_expired: '这个兑换码已过期', pm_checked: '已检查',
   'pm_e_code-not-found': '兑换码不对，请检查', 'pm_e_code-used': '这个兑换码已被其他账号使用', 'pm_e_code-other-device': '这个兑换码已在另一台设备上使用', 'pm_e_not-signed-in': '请先登录', pm_e_network: '失败，请检查网络后再试'
 });
+/* Jade+ look + redeem label */
+Object.assign(window.I18N.my, { rd_title: 'Redeem code', jp_member: 'အဖွဲ့ဝင်', jp_get: 'Jade+ ဖြင့် အကုန်ဖွင့်မယ်', jp_get_sub: 'သင်ခန်းစာ အားလုံး၊ Tools၊ ကိုယ်ပိုင် ပန်းတိုင်' });
+Object.assign(window.I18N.en, { rd_title: 'Redeem code', jp_member: 'member', jp_get: 'Unlock everything with Jade+', jp_get_sub: 'All lessons, Tools, your own goals' });
+Object.assign(window.I18N.zh, { rd_title: '兑换码', jp_member: '会员', jp_get: '开通 Jade+，解锁全部', jp_get_sub: '全部课程、工具、自定义目标' });
+Object.assign(window.I18N.my, { q_go_next: 'ဆက်သွားမယ်' });
+Object.assign(window.I18N.en, { q_go_next: 'Next' });
+Object.assign(window.I18N.zh, { q_go_next: '下一步' });
