@@ -1,9 +1,9 @@
 /* Offline cache: app files + stroke data/library fetched from jsDelivr.
    Level data (data/*.js) goes to its own cache that survives app updates, so levels opened or "saved for offline"
    keep working without internet. Audio/video (jadehsk.github.io/hskN-media/…) are never cached: they stream. */
-const CACHE = 'hskmm-v52';
+const CACHE = 'hskmm-v54';
 const DATA_CACHE = 'hskmm-data';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/levels.js', 'data/hsk1-people.js', 'data/placement.js', 'data/tools.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/logo-mark.svg'];
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/levels.js', 'data/hsk1-people.js', 'data/placement.js', 'data/tools.js', 'data/sayings.js', 'data/contact.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/logo-mark.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const isCdn = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname);
   if (url.origin !== location.origin && !isCdn) return;
   // media: straight to the network (range requests, big files)
-  if (/-media\//.test(url.pathname) || /\.(mp3|mp4|m4a|webm)$/i.test(url.pathname)) return;
+  if (/-media\//.test(url.pathname) || /\.(mp3|mp4|m4a|webm|ics)$/i.test(url.pathname)) return;
   // app files: network first (so updates arrive), fall back to cache; CDN: cache first
   if (isCdn) {
     e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {

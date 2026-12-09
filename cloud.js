@@ -20,6 +20,16 @@
   const writeMeta = m => { try { if (m) localStorage.setItem(META_KEY, JSON.stringify(m)); else localStorage.removeItem(META_KEY); } catch (e) { } };
 
   let meta = readMeta();
+  // device id (one per browser/app install) and the cached premium state for this account + device
+  const DEV_KEY = 'hskmm.devid', PREM_KEY = 'hskmm.prem';
+  function devId() { let d = ''; try { d = localStorage.getItem(DEV_KEY) || ''; if (!d) { d = 'd' + Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint32Array(2)), x => x.toString(36)).join(''); localStorage.setItem(DEV_KEY, d); } } catch (e) { d = 'nostore'; } return d; }
+  function premWrite(p) { try { if (p) localStorage.setItem(PREM_KEY, JSON.stringify(p)); else localStorage.removeItem(PREM_KEY); } catch (e) { /* ignore */ } }
+  function premRead() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PREM_KEY) || 'null'); } catch (e) { /* ignore */ }
+    const uid = (user && user.uid) || meta.uid;
+    if (!p || !uid || p.uid !== uid || p.dev !== devId()) return { active: false, other: !!(p && p.uid === uid && p.other), until: 0, code: '' };
+    return { active: !!p.code && (p.until === -1 || p.until > Date.now()), other: !!p.other, until: p.until, code: p.code };
+  }
   let H = null;                 // hooks from app.js: get(), set(state), changed()
   let fb = null, loading = null, auth = null, db = null;
   let user = null;              // firebase user
@@ -54,6 +64,9 @@
     o.quizBest = Math.max(num(L.quizBest), num(R.quizBest));
     o.lessonBest = Object.assign({}, R.lessonBest || {});
     Object.entries(L.lessonBest || {}).forEach(([k, v]) => { o.lessonBest[k] = Math.max(num(v), num(o.lessonBest[k])); });
+    // lesson progress: practice totals and reviews already done
+    o.lessonTot = Object.assign({}, R.lessonTot || {}, L.lessonTot || {});
+    o.lrev = Object.assign({}, R.lrev || {}, L.lrev || {});
     o.reviewChecks = Object.assign({}, R.reviewChecks || {});
     Object.entries(L.reviewChecks || {}).forEach(([k, v]) => { o.reviewChecks[k] = Object.assign({}, o.reviewChecks[k] || {}, v); });
     const ls = num(L.savedAt), rs = num(R.savedAt);
@@ -86,8 +99,9 @@
             meta = { uid: u.uid, email: u.email || '', name: u.displayName || '', provider: (u.providerData && u.providerData[0] && u.providerData[0].providerId) || '', lastSync: meta.uid === u.uid ? meta.lastSync : 0 };
             writeMeta(meta);
             sync(true);
+            setTimeout(() => window.HSKCloud.premiumCheck().catch(() => { /* offline: keep the cached state */ }), 1500);
           } else {
-            meta = {}; writeMeta(null); phase = 'out'; changed();
+            meta = {}; writeMeta(null); premWrite(null); phase = 'out'; changed();
           }
         });
         return fb;
@@ -169,6 +183,65 @@
       });
     },
     setName(name) { if (user && fb) fb.U.updateProfile(user, { displayName: name }).then(() => { meta.name = name; writeMeta(meta); }, () => { }); },
+    /* ---------- Premium: redeem codes (Firestore codes/{CODE}) ----------
+       { days?: number (empty = no end), note?, createdAt, uid, device, email, claimedAt }
+       A code belongs to one account on one device (this browser's id in localStorage). Only the admin
+       (email in the Firestore rules) can create codes, list all of them, or reset one so it can be used again. */
+    deviceId() { return devId(); },
+    premium() { return premRead(); },
+    premiumCheck() {
+      return load().then(() => {
+        if (!user) { premWrite(null); return premRead(); }
+        const { F } = fb;
+        return F.getDocs(F.query(F.collection(db, 'codes'), F.where('uid', '==', user.uid))).then(qs => {
+          let best = null, other = false;
+          qs.forEach(d => {
+            const c = d.data(), until = c.days ? (c.claimedAt || 0) + c.days * 864e5 : -1;
+            if (c.device !== devId()) { if (until === -1 || until > Date.now()) other = true; return; }
+            if (!best || until === -1 || (best.until !== -1 && until > best.until)) best = { code: d.id, until };
+          });
+          premWrite({ uid: user.uid, dev: devId(), code: best ? best.code : '', until: best ? best.until : 0, other, at: Date.now() });
+          if (H && H.prem) H.prem();
+          return premRead();
+        });
+      });
+    },
+    redeem(raw) {
+      const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      return load().then(() => {
+        if (!user) throw { code: 'not-signed-in' };
+        if (code.length < 6) throw { code: 'code-not-found' };
+        const { F } = fb, ref = F.doc(db, 'codes', code);
+        return F.runTransaction(db, async tx => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw { code: 'code-not-found' };
+          const c = snap.data();
+          if (c.uid && c.uid !== user.uid) throw { code: 'code-used' };
+          if (c.uid === user.uid) { if (c.device && c.device !== devId()) throw { code: 'code-other-device' }; return; }
+          tx.update(ref, { uid: user.uid, device: devId(), email: user.email || '', claimedAt: Date.now() });
+        });
+      }).then(() => this.premiumCheck(), e => { throw (e && e.code && /^code-|not-signed/.test(e.code)) ? e : { code: (e && e.code) || 'network' }; });
+    },
+    // admin only (the Firestore rules refuse everyone else)
+    adminList() { return load().then(() => { const { F } = fb; return F.getDocs(F.query(F.collection(db, 'codes'), F.orderBy('createdAt', 'desc'), F.limit(300))).then(qs => qs.docs.map(d => Object.assign({ id: d.id }, d.data()))); }); },
+    adminCreate(count, days, note) {
+      const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', part = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), x => ABC[x % ABC.length]).join('');
+      return load().then(() => {
+        const { F } = fb, b = F.writeBatch(db), out = [];
+        for (let i = 0; i < Math.min(50, count); i++) { const id = 'JADE-' + part() + '-' + part(); out.push(id); b.set(F.doc(db, 'codes', id), { days: days || 0, note: String(note || '').slice(0, 60), createdAt: Date.now(), uid: null, device: null, email: '', claimedAt: 0 }); }
+        return b.commit().then(() => out);
+      });
+    },
+    adminReset(id) { return load().then(() => { const { F } = fb; return F.updateDoc(F.doc(db, 'codes', id), { uid: null, device: null, email: '', claimedAt: 0 }); }); },
+    adminDelete(id) { return load().then(() => { const { F } = fb; return F.deleteDoc(F.doc(db, 'codes', id)); }); },
+    // feedback: one document per message in feedback/ (create-only; the Telegram bot forwards and marks it sent)
+    feedback(o) {
+      return load().then(() => {
+        if (!user) throw { code: 'not-signed-in' };
+        const { F } = fb;
+        return F.addDoc(F.collection(db, 'feedback'), { uid: user.uid, email: user.email || '', name: user.displayName || meta.name || '', cat: String(o.cat || 'other').slice(0, 20), text: String(o.text || '').slice(0, 2000), ver: String(o.ver || '').slice(0, 40), ua: String(o.ua || '').slice(0, 200), lang: String(o.lang || '').slice(0, 5), ts: Date.now(), sent: false });
+      });
+    },
     resetPw(email) { return withAuth(U => U.sendPasswordResetEmail(auth, email)); },
     signOut() {
       // the device copy is wiped after sign-out, so the cloud must have everything first

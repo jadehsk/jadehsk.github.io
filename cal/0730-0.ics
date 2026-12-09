@@ -1,0 +1,28 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Jade HSK//Study reminder//MY
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Jade HSK
+BEGIN:VEVENT
+UID:jadehsk-study-0@jadehsk.github.io
+DTSTAMP:20261209T000000Z
+DTSTART:20261201T073000
+DTEND:20261201T075000
+RRULE:FREQ=DAILY
+SUMMARY:📚 Jade HSK — စာလုပ်ချိန် ရောက်
+ ပြီ
+DESCRIPTION:ဒီနေ့ စကားလုံးလေး နည်း
+ နည်း ကျက်လိုက်ရအောင်။ ၁၀ မ
+ ိနစ်လောက်ပဲ ကြာမယ်။\nhttps://jadehsk.g
+ ithub.io/
+URL:https://jadehsk.github.io/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:📚 Jade HSK — စာလုပ်ချိန် ရော
+ က်ပြီ
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

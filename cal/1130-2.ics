@@ -1,0 +1,70 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Jade HSK//Study reminder//MY
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Jade HSK
+BEGIN:VEVENT
+UID:jadehsk-study-0@jadehsk.github.io
+DTSTAMP:20261209T000000Z
+DTSTART:20261201T113000
+DTEND:20261201T115000
+RRULE:FREQ=DAILY
+SUMMARY:📚 Jade HSK — စာလုပ်ချိန် ရောက်
+ ပြီ
+DESCRIPTION:ဒီနေ့ စကားလုံးလေး နည်း
+ နည်း ကျက်လိုက်ရအောင်။ ၁၀ မ
+ ိနစ်လောက်ပဲ ကြာမယ်။\nhttps://jadehsk.g
+ ithub.io/
+URL:https://jadehsk.github.io/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:📚 Jade HSK — စာလုပ်ချိန် ရော
+ က်ပြီ
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:jadehsk-study-1@jadehsk.github.io
+DTSTAMP:20261209T000000Z
+DTSTART:20261201T120000
+DTEND:20261201T122000
+RRULE:FREQ=DAILY
+SUMMARY:⏰ Jade HSK — ဒီနေ့ စာမလုပ်ရသေး
+ ဘူးလား
+DESCRIPTION:၅ မိနစ်လောက်ပဲ ဖြစ်ဖြစ
+ ် အခု လုပ်လိုက်ရအောင်။ (စာလ
+ ုပ်ပြီးပြီဆိုရင် ဒီသတိပေး
+ ချက်ကို ကျော်လိုက်ပါ)\nhttps://jadeh
+ sk.github.io/
+URL:https://jadehsk.github.io/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ Jade HSK — ဒီနေ့ စာမလုပ်ရသေ
+ းဘူးလား
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:jadehsk-study-2@jadehsk.github.io
+DTSTAMP:20261209T000000Z
+DTSTART:20261201T123000
+DTEND:20261201T125000
+RRULE:FREQ=DAILY
+SUMMARY:🔥 Jade HSK — ရက်ဆက် မပြတ်ပါစေန
+ ဲ့
+DESCRIPTION:ကတ် ၁၀ ကတ်လောက် ပြန်နွှ
+ ေးလိုက်ရင်ကို ဒီနေ့အတွက် ရ
+ ပြီ။\nhttps://jadehsk.github.io/
+URL:https://jadehsk.github.io/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🔥 Jade HSK — ရက်ဆက် မပြတ်ပါစ
+ ေနဲ့
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -93,6 +93,36 @@ window.HSK_TOOLS = [
     "locked": true
   },
   {
+    "id": "sayings",
+    "zh": "俗语",
+    "m": "ဆိုရိုးစကား",
+    "e": "Common sayings",
+    "icon": "format_quote",
+    "tint": "peach",
+    "ch": "俗",
+    "sub": {
+      "m": "လူတွေ နေ့စဉ် ပြောတဲ့ ဆိုရိုးစကားတွေ",
+      "e": "Sayings people use every day",
+      "z": "日常常说的俗语"
+    },
+    "locked": true
+  },
+  {
+    "id": "quotes",
+    "zh": "名言",
+    "m": "အဆိုအမိန့်",
+    "e": "Famous quotes",
+    "icon": "lightbulb",
+    "tint": "sky",
+    "ch": "名",
+    "sub": {
+      "m": "နာမည်ကျော် 名言/格言 တွေ",
+      "e": "Famous quotes and maxims",
+      "z": "名言和格言"
+    },
+    "locked": true
+  },
+  {
     "id": "stories",
     "zh": "故事",
     "m": "ပုံပြင်",

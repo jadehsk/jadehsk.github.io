@@ -217,15 +217,15 @@
   let warnedVoice = false;
   function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   function tts(text, rate, retry) {
-    if (!('speechSynthesis' in window)) { toast(t('no_tts')); return Promise.resolve(); }
+    if (!('speechSynthesis' in window)) { toast(t('no_tts'), 'warn'); return Promise.resolve(); }
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN';
-      const v = retry ? zhVoices[0] : pickedVoice(); if (v) u.voice = v; else if (!warnedVoice) { warnedVoice = true; toast(t('no_zh_voice')); }
+      const v = retry ? zhVoices[0] : pickedVoice(); if (v) u.voice = v; else if (!warnedVoice) { warnedVoice = true; toast(t('no_zh_voice'), 'warn'); }
       u.rate = (S.settings.rate || 1) * (rate || 1);
       let started = false;
       u.onstart = () => { started = true; };
       u.onend = () => res();
-      u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') toast(t('tts_error') + ' (' + (v ? v.name : '-') + ': ' + e.error + ')'); res(); };
+      u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') toast(t('tts_error') + ' (' + (v ? v.name : '-') + ': ' + e.error + ')', 'warn'); res(); };
       window._utt = u; // keep a reference: Chromium may drop unreferenced utterances
       // Chromium bug: speak() right after cancel() is sometimes swallowed, so wait a moment
       setTimeout(() => {
@@ -237,7 +237,7 @@
           markBadVoice(v);
           if (S.settings.voice === v.voiceURI) { S.settings.voice = ''; save(); }
           speechSynthesis.cancel();
-          if (zhVoices[0] && zhVoices[0] !== v) tts(text, rate, true).then(res); else { toast(t('tts_online_fail', { v: v.name })); res(); }
+          if (zhVoices[0] && zhVoices[0] !== v) tts(text, rate, true).then(res); else { toast(t('tts_online_fail', { v: v.name }), 'warn'); res(); }
         }, 2500);
       }, 80);
     });
@@ -260,7 +260,15 @@
   }
   /* ---------- toast ---------- */
   let toastT;
-  function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+  // toast: small card above the tab bar — icon + message. kind: info | ok | warn | lock | soon
+  const TOAST_ICON = { info: 'info', ok: 'check_circle', warn: 'error', lock: 'lock', soon: 'auto_awesome' };
+  function toast(msg, kind = 'info') {
+    const el = document.getElementById('toast');
+    el.className = 'toast ' + kind;
+    el.innerHTML = `<span class="ti">${I(TOAST_ICON[kind] || 'info', 'fill')}</span><span class="tm">${esc(msg)}</span>`;
+    void el.offsetWidth; el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), msg.length > 40 ? 3600 : 2600);
+  }
 
   /* ---------- router ---------- */
   const routes = [];
@@ -269,7 +277,7 @@
   let replaceNav = false;
   function goReplace(hash) { replaceNav = true; location.replace('#' + hash.replace(/^#/, '')); }
   const navStack = []; let backNav = false;
-  const TRANSIENT = /^#\/(quiz\/run|listen)/;
+  const TRANSIENT = /^#\/(quiz\/run|listen\/run)/;
   function goBack(fallback) {
     // on a transient page (quiz run) the stack top is the page we came from
     if (navStack[navStack.length - 1] === (location.hash || '#/')) navStack.pop();
@@ -307,6 +315,8 @@
       if (m) {
         stopWriter();
         stopAudio();
+        if (GUEST && guestBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = guestLockHtml(); window.scrollTo(0, 0); return; }
+        if (!GUEST && !PREM() && premBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = premLockHtml(); window.scrollTo(0, 0); return; }
         $nav.classList.toggle('hide', !r.nav || !['/', '/learn', '/explore', '/me'].includes(path));
         $nav.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.nav === r.nav));
         r.fn(...m.slice(1), q);
@@ -317,6 +327,38 @@
     go('/');
   }
   window.addEventListener('hashchange', render);
+  // Guest (test phase): only HSK 1 and its own tools; every other level and the Tools tab need an account.
+  // Later this becomes the Premium gate.
+  function guestBlocked(path, q) {
+    if (/^\/(dict|placement|progress|listen|tool|game)(\/|$)/.test(path)) return true;
+    let m = path.match(/^\/hsk\/(\d+)/); if (m && +m[1] !== 1) return true;
+    m = path.match(/^\/(word|write)\/(\d+)$/); if (m && lvOfId(+m[2]) !== 1) return true;
+    return /^\/(quiz|write|saved|study)/.test(path) && q.sc != null && String(q.sc) !== '1';
+  }
+  // Free account: every Tool, and (for HSK 2+) the level-wide word tools; a lesson's own flashcards/quiz stay open
+  function premBlocked(path, q) {
+    if (/^\/(dict|placement|listen|tool|game)(\/|$)/.test(path)) return true;
+    const m = path.match(/^\/hsk\/(\d+)\/(cards|words)$/); if (m && +m[1] >= 2) return true;
+    if (/^\/(quiz|write|saved)$/.test(path) || (path === '/study' && q.mode !== 'review')) {
+      const sc = q.sc == null ? String(S.curLv || 1) : String(q.sc);
+      if (sc === 'all') return true;
+      if (+sc >= 2) { const l = +q.l || 0; return !(l && l % 100 === 1); }
+    }
+    return false;
+  }
+  const premLockHtml = (back = '#/') => `${header(t('pl_title'), back)}
+    <div class="card glock prem">${WM('会')}<span class="glicon">${I('workspace_premium', 'fill')}</span>
+      <h3>${t('pl_head')}</h3><p>${t('pl_tx')}</p>
+      <a class="btn block" href="#/settings/premium">${I('redeem')} ${t('pl_go')}</a>
+      <a class="btn ghost block mt" href="#/settings/contact">${I('support_agent')} ${t('pl_ask')}</a></div>`;
+  const guestLockHtml = () => `${header(t('gl_title'), '#/')}
+    <div class="card glock">${WM('锁')}<span class="glicon">${I('lock', 'fill')}</span>
+      <h3>${t('gl_head')}</h3><p>${t('gl_tx')}</p>
+      <a class="btn block" href="#/settings/account">${I('person_add')} ${t('gl_go')}</a>
+      <a class="btn ghost block mt" href="#/hsk/1">${t('gl_hsk1')}</a></div>`;
+  // thin line under the sticky page header once the page is scrolled
+  const onScroll = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4);
+  window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('hashchange', () => setTimeout(onScroll, 0));
   function applyTheme() {
     document.documentElement.dataset.theme = S.settings.theme;
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = S.settings.theme === 'dark' ? '#0c1512' : '#f4f7f3';
@@ -333,101 +375,180 @@
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
   const WM = ch => `<span class="wm" aria-hidden="true">${ch}</span>`;
   const go_ = `<div class="go">${I('arrow_forward')}</div>`;
+  // words of the day (data/sayings.js): changes at 00:00 China time (UTC+8), in a shuffled order that every user shares;
+  // the whole list is shown once before a new shuffle starts. The meaning is always Burmese.
+  function sayingOfDay() {
+    const L = window.HSK_SAYINGS || []; if (!L.length) return null;
+    const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5), cyc = Math.floor(day / L.length);
+    let a = cyc * 2654435761 + 12345 >>> 0;
+    const rnd = () => { a = a + 0x6D2B79F5 >>> 0; let x = a; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+    const ord = L.map((_, i) => i); for (let i = ord.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [ord[i], ord[k]] = [ord[k], ord[i]]; }
+    return L[ord[day % L.length]];
+  }
+  function sayingCard() {
+    const x = sayingOfDay(); if (!x) return '';
+    const who = x.by ? x.by + (x.bym ? ` <span class="my">(${esc(x.bym)})</span>` : '') : '';
+    const src = [who, x.book || ''].filter(Boolean).join(' ');
+    return `<div class="card saying mt">${WM(x.t === '俗语' ? '俗' : x.t === '格言' ? '格' : '名')}
+      <div class="row"><span class="section-t" style="margin:0">${t('say_today')} <span class="say-type zh">${x.t}</span></span>
+        <button class="say-play" data-act="speak" data-text="${esc(x.zh)}" aria-label="${t('l_play')}">${I('volume_up')}</button></div>
+      <div class="say-py">${esc(x.py)}</div>
+      <div class="say-zh zh">${esc(x.zh)}</div>
+      <div class="say-tr" lang="my">${esc(x.m)}</div>
+      ${src ? `<div class="say-src">— <span class="zh">${src}</span></div>` : ''}</div>`;
+  }
+  // shared bits for Home + Me
+  const ring = (pct, inner, cls = '') => { const r = 42, c = 2 * Math.PI * r; return `<div class="ring ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rt"/><circle cx="50" cy="50" r="${r}" class="rf" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pct / 100))}"/></svg><div class="ri">${inner}</div></div>`; };
+  const dayActive = d => { const r = S.days[d]; return !!r && (r.learned + r.reviewed + r.quiz) > 0; };
+  // last 7 days as dots (today last)
+  function weekDots() {
+    const dn = t('dow'); let out = '';
+    for (let i = -6; i <= 0; i++) { const d = new Date(); d.setDate(d.getDate() + i); const on = dayActive(dayStr(d)); out += `<span class="wd ${on ? 'on' : ''} ${i === 0 ? 'now' : ''}"><i>${on ? I('check', 'fill') : ''}</i><small>${dn[d.getDay()]}</small></span>`; }
+    return out;
+  }
+  const lsKey = (lv, nn) => lv === 1 ? nn : lv + '-' + nn;
+  /* lesson progress = the lesson's practice score (best / number of exercises, S.lessonBest / S.lessonTot).
+     The next lesson opens at 90% or more. When a lesson (2+) opens for the first time, a 15-question review of the
+     earlier lessons comes first (S.lrev); wrong answers are asked again at the end until they are all right. */
+  const PASS = 0.9;
+  const bookNo = x => x.no || x.n;
+  const lessonObj = (lv, no) => ((LV[lv] || {}).lessons || []).find(x => bookNo(x) === no);
+  function lessonState(lv, no) {
+    const key = lsKey(lv, no), best = (S.lessonBest || {})[key], C = lv === CUR && LCONTENT ? LCONTENT[no] : null;
+    const tot = (S.lessonTot || {})[key] || (C ? C.exercises.length : 0), noPractice = !!C && !C.exercises.length;
+    const r = noPractice ? 1 : best == null ? 0 : tot ? Math.min(1, best / tot) : 1;
+    return { pct: Math.round(r * 100), passed: r >= PASS, started: best != null };
+  }
+  const lessonDone = (lv, no) => lessonState(lv, no).passed;
+  /* Free vs Premium (redeem code, see cloud.js). Free: all of HSK 1, lesson 1 of every other level, no Tools.
+     Premium: every lesson open (no 90% rule), the review can be skipped, Tools, own daily goals. */
+  const PREM = () => !GUEST && !!window.HSKCloud && HSKCloud.premium().active;
+  // why a lesson is closed: '' open · 'prem' needs Premium · 'score' previous lesson under 90%
+  const lessonLock = (lv, no) => {
+    if (PREM() || no <= 1) return '';
+    if (lv >= 2) return 'prem';
+    return lessonDone(lv, no - 1) || lessonState(lv, no).started ? '' : 'score';
+  };
+  const lessonOpen = (lv, no) => !lessonLock(lv, no);
+  const lessonsDone = lv => ((LV[lv] || {}).lessons || []).filter(L => lessonDone(lv, bookNo(L))).length;
+  // the lesson to continue with: the first one of the current level without a lesson score yet
+  const nextLesson = lv => { const L = (LV[lv] || {}).lessons || []; return L.find(x => lessonOpen(lv, bookNo(x)) && !lessonDone(lv, bookNo(x))) || L[L.length - 1]; };
+  // daily goals: words for everyone; Premium can add minutes of study, lessons finished and quizzes
+  const PGOALS = { min: [0, 10, 20, 30, 60], les: [0, 1, 2, 3], quiz: [0, 1, 2, 3] };
+  function goalParts() {
+    const r = dayRec(), G = S.settings.goals || {};
+    const out = [{ k: 'words', done: r.learned + r.reviewed, target: S.settings.dailyGoal }];
+    if (PREM()) {
+      if (G.min) out.push({ k: 'min', done: Math.floor((r.sec || 0) / 60), target: G.min });
+      if (G.les) out.push({ k: 'les', done: r.lessons || 0, target: G.les });
+      if (G.quiz) out.push({ k: 'quiz', done: r.quiz || 0, target: G.quiz });
+    }
+    return out;
+  }
+  const goalPct = () => { const P = goalParts(); return Math.round(P.reduce((a, g) => a + Math.min(1, g.done / g.target), 0) / P.length * 100); };
+  // time spent studying today (lesson, flashcards, quiz, listening, writing — only while the app is on screen)
+  let studyTick = 0;
+  setInterval(() => {
+    if (document.visibilityState !== 'visible' || !/^#\/(study|quiz|listen|write|placement|hsk\/\d+\/lesson\/)/.test(location.hash)) return;
+    const r = dayRec(); r.sec = (r.sec || 0) + 15; if (++studyTick % 4 === 0) save();
+  }, 15000);
+  // today's goal ring + learn/review/quiz (shown on Me; Home has a one-line version)
+  function todayCard() {
+    const c = counts(), r = dayRec(), doneToday = r.learned + r.reviewed, goal = S.settings.dailyGoal;
+    const P = goalParts(), pct = goalPct();
+    const multi = P.length > 1 ? `<div class="goals">${P.map(g => `<div class="grow"><span>${t('g_' + g.k)}</span><span class="mini-prog"><i style="width:${Math.min(100, g.done / g.target * 100)}%"></i></span><b>${n(g.done)}/${n(g.target)}</b></div>`).join('')}</div>` : '';
+    return `<div class="card today">
+        <div class="today-top">${ring(pct, P.length > 1 ? `<b>${n(pct)}%</b>` : `<b>${n(doneToday)}</b><small>/ ${n(goal)}</small>`)}
+          <div class="today-tx"><div class="section-t" style="margin:0">${t('today_goal')}</div><h3>${t('goal_title', { n: goal })}</h3>
+            <a class="btn sm" href="#/study?mode=quest&${scQ()}">${doneToday ? t('continue') : t('start_today')} ${I('arrow_forward')}</a></div></div>
+        ${multi}
+        <div class="acts">
+          <a href="#/study?mode=new&${scQ()}">${I('menu_book')}<span><b>${t('learn')}</b><small>${t('new_n', { n: c.fresh })}</small></span></a>
+          <a href="#/study?mode=review&${scQ()}">${I('autorenew')}<span><b>${t('review')}</b><small>${c.due ? t('left_n', { n: c.due }) : t('none_yet')}</small></span></a>
+          <a href="#/quiz?${scQ()}">${I('quiz')}<span><b>${t('quiz')}</b><small>${t('best_n', { n: S.quizBest, m: 10 })}</small></span></a>
+        </div></div>`;
+  }
   route('/', () => {
     setScope(S.curLv || 1);
     const c = counts(), r = dayRec(), lvc = LEVELS.find(x => x.lv === SC) || LEVELS[0];
     const doneToday = r.learned + r.reviewed, goal = S.settings.dailyGoal;
-    const pct = Math.min(100, Math.round(doneToday / goal * 100));
+    const multiG = goalParts().length > 1, pct = multiG ? goalPct() : Math.min(100, Math.round(doneToday / goal * 100));
     const hr = new Date().getHours();
     const hello = t(hr < 12 ? 'hello_m' : hr < 17 ? 'hello_a' : 'hello_e');
-    const name = shownName() ? (S.settings.lang === 'my' ? '၊ ' : ', ') + esc(shownName()) : '';
-    const totalPct = Math.round(c.known / WORDS.length * 100);
+    const name = shownName() ? esc(shownName()) : '';
+    const NL = nextLesson(SC), nno = NL ? bookNo(NL) : 0, st = NL ? lessonState(SC, nno) : null;
+    const boxes = [];
+    if (!S.placement && PREM()) boxes.push(`<a class="trow tinted peach" href="#/placement">${WM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span></a>`);
+    boxes.push(`<a class="trow tinted sky" href="#/guide">${WM('导')}<span class="bubble">${I('explore')}</span><span class="ttx"><b>${t('guide_title')}</b><small>${t('guide_sub')}</small></span></a>`);
     $app.innerHTML = `
       <div class="top">${brand()}
         <button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(S.settings.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button></div>
-      <h2 class="greet">${hello}${name}</h2>
-      <span class="pill warm">${I('local_fire_department', 'fill')} ${t('streak', { n: streak() }).replace('🔥 ', '')}</span>
-      <div class="card quest mt">${WM('学')}
-        <div class="row"><span class="section-t" style="margin:0">${t('today_goal')}</span><span class="pill" style="padding:4px 12px">${I('schedule')} ${n(doneToday)} / ${n(goal)}</span></div>
-        <h3>${t('goal_title', { n: goal })}</h3>
-        <div class="progress"><i style="width:${pct}%"></i></div>
-        <div class="trio">
-          <a href="#/study?mode=new&${scQ()}">${I('menu_book')}<b>${t('learn')}</b><span>${t('new_n', { n: c.fresh })}</span></a>
-          <a href="#/study?mode=review&${scQ()}">${I('autorenew')}<b>${t('review')}</b><span>${c.due ? t('left_n', { n: c.due }) : t('none_yet')}</span></a>
-          <a href="#/quiz?${scQ()}">${I('quiz')}<b>${t('quiz')}</b><span>${t('best_n', { n: S.quizBest, m: 10 })}</span></a>
-        </div>
-        <div class="right"><a class="btn" href="#/study?mode=quest&${scQ()}">${doneToday ? t('continue') : t('start_today')} ${I('arrow_forward')}</a></div>
-      </div>
-      <div class="section-t">${t('status')}</div>
-      <div class="card stats3" style="padding:4px">
-        <div class="stat"><b style="color:var(--warm)">${n(c.due)}</b><span>${t('to_review')}</span></div>
-        <div class="stat"><b>${n(c.fresh)}</b><span>${t('new_words')}</span></div>
-        <div class="stat"><b style="color:var(--good)">${n(c.known)}</b><span>${t('mastered')}</span></div>
-      </div>
-      <div class="section-t">${t('current_course')}</div>
-      <a class="card row-link tinted rose" href="#/hsk/${SC}" style="--b:${lvc.color}">${WM(lvc.ch)}<div class="bubble zh" style="font-size:24px;font-weight:900">${lvc.ch}</div>
-        <div class="tx"><b>HSK ${SC}</b><span>${t('course_prog', { a: c.known, b: WORDS.length, p: totalPct })}</span><div class="mini-prog"><i style="width:${totalPct}%"></i></div></div>${go_}</a>`;
+      <div class="hello"><div><div class="hello-s">${hello}</div><div class="hello-n">${name || t('hello_learner')}</div></div>
+        <div class="streakbadge" title="${t('days_streak')}">${I('local_fire_department', 'fill')}<b>${n(streak())}</b></div></div>
+      ${sayingCard()}
+      <a class="card goalrow mt" href="#/study?mode=${c.due ? 'review' : 'quest'}&${scQ()}">${ring(pct, '', 'sm')}
+        <span class="tx"><b>${t('today_goal')} · ${multiG ? n(pct) + '%' : n(doneToday) + '/' + n(goal)}</b><small>${c.due ? t('home_due', { n: c.due }) : t('home_no_due')}</small></span>
+        <span class="playbtn">${I('play_arrow', 'fill')}</span></a>
+      ${NL ? `<div class="section-t">${t('continue_l')}</div>
+      <a class="card cont sm" href="#/hsk/${SC}/lesson/${nno}" style="--b:${lvc.color};--bd:${lvc.deep}">${WM(lvc.ch)}
+        <div class="cont-row"><div class="cont-main"><div class="cont-eb">HSK ${SC} · ${t('lesson_n', { n: nno })}</div>
+          <div class="cont-zh zh">${esc(NL.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="cont-tr">${esc(lessonName(NL))}</div>`}</div>
+          <span class="cont-go">${I('play_arrow', 'fill')}</span></div>
+        <div class="cont-prog"><div class="mini-prog"><i style="width:${st.pct}%"></i></div><span>${st.pct}%</span></div></a>` : ''}
+      <div class="tgrid mt ${boxes.length === 1 ? 'one' : ''}">${boxes.join('')}</div>`;
   }, 'home');
 
   /* ================= LEARN: HSK 1–9 book panels ================= */
   // colours follow the HSK 3.0 《新HSK教程》 covers (FLTRP, 2026): 1 red, 2 yellow, 3 orange, 4 green, 5 purple, 6 blue.
   // Levels 7–9 are skill volumes without one cover colour, so they use deep slate tones.
-  // HSK 4–6 come in two volumes each (A/B), so they are listed as 4A, 4B … 6B.
+  // HSK 4–6 come in two books each (A/B); Learn shows each as one level, "HSK 4 (A+B)" — the lesson list still marks where B starts.
   const LEVELS = [
-    { lv: 1, id: '1', n: HSK1W.length, color: '#D24A40', deep: '#A8322E', ch: '一' },
-    { lv: 2, id: '2', n: 210, color: '#E2B612', deep: '#B88F06', ch: '二' },
-    { lv: 3, id: '3', n: 488, color: '#EC8540', deep: '#C9611E', ch: '三' },
-    { lv: 4, id: '4A', vol: 'A', n: 1000, color: '#8DBE45', deep: '#1F8E44', ch: '四' },
-    { lv: 4, id: '4B', vol: 'B', n: 1000, color: '#6FAE3A', deep: '#17773A', ch: '四' },
-    { lv: 5, id: '5A', vol: 'A', n: 1600, color: '#B65597', deep: '#7E3C8C', ch: '五' },
-    { lv: 5, id: '5B', vol: 'B', n: 1600, color: '#9C4A86', deep: '#673176', ch: '五' },
-    { lv: 6, id: '6A', vol: 'A', n: 1800, color: '#1E9AD3', deep: '#1D4C6F', ch: '六' },
-    { lv: 6, id: '6B', vol: 'B', n: 1800, color: '#1A84B6', deep: '#183F5C', ch: '六' },
-    { lv: 7, id: '7', n: 0, color: '#56617A', deep: '#3A4357', ch: '七' },
-    { lv: 8, id: '8', n: 0, color: '#474E66', deep: '#2E3346', ch: '八' },
-    { lv: 9, id: '9', n: 0, color: '#383A4F', deep: '#222333', ch: '九' },
+    { lv: 1, id: '1', n: 300, color: '#D24A40', deep: '#A8322E', ch: '一' },
+    { lv: 2, id: '2', n: 200, color: '#E2B612', deep: '#B88F06', ch: '二' },
+    { lv: 3, id: '3', n: 500, color: '#EC8540', deep: '#C9611E', ch: '三' },
+    { lv: 4, id: '4', ab: true, n: 1000, color: '#8DBE45', deep: '#1F8E44', ch: '四' },
+    { lv: 5, id: '5', ab: true, n: 1600, color: '#B65597', deep: '#7E3C8C', ch: '五' },
+    { lv: 6, id: '6', ab: true, n: 1800, color: '#1E9AD3', deep: '#1D4C6F', ch: '六' },
+    { lv: 7, id: '7', n: 5600, color: '#56617A', deep: '#3A4357', ch: '七' },
+    { lv: 8, id: '8', n: 5600, color: '#474E66', deep: '#2E3346', ch: '八' },
+    { lv: 9, id: '9', n: 5600, color: '#383A4F', deep: '#222333', ch: '九' },
   ];
   // levels that have content in the app (HSK 2: lessons only, filled step by step)
   const READY = Object.fromEntries(dataLevels().map(k => [k, true]));
-  const levelSub = L => L.vol ? t('ab_words', { lv: String(L.lv), n: L.n.toLocaleString('en') }) : L.n ? t('new_words_n', { n: L.n.toLocaleString('en') }) : t('lv79_words');
   const lvDone = lv => (LEVEL_INFO[lv] || {}).ready || 0;
   const lvTotal = lv => (LEVEL_INFO[lv] || {}).total || 15;
   // HSK 4–6: one level of data, two books (A = first half of the lessons, B = second half)
   const volRange = (lv, vol) => { const T = lvTotal(lv), h = Math.ceil(T / 2); return vol === 'B' ? [h + 1, T] : [1, h]; };
-  const volDone = (lv, vol) => { const [a, b] = volRange(lv, vol); return Math.max(0, Math.min(lvDone(lv), b) - a + 1); };
-  const lvReady = L => !!READY[L.lv] && (!L.vol || volDone(L.lv, L.vol) > 0 || L.vol === 'A');
-  const lvMeta = L => L.vol ? t('lessons_ready', { a: volDone(L.lv, L.vol), b: volRange(L.lv, L.vol)[1] - volRange(L.lv, L.vol)[0] + 1 }) : t('lessons_ready', { a: lvDone(L.lv), b: lvTotal(L.lv) });
-  const lvHref = L => '#/hsk/' + L.lv + (L.vol === 'B' ? '/lessons' : '');
+  const lvReady = L => !!READY[L.lv];
+  const lvHref = L => '#/hsk/' + L.lv;
+  // level name: "4 (A+B)" for the two-book levels
+  const lvName = L => L.ab ? `${L.id} (A+B)` : L.id;
+  // under the level name, always in English: syllabus new-word count (HSK 7–9 share one list) + the book's lesson total if known
+  const lvInfo = L => { const T = (LEVEL_INFO[L.lv] || {}).total; return `${L.n.toLocaleString('en')} words` + (T ? ` · ${T} lessons` : ''); };
   // book audio/video: a level can be in the app before its media exists (HSK_LEVELS[lv].audio === false) — then no play buttons
   const hasAudio = () => (LEVEL_INFO[CUR] || {}).audio !== false;
   route('/learn', () => {
     setScope(1);
-    const c = counts(), seen = c.known + c.learning;
-    const pct = Math.round(c.known / WORDS.length * 100);
     const book = L => {
       const ready = lvReady(L);
-      const sub = levelSub(L);
       return `<a class="book ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : `data-act="soon"`} style="--b:${L.color};--bd:${L.deep}">
         <span class="book-tab">${ready ? I('folder_open', 'fill') : I('lock')}</span>
         <span class="wm" aria-hidden="true">${L.ch}</span>
-        <span class="book-hsk">HSK</span><span class="book-lv">${L.id}</span>
-        <span class="book-sub">${sub}</span>
-        ${ready ? `<span class="book-meta">${L.lv === 1 ? t('fc_sub', { a: seen, b: WORDS.length }) : lvMeta(L)}</span>` : `<span class="book-meta">${t('coming_soon')}</span>`}
+        <span class="book-hsk">HSK</span><span class="book-lv">${L.id}${L.ab ? '<small>A+B</small>' : ''}</span>
+        <span class="book-sub">${lvInfo(L)}</span>
+        ${ready ? '' : `<span class="book-meta">${t('coming_soon')}</span>`}
       </a>`;
     };
     const view = S.settings.learnView === 'grid' ? 'grid' : 'list';
     const lvRow = L => {
       const ready = lvReady(L);
-      const words = levelSub(L);
-      const meta = ready ? `${words} · ${L.lv === 1 ? t('mastered_n', { n: c.known }) : lvMeta(L)}` : words;
       return `<a class="lvrow ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
         <span class="wm" aria-hidden="true">${L.ch}</span>
         <span class="lvnum zh">${L.ch}</span>
-        <span class="lvtx"><b>HSK ${L.id}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${meta}</span>
-</span>
-        <span class="go">${I(ready ? 'arrow_forward' : 'lock')}</span></a>`;
+        <span class="lvtx"><b>HSK ${lvName(L)}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${lvInfo(L)}</span></span>
+        <span class="go">${I(ready && !(GUEST && L.lv !== 1) ? 'arrow_forward' : 'lock')}</span></a>`;
     };
-    const groups = [['band_found', 'band_found_sub', [0, 1, 2]], ['band_mid', 'band_mid_sub', [3, 4, 5, 6, 7, 8]], ['band_adv', 'band_adv_sub', [9, 10, 11]]];
+    const groups = [['band_found', 'band_found_sub', [0, 1, 2]], ['band_mid', 'band_mid_sub', [3, 4, 5]], ['band_adv', 'band_adv_sub', [6, 7, 8]]];
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">HSK 1–9 · 2025 syllabus</div><h1>${t('levels_title')}</h1></div>
         <div class="viewtoggle" role="group" aria-label="View">
@@ -549,7 +670,7 @@
   // a level's folder: its lessons plus word tools that only use that level's words
   const LV_HERO = { 1: '你好，汉语！', 2: '一起去旅游吧！', 3: '想吃什么就点什么', 4: '我们来中国学习了' };
   const LV_BOOKN = { 2: 210, 3: 488 };
-  const LV_VOLS = lv => LEVELS.filter(x => x.lv === lv && x.vol);
+  const LV_VOLS = lv => (LEVELS.find(x => x.lv === lv) || {}).ab ? [{ vol: 'A', id: lv + 'A' }, { vol: 'B', id: lv + 'B' }] : [];
   route('/hsk/:lv', (lv) => {
     if (!READY[+lv]) return go('/learn');
     setLevel(lv); setScope(lv); S.curLv = SC; save();
@@ -557,6 +678,7 @@
     const row = (href, tint, icon, ch, title, sub, extra = '') => `<a class="card row-link tinted ${tint}" href="${href}">${WM(ch)}<div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span>${extra}</div>${go_}</a>`;
     const saved = S.saved.filter(id => BY_ID[id] && BY_ID[id].lv === SC).length;
     const total = lvTotal(SC);
+    const pl = SC >= 2 && !PREM() && !GUEST, pr = (html, on) => on && pl ? html.replace('<a class="card row-link', '<a class="card row-link plocked').replace(go_, `<span class="crown">${I('workspace_premium', 'fill')}</span>`) : html;
     $app.innerHTML = `
       ${header('HSK ' + SC, '#/learn')}
       <div class="card hero-book" style="${lvColor()}">${WM(L.ch)}
@@ -567,12 +689,12 @@
       <div class="section-t">${t('modules')}</div>
       <div class="list">
         ${row('#/hsk/' + SC + '/lessons', SC === 1 ? 'rose' : 'butter', 'menu_book', '课', t('lessons_title'), t('lessons_row_sub', { a: lvDone(SC), b: total }))}
-        ${row('#/hsk/' + SC + '/cards', 'lav', 'style', '卡', t('fc'), t('fc_sub', { a: seen, b: WORDS.length }), `<div class="mini-prog"><i style="width:${seen / Math.max(1, WORDS.length) * 100}%"></i></div>`)}
+        ${pr(row('#/hsk/' + SC + '/cards', 'lav', 'style', '卡', t('fc'), t('fc_sub', { a: seen, b: WORDS.length }), `<div class="mini-prog"><i style="width:${seen / Math.max(1, WORDS.length) * 100}%"></i></div>`), true)}
         ${row('#/study?mode=review&sc=' + SC, 'peach', 'autorenew', '复', t('rev_title'), c.due ? t('rev_sub_n', { n: c.due }) : t('rev_sub_0'))}
-        ${row('#/quiz?sc=' + SC, 'mint', 'quiz', '考', t('quiz_title'), t('quiz_sub'))}
-        ${row('#/write?sc=' + SC, 'rose', 'draw', '写', t('write_title'), t('write_sub2'))}
-        ${row('#/hsk/' + SC + '/words', 'sky', 'list_alt', '词', t('list_title'), t('list_sub2', { n: WORDS.length, l: LESSONS.length }))}
-        ${row('#/saved?sc=' + SC, 'butter', 'bookmark', '藏', t('saved_title'), t('saved_sub', { n: saved }))}
+        ${pr(row('#/quiz?sc=' + SC, 'mint', 'quiz', '考', t('quiz_title'), t('quiz_sub')), true)}
+        ${pr(row('#/write?sc=' + SC, 'rose', 'draw', '写', t('write_title'), t('write_sub2')), true)}
+        ${pr(row('#/hsk/' + SC + '/words', 'sky', 'list_alt', '词', t('list_title'), t('list_sub2', { n: WORDS.length, l: LESSONS.length })), true)}
+        ${pr(row('#/saved?sc=' + SC, 'butter', 'bookmark', '藏', t('saved_title'), t('saved_sub', { n: saved })), true)}
       </div>
       ${SC > 1 && LESSONS.length < total ? `<div class="card tinted peach mt" style="font-size:14px">${WM('新')}<span class="muted">${t('lv_growing', { a: LESSONS.length, b: total })}</span></div>` : ''}`;
   }, 'learn');
@@ -727,9 +849,16 @@
         ${w.lessons ? `<span class="lnums" title="${t('lesson_n', { n: w.lessons.join(', ') })}">${w.lessons.map(x => `<i>${n(x)}</i>`).join('')}</span>` : ''}${w.extra ? `<span class="xbadge" title="${t('extra_word_sub', { lv: String(w.lv) })}">${t('extra_word')}</span>` : ''}
         <span class="dot ${status(w.id)}"></span></a>`).join('') : `<div class="empty">${emptyMsg}</div>`}
     </div></div>`;
-  function bindSearch(id, setter, redraw) {
-    const inp = document.getElementById(id);
-    inp.addEventListener('input', () => { setter(inp.value); const pos = inp.selectionStart; redraw(); const el = document.getElementById(id); el.focus(); el.setSelectionRange(pos, pos); });
+  // Search box: typing only refreshes the results under it (#sres) — the input itself is never re-created, so the
+  // phone/PC keyboard stays open and IME typing (Chinese pinyin, Burmese) is not broken. While an IME is still
+  // composing (pinyin letters not yet turned into 汉字) nothing is searched.
+  function bindSearch(id, setter, results) {
+    const inp = document.getElementById(id), out = document.getElementById('sres');
+    let composing = false, tm = 0;
+    const run = () => { clearTimeout(tm); tm = setTimeout(() => { setter(inp.value); out.innerHTML = results(); }, 120); };
+    inp.addEventListener('compositionstart', () => { composing = true; });
+    inp.addEventListener('compositionend', () => { composing = false; run(); });
+    inp.addEventListener('input', e => { if (composing || e.isComposing) return; run(); });
   }
   // HSK 1 word list with filters: a–z / by lesson / learned / new
   route('/hsk/:lv/words', (lv, q) => {
@@ -737,38 +866,42 @@
     const f = ['az', 'lesson', 'learned', 'new'].includes(q.f) ? q.f : 'az';
     const l = +q.l || (LESSONS[0] || {}).n;
     const draw = () => {
-      const query = listQuery.trim().toLowerCase();
-      let list = WORDS;
-      if (f === 'lesson') list = (LESSONS.find(x => x.n === l) || LESSONS[0]).ids.map(id => BY_ID[id]);
-      if (f === 'learned') list = WORDS.filter(w => status(w.id) !== 'new');
-      if (f === 'new') list = WORDS.filter(w => status(w.id) === 'new');
-      list = list.filter(w => matchQ(w, query));
+      const results = () => {
+        const query = listQuery.trim().toLowerCase();
+        let list = WORDS;
+        if (f === 'lesson') list = (LESSONS.find(x => x.n === l) || LESSONS[0]).ids.map(id => BY_ID[id]);
+        if (f === 'learned') list = WORDS.filter(w => status(w.id) !== 'new');
+        if (f === 'new') list = WORDS.filter(w => status(w.id) === 'new');
+        list = list.filter(w => matchQ(w, query));
+        return `<div class="muted" style="font-size:12.5px;margin:8px 4px">${t('n_words', { n: list.length })}</div>${wordRows(list, t('not_found'), false)}`;
+      };
       const fl = k => `<a class="chip ${f === k ? 'on' : ''}" href="#/hsk/${SC}/words?f=${k}${k === 'lesson' ? '&l=' + l : ''}">${t('wf_' + k)}</a>`;
       $app.innerHTML = `
         ${header(t('list_title') + ' · HSK ' + SC, scBack())}
         <div class="searchbox">${I('search')}<input class="search" id="q" placeholder="${t('search_ph')}" value="${esc(listQuery)}" autocomplete="off"></div>
         ${dropdown('wfilter', ['az', 'lesson', 'learned', 'new'].map(k => [k, t('wf_' + k)]), f)}
         ${f === 'lesson' ? lessonChips('wlesson', l) : ''}
-        <div class="muted" style="font-size:12.5px;margin:8px 4px">${t('n_words', { n: list.length })}</div>
-        ${wordRows(list, t('not_found'), false)}`;
-      bindSearch('q', v => { listQuery = v; }, draw);
+        <div id="sres">${results()}</div>`;
+      bindSearch('q', v => { listQuery = v; }, results);
     };
     draw();
   }, 'learn');
   // Dictionary: every word of every level in one place
   route('/dict', () => {
     const draw = () => {
-      const query = dictQuery.trim().toLowerCase();
-      const list = DICT.filter(w => (!dictLevel || w.level === dictLevel) && matchQ(w, query));
+      const results = () => {
+        const query = dictQuery.trim().toLowerCase();
+        const list = DICT.filter(w => (!dictLevel || w.level === dictLevel) && matchQ(w, query));
+        return `<div class="muted" style="font-size:12.5px;margin:8px 4px">${t('n_words', { n: list.length })}</div>${wordRows(list.slice(0, 400), t('not_found'), true)}`;
+      };
       const lv = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
       $app.innerHTML = `
         ${header(t('dict'), '#/')}
         <div class="card dark" style="margin-bottom:14px">${WM('典')}<div style="font-weight:800;font-size:18px">${t('dict_all')}</div><div class="sub" style="font-size:13.5px">${t('dict_all_sub', { n: DICT.length })}</div></div>
         <div class="searchbox">${I('search')}<input class="search" id="dq" placeholder="${t('search_ph')}" value="${esc(dictQuery)}" autocomplete="off"></div>
         ${dropdown('dlevel', lv.map(k => [k, k ? 'HSK ' + k : t('f_all'), !(!k || DICT.some(w => w.level === k))]), dictLevel)}
-        <div class="muted" style="font-size:12.5px;margin:8px 4px">${t('n_words', { n: list.length })}</div>
-        ${wordRows(list.slice(0, 400), t('not_found'), true)}`;
-      bindSearch('dq', v => { dictQuery = v; }, draw);
+        <div id="sres">${results()}</div>`;
+      bindSearch('dq', v => { dictQuery = v; }, results);
     };
     draw();
   }, 'explore');
@@ -809,8 +942,8 @@
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
         <div><div class="section-t" style="margin:0">XP</div><div style="font-size:26px;font-weight:800">${n(S.xp)}</div></div>
         <div class="center"><div class="section-t" style="margin:0">${t('best')}</div><div style="font-size:26px;font-weight:800">${n(S.quizBest)}/${n(10)}</div></div></div></div>
-      <div class="section-t">${t('q_types')}</div>
-      <div class="checks">${QTYPES.map(k => `<label class="check ${quizTypes.includes(k) ? 'on' : ''}" data-act="qtype" data-k="${k}">${I(quizTypes.includes(k) ? 'check_circle' : 'radio_button_unchecked', quizTypes.includes(k) ? 'fill' : '')}<span><b>${t('q_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('qs_' + k)}</span></span></label>`).join('')}</div>
+      ${quizPool === 'lesson' ? `<div class="card tinted mint mt" style="font-size:14px">${I('checklist')} ${t('q_lesson_all')}</div>` : `<div class="section-t">${t('q_types')}</div>
+      <div class="checks">${QTYPES.map(k => `<label class="check ${quizTypes.includes(k) ? 'on' : ''}" data-act="qtype" data-k="${k}">${I(quizTypes.includes(k) ? 'check_circle' : 'radio_button_unchecked', quizTypes.includes(k) ? 'fill' : '')}<span><b>${t('q_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('qs_' + k)}</span></span></label>`).join('')}</div>`}
       <div class="section-t">${t('q_pool')}</div>
       ${dropdown('qpool', pools.map(([k, c2]) => [k, (k === 'all' ? (SC === 'all' ? t('pool_all_any') : t('pool_all', { lv: String(SC) })) : t('pool_' + k)) + (c2 == null ? '' : ` (${n(c2)})`)]), quizPool)}
       ${quizPool === 'lesson' ? lessonChips('qlesson', quizLesson) : ''}
@@ -818,8 +951,8 @@
   }, 'learn');
   function poolIds() {
     if (quizPool === 'lesson') return (LESSONS.find(x => x.n === quizLesson) || LESSONS[0]).ids.slice();
-    if (quizPool === 'seen') { const ids = WORDS.filter(w => card(w.id)).map(w => w.id); if (ids.length >= 4) return ids; toast(t('pool_few_seen')); }
-    if (quizPool === 'saved') { if (S.saved.length >= 4) return S.saved.slice(); toast(t('pool_few_saved')); }
+    if (quizPool === 'seen') { const ids = WORDS.filter(w => card(w.id)).map(w => w.id); if (ids.length >= 4) return ids; toast(t('pool_few_seen'), 'warn'); }
+    if (quizPool === 'saved') { if (S.saved.length >= 4) return S.saved.slice(); toast(t('pool_few_saved'), 'warn'); }
     return WORDS.map(w => w.id);
   }
   function distractors(w, k, key) {
@@ -836,7 +969,7 @@
   }
   function startQuiz(types) {
     types = types || quizTypes;
-    if (!types.length) { toast(t('pick_type')); return; }
+    if (!types.length) { toast(t('pick_type'), 'warn'); return; }
     lastTypes = types;
     const ids = shuffle(poolIds()).slice(0, 10);
     quiz = { qs: ids.map(id => makeQuestion(id, types[Math.floor(Math.random() * types.length)])), i: 0, score: 0, answered: false, wrong: [] };
@@ -845,7 +978,11 @@
   route('/quiz/run', () => { if (!quiz) return go('/quiz'); drawQ(); }, null);
   function drawQ(picked) {
     const qz = quiz;
-    if (qz.i >= qz.qs.length) return drawQuizEnd();
+    if (qz.i >= qz.qs.length) {
+      // review: a new round with the questions answered wrong in the last round, until every one is right
+      if (qz.rev && qz.redo && qz.redo.length) { qz.qs = qz.qs.concat(shuffle(qz.redo).map(x => makeQuestion(x.id, x.type))); qz.redo = []; qz.fixing = true; }
+      else return drawQuizEnd();
+    }
     const q = qz.qs[qz.i], w = q.w;
     let prompt = '', body = '';
     if (q.type === 'meaning' || q.type === 'pinyin' || q.type === 'type') {
@@ -870,8 +1007,9 @@
         <button class="btn block mt" data-act="qnext">${qz.i + 1 < qz.qs.length ? t('next_q') : t('see_result')}</button>`;
     }
     $app.innerHTML = `
-      ${header(`${t('quiz')} <span class="muted" style="font-weight:500">${n(qz.i + 1)}/${n(qz.qs.length)}</span>`, '#/quiz')}
-      <div class="toprog"><i style="width:${qz.i / qz.qs.length * 100}%"></i></div>
+      ${header(`${qz.rev ? t('rv_title') : t('quiz')} <span class="muted" style="font-weight:500">${qz.rev && qz.i >= qz.firstN ? t('rv_fix') : n(qz.i + 1) + '/' + n(qz.qs.length)}</span>`, qz.rev ? '#/hsk/' + CUR + '/lessons' : '#/quiz')}
+      <div class="toprog"><i style="width:${qz.rev && qz.i >= qz.firstN ? 100 : qz.i / qz.qs.length * 100}%"></i></div>
+      ${qz.rev && qz.i >= qz.firstN && !qz.answered && qz.i === qz.firstN ? `<div class="fixnote">${I('replay')} ${t('rv_fix_tx')}</div>` : ''}
       <div class="card q-prompt">${WM('考')}<div class="lab">${t('l_' + q.type)}</div>${prompt}</div>${body}${fb}`;
     if (!qz.answered && q.type === 'listen') setTimeout(() => speak(w.hz), 250);
     const ti = document.getElementById('typein');
@@ -883,20 +1021,25 @@
     let ok;
     if (q.type === 'type') { qz.typed = val; ok = plain(val) === q.answer && q.answer.length > 0; } else ok = +val === q.answer;
     qz.answered = true; qz.lastOk = ok;
-    if (ok) qz.score++; else qz.wrong.push(q.w.id);
+    const first = !qz.rev || qz.i < qz.firstN;
+    if (ok && first) qz.score++; else if (!ok && first) qz.wrong.push(q.w.id);
+    if (!ok && qz.rev) (qz.redo = qz.redo || []).push({ id: q.w.id, type: q.type });
     if (!ok && card(q.w.id)) { S.cards[q.w.id].due = today(); S.cards[q.w.id].box = Math.min(S.cards[q.w.id].box, 1); save(); }
     if (ok) speak(q.w.hz);
     drawQ(q.type === 'type' ? null : +val);
   }
   function drawQuizEnd() {
     const qz = quiz, xp = qz.score * 10;
-    S.xp += xp; dayRec().quiz++; if (qz.score > S.quizBest) S.quizBest = qz.score; save();
+    S.xp += xp; dayRec().quiz++;
+    if (qz.rev) { S.lrev = S.lrev || {}; S.lrev[qz.rev.key] = Date.now(); } else if (qz.score > S.quizBest) S.quizBest = qz.score;
+    save();
     $app.innerHTML = `
       ${header(t('result'), '#/quiz')}
-      <div class="card score"><div class="num">${n(qz.score)}<span class="muted" style="font-size:28px">/${n(qz.qs.length)}</span></div><div class="muted">+${n(xp)} XP</div></div>
+      <div class="card score"><div class="num">${n(qz.score)}<span class="muted" style="font-size:28px">/${n(qz.rev ? qz.firstN : qz.qs.length)}</span></div><div class="muted">+${n(xp)} XP</div></div>
       ${qz.wrong.length ? `<div class="section-t">${t('wrong_words')}</div>
         <div class="card" style="padding:4px 14px"><div class="words">${qz.wrong.map(id => { const w = BY_ID[id]; return `<a class="wrow" href="#/word/${id}"><span class="hz">${esc(w.hz)}</span><span class="mid"><span class="py">${esc(w.py)}</span><div class="mm">${esc(w.my)}</div></span></a>`; }).join('')}</div></div>` : ''}
-      <div class="grid2 mt"><a class="btn ghost" href="#/">${t('to_home')}</a><button class="btn" data-act="qstart" data-again="1">${t('again')}</button></div>`;
+      ${qz.rev ? `<a class="btn block mt" href="${qz.rev.href}" data-replace="1">${I('arrow_forward')} ${t('rv_next')}</a>`
+        : `<div class="grid2 mt"><a class="btn ghost" href="#/">${t('to_home')}</a><button class="btn" data-act="qstart" data-again="1">${t('again')}</button></div>`}`;
     quiz = null;
   }
 
@@ -989,20 +1132,45 @@
       <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('lessons_sub', { lv: String(CUR) })}</p>
       <div class="lessonlist">${LLIST.map(L => {
         const vols = LV_VOLS(CUR), vh = vols.find(v => volRange(CUR, v.vol)[0] === L.n);
-        const ok = !!LCONTENT[L.n], best = (S.lessonBest || {})[bestKey(L.n)];
-        return `${vh ? `<div class="section-h" style="margin:${L.n > 1 ? 18 : 4}px 2px 8px">HSK ${vh.id}</div>` : ''}<a class="lessonrow ${ok ? '' : 'dim'}" href="${ok ? '#/hsk/' + CUR + '/lesson/' + L.n : '#/hsk/' + CUR + '/lessons'}" ${ok ? '' : 'data-act="soon"'}>
+        const ok = !!LCONTENT[L.n], lk = ok ? lessonLock(CUR, L.n) : '', open = ok && !lk, st = ok ? lessonState(CUR, L.n) : null;
+        return `${vh ? `<div class="section-h" style="margin:${L.n > 1 ? 18 : 4}px 2px 8px">HSK ${vh.id}</div>` : ''}<a class="lessonrow ${ok ? '' : 'dim'} ${ok && !open ? 'locked' : ''} ${lk === 'prem' ? 'plocked' : ''}" ${open ? `href="#/hsk/${CUR}/lesson/${L.n}"` : lk === 'prem' ? 'href="#/premium"' : `data-act="${ok ? 'lesson_locked' : 'soon'}"`}>
           <span class="lnum">${n(L.n)}</span>
           <span class="ltx"><b class="zh">${esc(L.zh)}</b>${S.settings.lang === 'zh' ? '' : `<span class="ltr">${esc(lessonName(L))}</span>`}
-          <span>${ok ? t('l_parts') + (best != null ? ' · ' + t('l_best', { n: best }) : '') : t('coming_soon')}</span></span>
-          ${ok ? I('chevron_right') : I('lock')}</a>`;
+          ${ok ? `<span class="lprog"><span class="mini-prog"><i style="width:${st.pct}%"></i></span><em>${st.pct}%</em></span>` : `<span>${t('coming_soon')}</span>`}</span>
+          ${open ? I('chevron_right') : lk === 'prem' ? `<span class="crown">${I('workspace_premium', 'fill')}</span>` : I('lock')}</a>`;
       }).join('')}</div>`;
   }, 'learn');
 
   const LPARTS = [['warmup', 'bolt', '热', 'peach'], ['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['practice', 'edit_note', '练', 'mint'], ['bonus', 'smart_display', '蛋', 'rose']];
   const partLabel = k => t('l_' + k);
+  // review of the earlier lessons of this level (about half from the lesson just before), once per lesson
+  function reviewIds(lv, no) {
+    const prev = (lessonObj(lv, no - 1) || {}).ids || [], older = [];
+    for (let k = 1; k < no - 1; k++) older.push(...((lessonObj(lv, k) || {}).ids || []));
+    const a = shuffle(prev).slice(0, 8), b = shuffle(older).slice(0, 15 - a.length);
+    return shuffle(a.concat(b, shuffle(prev).slice(8, 8 + Math.max(0, 15 - a.length - b.length))));
+  }
+  function drawReviewIntro(L) {
+    $nav.classList.add('hide');
+    $app.innerHTML = `${header(t('rv_title'), '#/hsk/' + CUR + '/lessons')}
+      <div class="card glock">${WM('复')}<span class="glicon">${I('history_edu', 'fill')}</span>
+        <h3>${t('rv_head', { n: L.n })}</h3><p>${t('rv_tx', { n: Math.min(15, reviewIds(CUR, L.n).length) })}</p>
+        <button class="btn block" data-act="rv_start" data-n="${L.n}">${I('play_arrow', 'fill')} ${t('rv_go')}</button>
+        ${PREM() ? `<button class="btn ghost block mt" data-act="rv_skip" data-n="${L.n}">${I('workspace_premium', 'fill')} ${t('rv_skip')}</button>` : ''}</div>`;
+  }
+  function startReview(no) {
+    const ids = reviewIds(CUR, no).slice(0, 15), types = ['meaning', 'reverse', 'listen', 'pinyin'];
+    quiz = { qs: ids.map(id => makeQuestion(id, types[Math.floor(Math.random() * types.length)])), i: 0, score: 0, answered: false, wrong: [],
+      rev: { key: bestKey(no), href: '#/hsk/' + CUR + '/lesson/' + no }, firstN: ids.length, redo: [] };
+    go('/quiz/run');
+  }
   function lessonRoute(nStr, part) {
     const L = LLIST.find(x => x.n === +nStr), C = LCONTENT[+nStr];
     if (!L || !C) { go('/hsk/' + CUR + '/lessons'); return; }
+    const lk = lessonLock(CUR, L.n);
+    if (lk === 'prem') { $nav.classList.add('hide'); $app.innerHTML = premLockHtml('#/hsk/' + CUR + '/lessons'); return; }
+    if (lk) { toast(t('l_locked'), 'lock'); goReplace('/hsk/' + CUR + '/lessons'); return; }
+    if (L.n > 1 && !(S.lrev || {})[bestKey(L.n)] && reviewIds(CUR, L.n).length >= 4) { drawReviewIntro(L); return; }
     playing = null;
     if (lx && (lx.n !== L.n || lx.lv !== CUR)) lx = null;
     if (lastLessonN !== CUR * 100 + L.n) { lastLessonN = CUR * 100 + L.n; wu = null; }
@@ -1316,36 +1484,219 @@
       if (writer) { try { writer.pauseAnimation(); } catch (e) { /* ignore */ } }
       if (st.round < 3) st.round++;
       else if (st.ci + 1 < chars.length) { st.ci++; st.round = 0; }
-      else { toast(t('w_good')); return go(`/word/${w.id}`); }
+      else { toast(t('w_good'), 'ok'); return go(`/word/${w.id}`); }
       ctl.alive = true; draw();
     };
     draw();
   }, null);
 
   /* ================= EXPLORE ================= */
-  const tile = (href, tint, icon, ch, tag, title, sub) => `<a class="card tile tinted ${tint}" href="${href}">${WM(ch)}<div class="bubble">${I(icon)}</div>${tag ? `<span class="tag">${tag}</span>` : ''}<b>${title}</b><span class="sub">${sub}</span></a>`;
+  // Tools page: short rows, two side by side (icon + name only)
+  const trow = (href, tint, icon, ch, title, locked = false) => { const g = !locked && (GUEST || !PREM()); return `<a class="trow tinted ${tint}${locked ? ' locked' : ''}${g ? ' glocked' : ''}" ${locked ? 'data-act="soon_tool"' : `href="${href}"`}>${WM(ch)}<span class="bubble">${I(icon)}${locked || g ? `<span class="tlock">${I('lock')}</span>` : ''}</span><b>${title}</b></a>`; };
   route('/explore', () => {
     setScope('all');
-    const lvs = Object.keys(LV).map(Number).filter(k => LV[k].words.length), lvSpan = 'HSK ' + (lvs.length > 1 ? lvs[0] + '–' + lvs[lvs.length - 1] : lvs[0]);
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('find_new')}</div><h1>${t('explore')}</h1></div>
         <a class="iconbtn" style="background:var(--t-lav);color:var(--c-lav);border-color:transparent" href="#/progress">${I('insights')}</a></div>
       <div class="section-t">${t('tools_practice')}</div>
-      <div class="grid2">
-        ${tile('#/dict', 'teal', 'dictionary', '典', 'HSK 1–9', t('dict'), t('dict_sub'))}
-        ${tile('#/write?sc=all', 'rose', 'draw', '写', lvSpan, t('write'), t('write_sub2'))}
-        ${tile('#/placement', 'peach', 'stairs', '测', 'HSK 1–3', t('pt_title'), S.placement ? t('pt_last', { lv: String(S.placement.lv) }) : t('pt_sub'))}
-        ${tile('#/quiz?sc=all', 'mint', 'quiz', '考', lvSpan, t('quiz'), t('quiz_sub2'))}
-        ${tile('#/listen?sc=all', 'sky', 'headphones', '听', lvSpan, t('listen_t'), t('listen_sub'))}
-        ${tile('#/saved?sc=all', 'butter', 'bookmark', '藏', lvSpan, t('saved_title'), t('saved_sub', { n: S.saved.length }))}
-        ${tile('#/progress', 'lav', 'monitoring', '进', '', t('progress'), t('progress_sub'))}
+      <div class="tgrid">
+        ${trow('#/dict', 'teal', 'dictionary', '典', t('dict'))}
+        ${trow('#/write?sc=all', 'rose', 'draw', '写', t('write'))}
+        ${trow('#/placement', 'peach', 'stairs', '测', t('pt_title'))}
+        ${trow('#/quiz?sc=all', 'mint', 'quiz', '考', t('quiz'))}
+        ${trow('#/listen?sc=all', 'sky', 'headphones', '听', t('listen_t'))}
+        ${trow('#/saved?sc=all', 'butter', 'bookmark', '藏', t('saved_title'))}
+        ${trow('#/game', 'butter', 'sports_esports', '戏', t('game'), true)}
       </div>
       <div class="section-t">${t('tools_cn')}</div>
-      <div class="grid2">${(window.HSK_TOOLS || []).map(T => T.locked ? lockedTile(T) : tile('#/tool/' + T.id, T.tint, T.icon, T.ch, '', toolName(T), esc(trSub(T.sub)))).join('')}</div>
-      <div class="section-t">${t('soon')}</div>
-      <div class="card tinted peach" style="font-size:15px">${WM('新')}<span class="muted">${t('soon_tx')}</span></div>`;
+      <div class="tgrid">${(window.HSK_TOOLS || []).map(T => trow('#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
+`;
   }, 'explore');
-  route('/listen', (q) => { setScope(q.sc || 'all'); startQuiz(['listen']); }, null);
+  /* ================= LISTENING PRACTICE (pick question types, like Quiz) ================= */
+  // hz/mean/tone/sound: one word · sent/tf: one example sentence · reply: a line from a lesson dialogue → its answer
+  // text: the book's own listening questions on a lesson text (book audio when the level has it, else the device voice)
+  const LTYPES = ['hz', 'mean', 'tone', 'sound', 'sent', 'tf', 'reply', 'text'];
+  const LT_ICON = { hz: 'translate', mean: 'lightbulb', tone: 'music_note', sound: 'hearing', sent: 'chat', tf: 'rule', reply: 'forum', text: 'record_voice_over' };
+  const SOUND_PAIRS = ['zh-z', 'ch-c', 'sh-s', 'an-ang', 'en-eng', 'in-ing'];
+  let lsTypes = ['hz', 'mean', 'sent', 'tf'], lsPairs = SOUND_PAIRS.slice(), ls = null, lsTok = 0;
+  const TONE_V = { a: 'āáǎà', e: 'ēéěè', i: 'īíǐì', o: 'ōóǒò', u: 'ūúǔù', 'ü': 'ǖǘǚǜ' };
+  const TONE_OF = {}; Object.entries(TONE_V).forEach(([b, s]) => [...s].forEach((c, k) => { TONE_OF[c] = [b, k]; }));
+  // other pinyin spellings of the same word with different tones (one syllable changed at a time)
+  function toneVariants(py) {
+    const ch = [...py], out = new Set();
+    ch.forEach((c, i) => { const m = TONE_OF[c]; if (!m) return; [...TONE_V[m[0]]].forEach((v, k) => { if (k !== m[1]) { const x = ch.slice(); x[i] = v; out.add(x.join('')); } }); });
+    return shuffle([...out]);
+  }
+  const VW = 'aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜ';
+  const ENDS = `(?![${VW}])`;
+  // the same pinyin with one sound swapped (zh→z, an→ang …); null if the word has neither sound
+  function soundSwap(py, pair) {
+    const [x, y] = pair.split('-');
+    if (x.length === 2 && x[1] === 'h') { // zh/z, ch/c, sh/s (initials)
+      if (py.includes(x)) return { from: x, alt: py.replace(x, y) };
+      const m = py.match(new RegExp(y + '(?!h)')); if (m) return { from: y, alt: py.slice(0, m.index) + x + py.slice(m.index + 1) };
+      return null;
+    }
+    const v = TONE_V[x[0]] ? `[${x[0]}${TONE_V[x[0]]}]` : x[0];
+    let m = py.match(new RegExp(`${v}ng${ENDS}`));
+    if (m) return { from: y, alt: py.slice(0, m.index + 1) + 'n' + py.slice(m.index + 3) };
+    m = py.match(new RegExp(`${v}n${ENDS}`));
+    if (m && !(x === 'an' && /[jqxy]u$|[jqxy]ü$/.test(py.slice(0, m.index)))) return { from: x, alt: py.slice(0, m.index + 2) + 'g' + py.slice(m.index + 2) };
+    return null;
+  }
+  const lsLevels = () => SC === 'all' ? dataLevels() : [SC];
+  function lsSentences() {
+    const seen = new Set(), out = [];
+    WORDS.forEach(w => (w.ex || []).forEach(e => { if (e.zh && e.my && !seen.has(e.zh)) { seen.add(e.zh); out.push(e); } }));
+    return shuffle(out);
+  }
+  function lsTexts() {
+    const out = [];
+    lsLevels().forEach(lv => { const L = window['HSK' + lv + '_LESSONS'] || {}; Object.keys(L).forEach(k => (L[k].texts || []).forEach(T => out.push({ lv, n: +k, T }))); });
+    return out;
+  }
+  function makeLs(type, P) {
+    const pick = arr => arr.length ? arr.pop() : null;
+    if (type === 'hz' || type === 'mean' || type === 'tone' || type === 'sound') {
+      for (let tries = 0; tries < 40; tries++) {
+        const w = pick(P.words); if (!w) return null;
+        if (type === 'hz') return { type, say: w.hz, w, opts: shuffle([w].concat(distractors(w, 3, 'hz'))).map(o => ({ zh: o.hz, ok: o === w })) };
+        if (type === 'mean') return { type, say: w.hz, w, opts: shuffle([w].concat(distractors(w, 3, 'my'))).map(o => ({ tx: meaning(o), ok: o === w })) };
+        const py = w.py.toLowerCase();
+        if (type === 'tone') { const v = toneVariants(py).slice(0, 3); if (!v.length) continue; return { type, say: w.hz, w, opts: shuffle([py].concat(v)).map(p => ({ py: p, ok: p === py })) }; }
+        const pairs = shuffle(lsPairs); for (const pr of pairs) { const s = soundSwap(py, pr); if (s && s.alt !== py) return { type, say: w.hz, w, pair: pr, opts: shuffle([py, s.alt]).map(p => ({ py: p, ok: p === py })) }; }
+      }
+      return null;
+    }
+    if (type === 'sent' || type === 'tf') {
+      const e = pick(P.sents); if (!e) return null;
+      const others = shuffle(P.allSents.filter(o => o !== e && o.my !== e.my)).slice(0, 3);
+      if (type === 'sent') { if (others.length < 2) return null; return { type, say: e.zh, e, opts: shuffle([e].concat(others)).map(o => ({ tx: o.my, ok: o === e })) }; }
+      const right = Math.random() < .5 || !others.length;
+      return { type, say: e.zh, e, shown: right ? e.my : others[0].my, opts: [{ tf: 1, ok: right }, { tf: 0, ok: !right }] };
+    }
+    if (type === 'reply') {
+      const r = pick(P.replies); if (!r) return null;
+      const others = shuffle(P.allReplies.filter(o => o.b.zh !== r.b.zh)).slice(0, 2);
+      if (others.length < 2) return null;
+      return { type, say: r.a.zh, r, lv: r.lv, opts: shuffle([r].concat(others)).map(o => ({ zh: o.b.zh, py: o.b.py, ok: o === r })) };
+    }
+    if (type === 'text') {
+      const x = pick(P.textQs); if (!x) return null;
+      return { type, x, lv: x.lv, opts: x.q.opts.map((o, k) => ({ zh: o[0], py: o[1], ok: k === x.q.ans })) };
+    }
+    return null;
+  }
+  function buildLs(types) {
+    const texts = lsTexts(), allSents = lsSentences();
+    const allReplies = [];
+    texts.forEach(({ lv, T }) => { if (T.passage || !T.lines) return; T.lines.forEach((a, i) => { const b = T.lines[i + 1]; if (b && a.sp && b.sp && a.sp !== b.sp && /[？?]/.test(a.zh) && !/[？?]$/.test(b.zh)) allReplies.push({ lv, a, b }); }); });
+    const textQs = [];
+    texts.forEach(({ lv, n: ln, T }) => (T.listen || []).forEach(q => textQs.push({ lv, ln, T, q })));
+    const P = { words: shuffle(WORDS.filter(w => w.hz && w.py)), sents: allSents.slice(), allSents, replies: shuffle(allReplies), allReplies, textQs: shuffle(textQs) };
+    const qs = [];
+    for (let i = 0; i < 10; i++) {
+      let q = null;
+      for (const ty of [types[Math.floor(Math.random() * types.length)]].concat(shuffle(types))) { q = makeLs(ty, P); if (q) break; }
+      if (!q) break; qs.push(q);
+    }
+    return qs;
+  }
+  function startLs(again) {
+    const types = again && ls && ls.types ? ls.types : lsTypes.slice();
+    if (!types.length) { toast(t('pick_type'), 'warn'); return; }
+    if (types.includes('sound') && !lsPairs.length) { toast(t('ls_pick_pair'), 'warn'); return; }
+    const need = types.some(x => x === 'reply' || x === 'text') ? lsLevels().filter(lv => !lessonsReady(lv)) : [];
+    const begin = () => {
+      const qs = buildLs(types);
+      if (qs.length < 3) { toast(t('ls_none'), 'warn'); return; }
+      ls = { types, qs, i: 0, score: 0, answered: false, picked: -1, back: location.hash }; go('/listen/run');
+    };
+    if (!need.length) return begin();
+    toast(t('ld_loading'));
+    Promise.all(need.map(ensureLessons)).then(begin, () => toast(t('ld_fail'), 'warn'));
+  }
+  route('/listen', (q) => {
+    setScope(q.sc || 'all');
+    const lvChips = Object.keys(LV).length > 1 || dataLevels().length > 1 ? `<div class="section-t">${t('ls_level')}</div>
+      <div class="chips">${['all'].concat(dataLevels()).map(k => `<a class="chip ${String(SC) === String(k) ? 'on' : ''}" href="#/listen?sc=${k}" data-replace="1">${k === 'all' ? t('ls_all') : 'HSK ' + k}</a>`).join('')}</div>` : '';
+    $app.innerHTML = `
+      ${header(t('listen_t'), SC === 'all' ? '#/explore' : '#/hsk/' + SC)}
+      ${lvChips}
+      <div class="section-t">${t('q_types')}</div>
+      <div class="checks lschecks">${LTYPES.map(k => { const on = lsTypes.includes(k); return `<label class="check ${on ? 'on' : ''}" data-act="lstype" data-k="${k}">${I(on ? 'check_circle' : 'radio_button_unchecked', on ? 'fill' : '')}<span><b>${t('lt_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('lts_' + k)}</span></span></label>`; }).join('')}</div>
+      ${lsTypes.includes('sound') ? `<div class="section-t">${t('ls_pairs')}</div>
+        <div class="chips">${SOUND_PAIRS.map(p => `<button class="chip ${lsPairs.includes(p) ? 'on' : ''}" data-act="lspair" data-k="${p}">${p.replace('-', ' · ')}</button>`).join('')}</div>` : ''}
+      <button class="btn block mt" data-act="lsstart">${t('q_start')}</button>`;
+  }, 'explore');
+  // play what the question is about: a word/sentence with the device voice, a lesson text with the book audio
+  function lsPlay(rate) {
+    const q = ls && ls.qs[ls.i]; if (!q) return;
+    if (q.type !== 'text') { speak(q.say, rate); return; }
+    const tok = ++lsTok, T = q.x.T, lines = T.lines || [];
+    stopAudio(); markLs(true);
+    const end = () => { if (tok === lsTok) markLs(false); };
+    const viaTts = async () => { for (const l of lines) { if (tok !== lsTok) return; await tts(l.say || l.zh, rate); } end(); };
+    if (!T.track || (LEVEL_INFO[q.lv] || {}).audio === false || S.settings.audioFiles === false) return viaTts();
+    const a = new Audio(MEDIA(q.lv) + 'audio/' + T.track + '.mp3'); curAudio = a;
+    a.playbackRate = Math.max(0.5, Math.min(2, (S.settings.rate || 1) * (rate || 1)));
+    let fell = false; const fb = () => { if (fell || tok !== lsTok) return; fell = true; viaTts(); };
+    a.onerror = fb; a.onended = end;
+    a.play().catch(err => { if (err && err.name === 'NotAllowedError') end(); else fb(); });
+  }
+  function lsStop() { lsTok++; stopAudio(); markLs(false); }
+  function markLs(on) { const b = document.querySelector('[data-act=lsplay]'); if (b && ls && ls.qs[ls.i] && ls.qs[ls.i].type === 'text') { b.classList.toggle('on', on); b.innerHTML = I(on ? 'stop' : 'volume_up', 'fill'); b.dataset.on = on ? '1' : ''; } }
+  route('/listen/run', () => { if (!ls) return go('/listen'); drawLs(); }, null);
+  function drawLs() {
+    const L = ls; if (L.i >= L.qs.length) return drawLsEnd();
+    const q = L.qs[L.i], lvq = q.lv || (SC === 'all' ? 1 : SC), showPy = S.settings.showPinyin !== false && lvq <= 2; // HSK 3+: pinyin only after answering
+    const play = `<div class="lsplay"><button class="round" data-act="lsplay" style="width:84px;height:84px">${I('volume_up', 'fill')}</button>${q.type === 'text' ? '' : `<button class="round sm ghostround" data-act="lsslow" aria-label="${t('ls_slow')}">${I('slow_motion_video')}</button>`}</div>`;
+    let ask = '';
+    if (q.type === 'tf') ask = `<div class="ls-ask">${t('ls_q_tf')}</div><div class="ls-shown" lang="my">${esc(q.shown)}</div>`;
+    else if (q.type === 'reply') ask = `<div class="ls-ask">${t('ls_q_reply')}</div>`;
+    else if (q.type === 'sound') ask = `<div class="ls-ask">${t('ls_q_sound')} <span class="pill" style="padding:2px 10px">${q.pair.replace('-', ' · ')}</span></div>`;
+    else if (q.type === 'tone') ask = `<div class="ls-ask">${t('lts_tone')}</div>`;
+    else if (q.type === 'text') ask = `<div class="ls-ask">${t('ls_q_text')} <span class="muted">· HSK ${q.lv} · ${t('lesson_n', { n: q.x.ln })}</span></div>
+      <div class="ls-tq zh">${esc(q.x.q.q)}</div>${showPy ? `<div class="py">${esc(q.x.q.py)}</div>` : ''}`;
+    const optHtml = (o, k) => {
+      let cls = ''; if (L.answered) { if (o.ok) cls = 'is-right'; else if (k === L.picked) cls = 'is-wrong'; }
+      const inner = o.tf != null ? `${I(o.tf ? 'check' : 'close')} ${t(o.tf ? 'ls_true' : 'ls_false')}`
+        : o.zh != null ? `<span class="zh">${esc(o.zh)}</span>${o.py && (showPy || L.answered) ? `<small class="py">${esc(o.py)}</small>` : ''}`
+        : o.py != null ? `<span class="pyopt">${esc(o.py)}</span>` : esc(o.tx);
+      return `<button class="opt ${o.zh != null && !o.py ? 'zhopt' : ''} ${o.tf != null ? 'tfopt' : ''} ${cls}" data-act="lspick" data-k="${k}" ${L.answered ? 'disabled' : ''}>${inner}</button>`;
+    };
+    let fb = '';
+    if (L.answered) {
+      const ok = q.opts[L.picked] && q.opts[L.picked].ok;
+      const heard = q.w ? `<b class="zh">${esc(q.w.hz)}</b> ${esc(q.w.py)} — ${esc(meaning(q.w))}`
+        : q.e ? `<b class="zh">${esc(q.e.zh)}</b><br>${esc(q.e.py || '')}<br>${esc(q.e.my)}`
+        : q.r ? `<b class="zh">${esc(q.r.a.zh)}</b> ${esc(q.r.a.my || '')}<br><b class="zh">${esc(q.r.b.zh)}</b> ${esc(q.r.b.my || '')}`
+        : q.x ? (q.x.T.lines || []).map(l => `<span class="zh">${esc(l.zh)}</span>`).join('<br>') : '';
+      fb = `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${ok ? t('correct') : t('ls_wrong')}</b><div class="ls-heard"><span class="muted">${t('ls_heard')}</span><br>${heard}</div></div>
+        <button class="btn block mt" data-act="lsnext">${L.i + 1 < L.qs.length ? t('next_q') : t('see_result')}</button>`;
+    }
+    $app.innerHTML = `
+      ${header(`${t('listen_t')} <span class="muted" style="font-weight:500">${n(L.i + 1)}/${n(L.qs.length)}</span>`, '#/listen')}
+      <div class="toprog"><i style="width:${L.i / L.qs.length * 100}%"></i></div>
+      <div class="card q-prompt">${WM('听')}<div class="lab">${t('lt_' + q.type)}</div>${play}${ask}</div>
+      <div class="opts ${q.type === 'tf' ? 'tfopts' : ''}">${q.opts.map(optHtml).join('')}</div>${fb}`;
+    if (!L.answered) setTimeout(() => { if (ls === L && L.qs[L.i] === q) lsPlay(); }, 300);
+  }
+  function lsAnswer(k) {
+    const L = ls; if (!L || L.answered) return;
+    const q = L.qs[L.i]; L.answered = true; L.picked = k;
+    if (q.opts[k] && q.opts[k].ok) L.score++;
+    if (q.type === 'text') lsStop();
+    drawLs();
+  }
+  function drawLsEnd() {
+    const L = ls, xp = L.score * 10;
+    S.xp += xp; dayRec().quiz++; save();
+    $app.innerHTML = `
+      ${header(t('result'), '#/listen')}
+      <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(xp)} XP</div></div>
+      <div class="grid2 mt"><a class="btn ghost" href="#/listen">${t('ls_change')}</a><button class="btn" data-act="lsagain">${t('again')}</button></div>`;
+  }
 
   /* ================= TOOLS: Chinese corner ================= */
   // names: Chinese only in the Chinese UI, otherwise “中文 (translation)”
@@ -1357,7 +1708,6 @@
   const spk = (text, inner, cls = '') => `<button class="tl-say ${cls}" data-act="speak" data-text="${esc(text)}">${inner}</button>`;
   const exLine = x => `<div class="tl-ex">${spk(x.zh, I('volume_up'))}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}${trTx(x) ? `<div class="muted">${esc(trTx(x))}</div>` : ''}</div></div>`;
   // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
-  const lockedTile = T => `<a class="card tile tinted ${T.tint} locked" data-act="soon_tool">${WM(T.ch)}<div class="bubble">${I(T.icon)}</div><span class="tag">${I('lock')} ${t('coming_soon')}</span><b>${toolName(T)}</b><span class="sub">${esc(trSub(T.sub))}</span></a>`;
   let toolTr = true;
   route('/tool/:id', (id) => {
     const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
@@ -1421,33 +1771,25 @@
   /* ================= ME ================= */
   const menuRow = (href, tint, icon, title, sub) => `<a class="row-link tinted ${tint}" href="${href}"><div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span></div>${go_}</a>`;
   route('/me', () => {
-    const c = counts(), s = S.settings;
-    const initials = (shownName() || t('hello_learner')).trim().split(/\s+/).map(x => Array.from(x)[0]).join('').slice(0, 2).toUpperCase();
-    const p = Math.round(c.known / WORDS.length * 100);
+    setScope(S.curLv || 1);
+    const all = counts(ALLW), cur = +S.curLv || 1;
+    const tileS = (icon, tint, v, l) => `<div class="mstat ${tint}"><span class="bubble">${I(icon, 'fill')}</span><b>${v}</b><small>${l}</small></div>`;
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('your_space')}</div><h1>${t('me')}</h1></div>
         <a class="iconbtn tint" href="#/settings" aria-label="${t('settings')}">${I('settings')}</a></div>
-      <div class="card dark">${WM('我')}
-        <div class="profile-top"><div class="avatar">${esc(initials)}</div>
-          <div class="who"><div class="sub" style="font-size:11.5px;letter-spacing:.1em;font-weight:800">${t('learner').toUpperCase()}</div><b>${esc(shownName() || t('no_name'))}</b></div>
-          <a class="ghost-dark" href="#/settings/profile">${t('edit')}</a></div>
-        <div class="statbox"><div class="stat"><b>${n(streak())}</b><span>${t('days_streak')}</span></div><div class="stat"><b>${n(S.saved.length)}</b><span>${t('saved_n')}</span></div><div class="stat"><b>${n(c.due)}</b><span>${t('to_review')}</span></div></div>
-      </div>
+      <div class="mehead">${ring(ALLW.length ? all.known / ALLW.length * 100 : 0, avatarHtml(), 'big')}
+        <div class="mename">${esc(shownName() || t('no_name'))}</div>
+        ${GUEST ? '' : `<a class="chip" href="#/me/edit" data-act="ed_open">${I('edit')} ${t('edit')}</a>`}</div>
       ${window.HSKCloud && !HSKCloud.status().signedIn ? `<a class="card row-link tinted sky mt" href="#/settings/account"><div class="bubble">${I('cloud_sync')}</div><div class="tx"><b>${t('me_cloud_cta')}</b></div>${go_}</a>` : ''}
-      <a class="card mt" href="#/progress" style="display:block">${WM('进')}
-        <div style="display:flex;justify-content:space-between;align-items:center"><div>
-          <div class="section-t" style="margin:0">${t('learn_progress')}</div>
-          <div style="font-size:28px;font-weight:800;line-height:1.3">${t('words_n', { n: c.known })}</div>
-          <div class="muted" style="font-size:13.5px">${t('of_hsk1', { p })}</div></div>
-          <div class="bubble" style="width:52px;height:52px;border-radius:99px;display:grid;place-items:center;background:var(--t-mint);color:var(--c-mint)">${I('trending_up')}</div></div>
-        <div class="progress mt"><i style="width:${p}%"></i></div></a>
-      <div class="card stats3 mt" style="padding:4px">
-        <div class="stat"><b style="color:var(--c-lav)">${n(c.learning)}</b><span>${t('f_learning')}</span></div>
-        <div class="stat"><b style="color:var(--c-peach)">${n(S.xp)}</b><span>XP</span></div>
-        <div class="stat"><b style="color:var(--c-mint)">${n(S.quizBest)}/${n(10)}</b><span>${t('best')}</span></div>
+      <div class="mt">${todayCard()}</div>
+      <div class="mstats mt">
+        ${tileS('local_fire_department', 'peach', n(streak()), t('days_streak'))}
+        ${tileS('bolt', 'butter', n(S.xp), 'XP')}
+        ${tileS('bookmark', 'sky', n(S.saved.length), t('saved_n'))}
+        ${tileS('emoji_events', 'mint', `${n(S.quizBest)}/${n(10)}`, t('best'))}
       </div>
       <div class="section-t">${t('week_title')}</div>
-      <div class="card">${weekChart()}</div>
+      <a class="card" href="#/progress" style="display:block">${weekChart()}</a>
       <div class="center muted mt" style="font-size:12.5px">${t('footer', { v: DATA.version })}</div>`;
   }, 'me');
 
@@ -1461,16 +1803,265 @@
         ${menuRow('#/settings/display', 'lav', 'palette', t('display_settings'), t('display_sub'))}
         ${menuRow('#/settings/learning', 'mint', 'tune', t('learning_settings'), t('learning_sub'))}
         ${menuRow('#/settings/data', 'rose', 'cloud_download', t('data_settings'), t('data_sub'))}
+      </div>
+      <div class="card menu mt">
+        ${menuRow('#/settings/premium', 'butter', 'workspace_premium', t('pm_title'), PREM() ? t('pm_on_sub') : t('pm_off_sub'))}
+        ${menuRow('#/settings/remind', 'mint', 'notifications', t('rm_title'), S.settings.remind ? t('rm_sub_on', { t: S.settings.remind.time }) : t('rm_sub'))}
+        ${menuRow('#/settings/feedback', 'peach', 'rate_review', t('fb_title'), t('fb_sub'))}
+        ${menuRow('#/settings/contact', 'teal', 'support_agent', t('ct_title'), t('ct_sub'))}
       </div>`;
   }, 'me');
+  /* ---------- Premium status + redeem code ---------- */
+  const fmtDate = ms => new Date(ms).toLocaleDateString(S.settings.lang === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  route('/settings/premium', () => {
+    const signed = !GUEST && window.HSKCloud && HSKCloud.status().signedIn, P = signed ? HSKCloud.premium() : { active: false };
+    const perks = ['pm_p1', 'pm_p2', 'pm_p3', 'pm_p4', 'pm_p5'].map(k => `<li>${I('check_circle', 'fill')} ${t(k)}</li>`).join('');
+    $app.innerHTML = `
+      ${header(t('pm_title'), '#/settings')}
+      <div class="card pmcard ${P.active ? 'on' : ''}">${WM('会')}
+        <div class="pmtop"><span class="glicon">${I('workspace_premium', 'fill')}</span>
+          <div><div class="pmstate">${P.active ? 'Premium' : 'Free'}</div>
+          <div class="muted" style="font-size:13.5px">${P.active ? (P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })) : t('pm_free_tx')}</div></div></div>
+        ${P.active ? `<div class="pmcode">${esc(P.code.replace(/-([A-Z0-9]{4})$/, '-••••'))}</div>` : `<ul class="pmperks">${perks}</ul>`}</div>
+      ${P.other && !P.active ? `<div class="card tinted peach mt" style="font-size:14px">${I('devices')} ${t('pm_other')}</div>` : ''}
+      ${signed ? `
+      <div class="section-t">${t('pm_redeem')}</div>
+      <div class="card">
+        <input class="search pmin" id="rcode" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JADE-XXXX-XXXX">
+        <button class="btn block mt" data-act="redeem">${I('redeem')} ${t('pm_redeem_btn')}</button>
+        <p class="muted" style="font-size:12.5px;margin:10px 2px 0">${t('pm_note')}</p>
+      </div>
+      <button class="btn ghost block mt" data-act="prem_refresh">${I('refresh')} ${t('pm_refresh')}</button>` : `
+      <div class="card mt"><div class="set-row"><div class="tx"><b>${t('gl_head')}</b><span>${t('pm_login')}</span></div></div>
+        <a class="btn block" href="#/settings/account">${I('person_add')} ${t('gl_go')}</a></div>`}
+      <a class="btn ghost block mt" href="#/settings/contact">${I('support_agent')} ${t('pl_ask')}</a>`;
+  }, 'me');
+  function doRedeem(btn) {
+    const v = (document.getElementById('rcode') || {}).value || '';
+    if (!v.trim()) { toast(t('pm_e_code-not-found'), 'warn'); return; }
+    btn.disabled = true;
+    HSKCloud.redeem(v).then(P => { btn.disabled = false; toast(P.active ? t('pm_ok') : t('pm_expired'), P.active ? 'ok' : 'warn'); render(); })
+      .catch(e => { btn.disabled = false; const c = (e && e.code) || ''; toast(t(['code-not-found', 'code-used', 'code-other-device', 'not-signed-in'].includes(c) ? 'pm_e_' + c : 'pm_e_network'), 'warn'); });
+  }
+
+  /* ---------- admin (owner only — not linked anywhere; the Firestore rules allow only the owner's email) ---------- */
+  let admCodes = null, admNew = [], admErr = '';
+  route('/admin', () => {
+    if (GUEST || !window.HSKCloud || !HSKCloud.status().signedIn) { $app.innerHTML = `${header('Admin', '#/me')}<div class="card">Login ဝင်ပါ</div>`; return; }
+    if (admCodes === null && !admErr) HSKCloud.adminList().then(L => { admCodes = L; render(); }, e => { admErr = (e && e.code) || 'error'; render(); });
+    const row = c => { const until = c.days && c.claimedAt ? c.claimedAt + c.days * 864e5 : 0;
+      return `<div class="admrow ${c.uid ? 'used' : ''}"><div class="admc"><b>${esc(c.id)}</b><small>${c.days ? c.days + ' ရက်' : 'သက်တမ်းမကုန်'}${c.note ? ' · ' + esc(c.note) : ''}</small>
+        ${c.uid ? `<small>✔ ${esc(c.email || c.uid)} · device ${esc(String(c.device || '').slice(-6))} · ${fmtDate(c.claimedAt)}${until ? ' → ' + fmtDate(until) + (until < Date.now() ? ' (ကုန်)' : '') : ''}</small>` : '<small class="free">မသုံးရသေး</small>'}</div>
+        <div class="admb">${c.uid ? `<button class="chip" data-act="adm_reset" data-id="${c.id}">Reset</button>` : `<button class="chip" data-act="copy" data-text="${c.id}">${I('content_copy')}</button>`}<button class="chip" data-act="adm_del" data-id="${c.id}">${I('delete')}</button></div></div>`; };
+    $app.innerHTML = `
+      ${header('Admin · Redeem codes', '#/me')}
+      <div class="card">
+        <div class="avlab" style="margin-top:0">Code အသစ် ထုတ်မယ်</div>
+        <div class="admform"><label>အရေအတွက်<input class="search" id="adm_n" type="number" min="1" max="50" value="5"></label>
+          <label>ရက် (0 = မကုန်)<input class="search" id="adm_d" type="number" min="0" max="3650" value="30"></label></div>
+        <label class="admnote">မှတ်ချက် (ဥပမာ ဆရာ နာမည်)<input class="search" id="adm_note" maxlength="60" placeholder="Teacher test"></label>
+        <button class="btn block mt" data-act="adm_make">${I('add')} ထုတ်မယ်</button>
+        ${admNew.length ? `<div class="admnew"><b>အသစ် ${admNew.length} ခု</b><pre>${admNew.join('\n')}</pre><button class="chip" data-act="copy" data-text="${admNew.join('\n')}">${I('content_copy')} အကုန်ကူး</button></div>` : ''}
+      </div>
+      <div class="section-t">Code များ ${admCodes ? '(' + admCodes.length + ')' : ''}</div>
+      ${admErr ? `<div class="card tinted peach">ဖတ်မရဘူး (${esc(admErr)}) — Firestore rule ထဲက admin email ကို စစ်ပါ</div>` : admCodes === null ? `<div class="card muted">${t('ld_loading')}</div>` : `<div class="card admlist">${admCodes.map(row).join('') || '<span class="muted">မရှိသေး</span>'}</div>`}`;
+  }, 'me');
+  function admReload() { admCodes = null; admErr = ''; render(); }
+  /* ---------- Guide: how to use the app (Burmese only — the learners are Myanmar nationals) ---------- */
+  const GUIDE = [
+    { id: 'study', icon: 'school', tint: 'mint', title: 'သင်ခန်းစာ လေ့လာနည်း', body: `
+      <p><b>စတင်ရန်:</b> အောက်ခြေက <b>လေ့လာ</b> → HSK level ရွေး → <b>သင်ခန်းစာ ၁</b> ကနေ စပါ။ မိမိအဆင့် မသိရင် ပင်မ စာမျက်နှာက <b>အဆင့်စစ်ဆေးမှု</b> ကို အရင်လုပ်ကြည့်ပါ။</p>
+      <p><b>သင်ခန်းစာ တစ်ခုစီကို ဒီအစီအစဉ်နဲ့ လေ့လာပါ:</b></p>
+      <ol>
+        <li><b>生词 စကားလုံးအသစ်</b> — တစ်လုံးချင်း နှိပ်ပြီး အသံနားထောင်၊ လိုက်ဆိုပါ။ Tone (အသံအနိမ့်အမြင့်) ကို အထူးဂရုစိုက်ပါ။</li>
+        <li><b>课文 စကားပြော/စာပိုဒ်</b> — စာအုပ် audio နဲ့ နားထောင်ပါ။ ပထမ pinyin နဲ့ ဘာသာပြန် ဖွင့်ဖတ်၊ နောက်တစ်ခါ ပိတ်ပြီး ဖတ်ကြည့်ပါ။</li>
+        <li><b>ကတ် (Flashcard)</b> — 课文 အဆုံးက ခလုတ်နဲ့ စကားလုံးကတ်တွေ ကျက်ပါ။ သိရင် <b>သိတယ်</b>၊ မသေချာရင် <b>မသိဘူး</b> ကို ရိုးရိုးသားသား နှိပ်ပါ။</li>
+        <li><b>သဒ္ဒါ</b> — ပုံသေနည်းနဲ့ ဥပမာတွေကို အသံထွက်ဖတ်ပါ။</li>
+        <li><b>လေ့ကျင့်ခန်း</b> — အဆုံးထိ ဖြေပါ။</li>
+      </ol>
+      <p><b>နောက်သင်ခန်းစာ ပွင့်ဖို့:</b> လေ့ကျင့်ခန်းမှာ <b>၉၀% နဲ့အထက်</b> ရမှ နောက်သင်ခန်းစာ ပွင့်ပါမယ်။ မရသေးရင် ပြန်ဖြေလို့ ရပါတယ် (အမြင့်ဆုံး ရမှတ်ကို မှတ်ထားပါတယ်)။</p>
+      <p><b>ပြန်လည်စစ်ဆေးမှု:</b> သင်ခန်းစာအသစ် ပထမဆုံး ဖွင့်တဲ့အခါ အရင်သင်ခဲ့တာတွေကနေ <b>မေးခွန်း ၁၅ ခု</b> ပြန်စစ်ပါမယ် (တစ်ကြိမ်ပဲ)။ မှားတဲ့ မေးခွန်းတွေကို အဆုံးမှာ မှန်တဲ့အထိ ပြန်ဖြေရပါမယ်။</p>
+      <p><b>ရာခိုင်နှုန်း ဘားတန်း:</b> သင်ခန်းစာ စာရင်းမှာ ပြတဲ့ % က အဲ့သင်ခန်းစာ လေ့ကျင့်ခန်းရဲ့ အမြင့်ဆုံး ရမှတ်ပါ။</p>
+      <p><b>နေ့စဉ်:</b> ပင်မ စာမျက်နှာက <b>ပန်းတိုင်</b> ကို နှိပ်ပြီး ပြန်နွှေးစရာ ကတ်တွေကို အရင်လုပ်ပါ — မေ့ခါနီး စကားလုံးတွေကို အချိန်မှန်မှာ ပြန်ပြပေးပါတယ်။ တစ်နေ့ ၁၅–၃၀ မိနစ်၊ တစ်ပတ် သင်ခန်းစာ ၂ ခန်းနှုန်းဆိုရင် HSK 1 ကို ၂ လခန့်နဲ့ ပြီးနိုင်ပါတယ်။</p>
+      <p><b>Tools:</b> အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်လေ့ကျင့်ခန်း၊ Quiz တွေကို သင်ခန်းစာနဲ့ တွဲသုံးပါ။ စာလုပ်ချိန် မမေ့အောင် ကျွန်ုပ် → ⚙️ → <b>စာလုပ်ချိန် သတိပေးချက်</b> ထည့်ထားနိုင်ပါတယ်။</p>` },
+    { id: 'install', icon: 'install_mobile', tint: 'sky', title: 'ဖုန်း Home screen ပေါ် တင်နည်း', body: `
+      <p>Jade HSK က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
+      <p><b>iPhone / iPad</b></p>
+      <ol><li><b>Safari</b> နဲ့ <b>jadehsk.github.io</b> ကို ဖွင့်ပါ။</li><li>အောက်ခြေက <b>Share</b> ခလုတ် (လေးထောင့်ကွက်ထဲက အပေါ်မြား) ကို နှိပ်ပါ။</li><li><b>Add to Home Screen</b> → <b>Add</b> ကို နှိပ်ပါ။</li></ol>
+      <p><b>Android</b></p>
+      <ol><li><b>Chrome</b> နဲ့ <b>jadehsk.github.io</b> ကို ဖွင့်ပါ။</li><li>ညာဘက်အပေါ်က <b>⋮</b> ကို နှိပ်ပါ။</li><li><b>Install app</b> (သို့) <b>Add to Home screen</b> → <b>Install</b> ကို နှိပ်ပါ။</li></ol>
+      <p><b>ကွန်ပျူတာ</b> — Chrome/Edge address bar ညာဘက်က install icon ကို နှိပ်ပါ။</p>
+      <p><b>Update ရဖို့:</b> app ကို အပြည့်ပိတ်ပြီး ပြန်ဖွင့်ပါ။ <b>Offline</b> သုံးချင်ရင် ကျွန်ုပ် → ⚙️ → မှတ်တမ်းနှင့် Backup မှာ level ကို သိမ်းထားပါ။</p>
+      <p><b>တရုတ်နိုင်ငံ network</b> မှာ login/sync လုပ်ဖို့ VPN လိုပါတယ်။</p>` },
+    { id: 'premium', icon: 'workspace_premium', tint: 'butter', title: 'Premium ဝယ်နည်း', body: `
+      <p><b>Free:</b> HSK 1 အကုန်နဲ့ HSK 2 ကနေ level တိုင်းရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။</p>
+      <p><b>Premium:</b> သင်ခန်းစာ အားလုံး (၉၀% မလိုဘဲ ကြိုက်တဲ့ အစဉ်နဲ့)၊ ပြန်လည်စစ်ဆေးမှု ကျော်ခွင့်၊ Tools အားလုံး၊ ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင်။</p>
+      <p><b>Redeem code ထည့်နည်း:</b> ကျွန်ုပ် → ⚙️ → <b>Premium</b> → code ရိုက်ထည့် → <b>အသုံးပြုမယ်</b>။ Code တစ်ခုကို အကောင့်တစ်ခု၊ device တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ။</p>
+      <p>Premium ဈေးနှုန်းနဲ့ ဝယ်ယူနည်းကို အောက်က ခလုတ်နဲ့ ဆက်သွယ်မေးမြန်းပါ။</p>
+      <a class="btn ghost block" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a>` },
+    { id: 'support', icon: 'support_agent', tint: 'peach', title: 'အကူအညီ နဲ့ ဆက်သွယ်ရန်', body: `
+      <p><b>အမှားတွေ့ရင် / အကြံပြုချင်ရင်</b> — Feedback ကနေ ရေးပို့ပါ (အကောင့်ဝင်ထားဖို့ လိုပါတယ်)။ ပို့သမျှ စာတိုင်းကို ဖတ်ပါတယ်။</p>
+      <p><b>App အသုံးပြုပုံ၊ Premium နဲ့ တခြား မေးချင်တာ</b> — ဆက်သွယ်ရန် စာမျက်နှာက နည်းလမ်းတစ်ခုခုနဲ့ ဆက်သွယ်ပါ။</p>
+      <div class="grid2"><a class="btn ghost" href="#/settings/feedback">${I('rate_review')} Feedback</a><a class="btn ghost" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a></div>
+      <p class="muted" style="margin-top:12px">Login ဝင်မရရင် — အင်တာနက် စစ်ပါ၊ တရုတ် network ဆိုရင် VPN ဖွင့်ပါ၊ စကားဝှက် မေ့ရင် login စာမျက်နှာက "စကားဝှက် မေ့နေလား" ကို သုံးပါ။</p>` }
+  ];
+  route('/premium', () => { $app.innerHTML = premLockHtml(); }, null);
+  route('/guide', (q) => {
+    const open = q.s || 'study';
+    $app.innerHTML = `${header(t('guide_title'), '#/')}
+      <p class="muted" style="margin:0 4px 14px;font-size:14px">${t('guide_sub')}</p>
+      <div class="guide">${GUIDE.map(G => `<details class="card gsec" ${G.id === open ? 'open' : ''}><summary><span class="bubble tinted ${G.tint}">${I(G.icon)}</span><b>${G.title}</b>${I('expand_more')}</summary><div class="gbody" lang="my">${G.body}</div></details>`).join('')}</div>`;
+  }, 'home');
+
+  /* ---------- study reminder: a daily event (+ follow-ups every 30 min) in the phone's own calendar ---------- */
+  // A web app cannot schedule its own notifications, so the reminders live in the calendar app: cal/HHMM-r.ics
+  // (static files, local time, repeat daily). The calendar can't know whether the learner already studied.
+  const RM_TIMES = []; for (let h = 5; h < 24; h++) for (const m of [0, 30]) RM_TIMES.push(pad(h) + ':' + pad(m));
+  const rmCfg = () => Object.assign({ time: '20:00', rep: 2 }, S.settings.remind || {});
+  const rmFile = c => 'cal/' + c.time.replace(':', '') + '-' + c.rep + '.ics';
+  const rmTimes = c => { const [h, m] = c.time.split(':').map(Number), out = []; for (let k = 0; k <= c.rep; k++) { const x = h * 60 + m + 30 * k; if (x < 1440) out.push(pad(Math.floor(x / 60)) + ':' + pad(x % 60)); } return out; };
+  route('/settings/remind', () => {
+    const c = rmCfg();
+    $app.innerHTML = `
+      ${header(t('rm_title'), '#/settings')}
+      <div class="card" style="padding:6px 18px">
+        <div class="set-row col"><div class="tx"><b>${t('rm_time')}</b><span>${t('rm_time_sub')}</span></div>
+          <select class="search" id="rmtime">${RM_TIMES.map(x => `<option ${x === c.time ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div class="set-row col"><div class="tx"><b>${t('rm_rep')}</b><span>${t('rm_rep_sub')}</span></div>
+          <div class="seg">${[0, 2, 4].map(k => `<button class="${c.rep === k ? 'on' : ''}" data-act="rmrep" data-n="${k}">${k ? t('rm_rep_n', { n: k }) : t('rm_rep_0')}</button>`).join('')}</div></div>
+        <div class="set-row col"><div class="tx"><b>${t('rm_when')}</b></div>
+          <div class="rmtimes">${rmTimes(c).map((x, i) => `<span class="pill ${i ? '' : 'warm'}">${I(i ? 'notifications' : 'menu_book')} ${x}</span>`).join('')}</div></div>
+      </div>
+      <a class="btn block mt" id="rmadd" href="${rmFile(c)}" data-act="rmadd">${I('event')} ${t('rm_add')}</a>
+      <div class="card tinted butter mt rmnote">${WM('钟')}<b>${t('rm_how')}</b>
+        <ul><li>${t('rm_n1')}</li><li>${t('rm_n2')}</li><li>${t('rm_n3')}</li><li>${t('rm_n4')}</li></ul></div>`;
+    const sel = document.getElementById('rmtime');
+    sel.addEventListener('change', () => { S.settings.remind = Object.assign(rmCfg(), { time: sel.value }); save(); render(); });
+  }, 'me');
+
+  /* ---------- feedback: saved to Firestore feedback/, forwarded to the owner's Telegram by a GitHub Action ---------- */
+  let fbCat = 'idea';
+  const FB_CATS = [['bug', 'bug_report'], ['idea', 'lightbulb'], ['content', 'menu_book'], ['other', 'chat']];
+  route('/settings/feedback', () => {
+    const signed = !GUEST && window.HSKCloud && HSKCloud.status().signedIn;
+    $app.innerHTML = `
+      ${header(t('fb_title'), '#/settings')}
+      ${signed ? `
+      <p class="muted" style="margin:0 4px 12px;font-size:14px">${t('fb_intro')}</p>
+      <div class="card">
+        <div class="avlab" style="margin-top:0">${t('fb_cat')}</div>
+        <div class="fbcats">${FB_CATS.map(([k, ic]) => `<button class="chip ${fbCat === k ? 'on' : ''}" data-act="fbcat" data-k="${k}">${I(ic)} ${t('fb_c_' + k)}</button>`).join('')}</div>
+        <div class="avlab">${t('fb_msg')}</div>
+        <textarea class="search fbtx" id="fbtx" maxlength="2000" rows="7" placeholder="${t('fb_ph')}"></textarea>
+        <div class="muted" style="text-align:right;font-size:12px" id="fbcount">0 / 2000</div>
+        <button class="btn block mt" data-act="fbsend">${I('send')} ${t('fb_send')}</button>
+        <p class="muted" style="font-size:12.5px;margin:10px 2px 0">${t('fb_note')}</p>
+      </div>` : `
+      <div class="card"><div class="set-row"><div class="tx"><b>${t('fb_login')}</b><span>${t('fb_login_sub')}</span></div></div>
+        <a class="btn block" href="#/settings/account">${I('login')} ${t('pf_guest_go')}</a></div>`}`;
+    const tx = document.getElementById('fbtx');
+    if (tx) { const ct = document.getElementById('fbcount'); try { tx.value = sessionStorage.getItem('hskmm.fbdraft') || ''; } catch (e) { /* ignore */ } ct.textContent = tx.value.length + ' / 2000'; tx.addEventListener('input', () => { ct.textContent = tx.value.length + ' / 2000'; try { sessionStorage.setItem('hskmm.fbdraft', tx.value); } catch (e) { /* ignore */ } }); }
+  }, 'me');
+  function sendFeedback(btn) {
+    const tx = document.getElementById('fbtx'), text = (tx && tx.value || '').trim();
+    if (text.length < 5) { toast(t('fb_short'), 'warn'); return; }
+    let last = 0; try { last = +localStorage.getItem('hskmm.fblast') || 0; } catch (e) { /* ignore */ }
+    if (Date.now() - last < 60000) { toast(t('fb_wait'), 'warn'); return; }
+    btn.disabled = true;
+    HSKCloud.feedback({ cat: fbCat, text, ver: DATA.version, ua: navigator.userAgent, lang: S.settings.lang })
+      .then(() => { try { localStorage.setItem('hskmm.fblast', Date.now()); sessionStorage.removeItem('hskmm.fbdraft'); } catch (e) { /* ignore */ } toast(t('fb_ok'), 'ok'); tx.value = ''; document.getElementById('fbcount').textContent = '0 / 2000'; btn.disabled = false; })
+      .catch(() => { toast(t('fb_fail'), 'warn'); btn.disabled = false; });
+  }
+
+  /* ---------- contact (premium / subscription questions); accounts come from data/contact.js ---------- */
+  const CT = [
+    ['telegram', 'send', 'sky', v => 'https://t.me/' + v.replace(/^@/, '')],
+    ['viber', 'call', 'lav', v => 'viber://chat?number=' + encodeURIComponent(v.replace(/\s/g, ''))],
+    ['facebook', 'thumb_up', 'sky', v => /^https?:/.test(v) ? v : 'https://facebook.com/' + v],
+    ['phone', 'phone', 'mint', v => 'tel:' + v.replace(/\s/g, '')],
+    ['email', 'mail', 'peach', v => 'mailto:' + v + '?subject=' + encodeURIComponent('Jade HSK')],
+    ['wechat', 'forum', 'mint', null],
+    ['tiktok', 'music_note', 'rose', v => 'https://www.tiktok.com/@' + v.replace(/^@/, '')],
+    ['douyin', 'music_note', 'butter', null],
+  ];
+  route('/settings/contact', () => {
+    const C = window.HSK_CONTACT || {};
+    $app.innerHTML = `
+      ${header(t('ct_title'), '#/settings')}
+      <div class="card tinted teal">${WM('联')}<b style="font-size:17px">${t('ct_head')}</b><p class="muted" style="margin:6px 0 0;font-size:14px">${t('ct_intro')}</p></div>
+      <div class="ctlist mt">${CT.map(([k, ic, tint, href]) => {
+        const v = (C[k] || '').trim(), name = t('ct_' + k);
+        if (!v) return `<div class="ctrow tinted ${tint} off"><span class="bubble">${I(ic)}</span><span class="tx"><b>${name}</b><small>${t('coming_soon')}</small></span></div>`;
+        if (!href) return `<div class="ctrow tinted ${tint}"><span class="bubble">${I(ic)}</span><span class="tx"><b>${name}</b><small>${esc(v)}</small></span><button class="chip" data-act="copy" data-text="${esc(v)}">${I('content_copy')} ${t('ct_copy')}</button></div>`;
+        return `<a class="ctrow tinted ${tint}" href="${esc(href(v))}" target="_blank" rel="noopener"><span class="bubble">${I(ic)}</span><span class="tx"><b>${name}</b><small>${esc(v)}</small></span>${I('open_in_new')}</a>`;
+      }).join('')}</div>`;
+  }, 'me');
   const sw = k => `<button class="switch ${S.settings[k] !== false && S.settings[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" aria-pressed="${!!S.settings[k]}"></button>`;
+  // avatar: one English letter or one 汉字, its colour and the background colour (S.settings.avatar), else initials
+  const AV_FG = ['#1F7A57', '#0F3D2E', '#FFFFFF', '#C0392B', '#D35400', '#B8860B', '#2E86C1', '#7D3C98', '#222222'];
+  const AV_BG = ['#DDF0E6', '#1F7A57', '#FDE2E1', '#FFE8D2', '#FFF3C4', '#DCEBFB', '#EADCF8', '#F1F1F1', '#222222', '#FFFFFF'];
+  const AV_OK = /^[A-Za-z\u3400-\u9fff]$/;
+  function avatarCfg(a = S.settings.avatar || {}) {
+    const ch = AV_OK.test(a.ch || '') ? a.ch : '';
+    const init = (shownName() || t('hello_learner')).trim().split(/\s+/).map(x => Array.from(x)[0]).join('').slice(0, 2).toUpperCase();
+    return { ch: ch ? ch.toUpperCase() : init, own: !!ch, fg: a.fg || '', bg: a.bg || '' };
+  }
+  const avatarHtml = (cls = '', draft) => { const a = avatarCfg(draft); return `<span class="avatar2 ${cls} ${/[\u3400-\u9fff]/.test(a.ch) ? 'zh' : ''}" style="${a.fg ? `color:${a.fg};` : ''}${a.bg ? `background:${a.bg};` : ''}">${esc(a.ch)}</span>`; };
+  // edit page (#/me/edit): name + avatar together, saved with one button. Cooldowns: name 30 days, avatar 7 days
+  // (timestamps live in settings, so they follow the account to other devices)
+  const NAME_CD = 30, AV_CD = 7, DAY_MS = 864e5;
+  const cdLeft = (at, days) => at ? Math.max(0, Math.ceil((at + days * DAY_MS - Date.now()) / DAY_MS)) : 0;
+  let edDraft = null;
+  function setDraft(k, v) { edDraft.av = Object.assign({}, edDraft.av, { [k]: v }); const el = document.getElementById('avprev'); if (el) el.outerHTML = avatarHtml('lg', edDraft.av).replace('<span ', '<span id="avprev" '); document.querySelectorAll(`[data-act=av_${k}]`).forEach(b => b.classList.toggle('on', b.dataset.c === v)); }
+  const sameAv = (a, b) => ['ch', 'fg', 'bg'].every(k => (a[k] || '') === (b[k] || ''));
+  function saveEdit() {
+    const st = S.settings, nm = document.getElementById('nm'), name = nm ? nm.value.trim().slice(0, 30) : st.name;
+    const nameCh = !!nm && !nm.disabled && name !== (st.name || ''), avCh = !edDraft.avLocked && !sameAv(edDraft.av, st.avatar || {});
+    if (nm && !nm.disabled && !name) { toast(t('acct_need_name'), 'warn'); return; }
+    if (!nameCh && !avCh) { go('/me'); return; }
+    if (nameCh) { st.name = name; st.nameAt = Date.now(); if (window.HSKCloud) HSKCloud.setName(name); }
+    if (avCh) { st.avatar = Object.assign({}, edDraft.av); st.avatarAt = Date.now(); }
+    save(); edDraft = null; toast(t('ed_saved'), 'ok'); goBack('#/me');
+  }
+  route('/me/edit', () => {
+    if (GUEST) return goReplace('/me');
+    const st = S.settings, nLeft = cdLeft(st.nameAt, NAME_CD), aLeft = cdLeft(st.avatarAt, AV_CD);
+    if (!edDraft) edDraft = { av: Object.assign({}, st.avatar || {}) };
+    edDraft.avLocked = aLeft > 0;
+    const A = edDraft.av, dis = aLeft ? 'disabled' : '';
+    const sw = (k, list, cur) => list.map(c => `<button class="avsw ${cur === c ? 'on' : ''}" data-act="av_${k}" data-c="${c}" style="background:${c}" aria-label="${c}" ${dis}></button>`).join('')
+      + `<label class="avsw avcustom ${dis}" aria-label="${t('av_custom')}">${I('palette')}<input type="color" data-av="${k}" value="${cur || (k === 'fg' ? '#1F7A57' : '#DDF0E6')}" ${dis}></label>`;
+    const until = d => new Date(Date.now() + d * DAY_MS).toLocaleDateString(st.lang === 'zh' ? 'zh-CN' : st.lang === 'en' ? 'en-GB' : 'en-GB', { day: 'numeric', month: 'short' });
+    $app.innerHTML = `
+      ${header(t('ed_title'), '#/me')}
+      <div class="card avedit ${aLeft ? 'cd' : ''}"><div class="avtop">${avatarHtml('lg', A).replace('<span ', '<span id="avprev" ')}
+        <div class="tx"><b>${t('av_title')}</b><span class="muted">${t('av_sub')}</span>
+          <div class="avrow"><input class="search avch" id="avch" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A / 学" value="${esc(A.ch || '')}" ${dis}>
+          <button class="btn ghost sm" data-act="av_reset" ${dis}>${t('av_reset')}</button></div></div></div>
+        <div class="avlab">${t('av_fg')}</div><div class="avsws">${sw('fg', AV_FG, A.fg)}</div>
+        <div class="avlab">${t('av_bg')}</div><div class="avsws">${sw('bg', AV_BG, A.bg)}</div>
+        ${aLeft ? `<div class="cdnote">${I('schedule')} ${t('ed_cd', { n: aLeft, d: until(aLeft) })}</div>` : ''}</div>
+      <div class="card mt ${nLeft ? 'cd' : ''}"><div class="set-row col" style="padding-top:0"><div class="tx"><b>${t('name')}</b></div>
+        <input class="search" id="nm" maxlength="30" autocomplete="name" placeholder="${t('name_ph')}" value="${esc(st.name || '')}" ${nLeft ? 'disabled' : ''}>
+        ${nLeft ? `<div class="cdnote">${I('schedule')} ${t('ed_cd', { n: nLeft, d: until(nLeft) })}</div>` : ''}</div></div>
+      <p class="muted" style="font-size:13px;margin:12px 4px">${I('info')} ${t('ed_rule', { a: NAME_CD, b: AV_CD })}</p>
+      <button class="btn block" data-act="ed_save" ${nLeft && aLeft ? 'disabled' : ''}>${I('check')} ${t('ed_save')}</button>`;
+    const avch = document.getElementById('avch');
+    if (avch && !aLeft) {
+      let comp = false;
+      const take = () => { if (comp) return; const v = Array.from(avch.value.trim()).pop() || ''; if (v && !AV_OK.test(v)) { toast(t('av_bad'), 'warn'); avch.value = edDraft.av.ch || ''; return; } avch.value = v; setDraft('ch', v); };
+      avch.addEventListener('compositionstart', () => { comp = true; });
+      avch.addEventListener('compositionend', () => { comp = false; take(); });
+      avch.addEventListener('input', e => { if (!e.isComposing) take(); });
+    }
+    document.querySelectorAll('input[data-av]').forEach(inp => inp.addEventListener('input', () => setDraft(inp.dataset.av, inp.value.toUpperCase())));
+  }, 'me');
   route('/settings/profile', () => {
     const c = window.HSKCloud ? HSKCloud.status() : { signedIn: false };
     const pw = c.provider === 'password';
     $app.innerHTML = `
       ${header(t('pf_title'), '#/settings')}
-      <div class="card"><div class="set-row col"><div class="tx"><b>${t('name')}</b></div>
-        <input class="search" id="nm" maxlength="30" autocomplete="name" placeholder="${t('name_ph')}" value="${esc(shownName())}" ${GUEST ? 'disabled' : ''}></div></div>
+      ${GUEST ? '' : `<a class="card pfrow" href="#/me/edit" data-act="ed_open">${avatarHtml()}<span class="tx"><b>${esc(shownName() || t('no_name'))}</b><small>${t('ed_title')}</small></span>${go_}</a>`}
       <div class="section-t">${t('pf_account')}</div>
       <div class="card" style="padding:6px 18px">${c.signedIn ? `
         <div class="set-row"><div class="tx"><b>${t('acct_email')}</b><span>${esc(c.email)}</span></div>${I('mail')}</div>
@@ -1480,8 +2071,6 @@
         <div class="set-row"><div class="tx"><b>${t('pf_guest')}</b><span>${t('acct_sub_out')}</span></div></div>
         <div class="set-row"><a class="btn block" href="#/settings/account">${I('login')} ${t('pf_guest_go')}</a></div>`}
       </div>`;
-    const nm = document.getElementById('nm');
-    nm.addEventListener('change', () => { S.settings.name = nm.value.trim().slice(0, 30); save(); if (window.HSKCloud) HSKCloud.setName(S.settings.name); toast(t('name_saved')); });
   }, 'me');
   route('/settings/display', () => {
     const s = S.settings;
@@ -1501,6 +2090,8 @@
       <div class="card" style="padding:6px 18px">
         <div class="set-row col"><div class="tx"><b>${t('daily_goal')}</b><span>${t('daily_goal_sub')}</span></div>
           <div class="seg">${[10, 20, 30, 50].map(k => `<button class="${s.dailyGoal === k ? 'on' : ''}" data-act="goal" data-n="${k}">${n(k)}</button>`).join('')}</div></div>
+        ${Object.entries(PGOALS).map(([k, opts]) => { const cur = (s.goals || {})[k] || 0, on = PREM(); return `<div class="set-row col ${on ? '' : 'pset'}"><div class="tx"><b>${t('g_' + k + '_t')} ${on ? '' : `<span class="crown sm">${I('workspace_premium', 'fill')}</span>`}</b><span>${t('g_' + k + '_sub')}</span></div>
+          <div class="seg">${opts.map(v => `<button class="${on && cur === v ? 'on' : ''}" data-act="pgoal" data-k="${k}" data-n="${v}">${v ? n(v) + (k === 'min' ? t('g_min_u') : '') : t('g_off')}</button>`).join('')}</div></div>`; }).join('')}
         <div class="set-row"><div class="tx"><b>${t('showpy')}</b><span>${t('showpy_sub')}</span></div>${sw('showPinyin')}</div>
         <div class="set-row"><div class="tx"><b>${t('qlang')}</b><span>${t('qlang_sub')}</span></div>
           <div class="seg"><button class="${s.meaning === 'my' ? 'on' : ''}" data-act="meaning" data-v="my">မြန်မာ</button><button class="${s.meaning === 'en' ? 'on' : ''}" data-act="meaning" data-v="en">English</button></div></div>
@@ -1523,8 +2114,8 @@
     const files = ['data/hsk' + lv + '-lessons.js'].concat(lv === 1 ? [] : ['data/hsk' + lv + '-words.js']);
     toast(t('ld_loading'));
     return Promise.all(files.map(f => fetch(f, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(f); })))
-      .then(() => { const a = offlineSaved(); if (!a.includes(lv)) a.push(lv); try { localStorage.setItem(OFF_KEY, JSON.stringify(a)); } catch (e) { } toast(t('off_done', { lv: String(lv) })); render(); })
-      .catch(() => toast(t('ld_fail')));
+      .then(() => { const a = offlineSaved(); if (!a.includes(lv)) a.push(lv); try { localStorage.setItem(OFF_KEY, JSON.stringify(a)); } catch (e) { } toast(t('off_done', { lv: String(lv) }), 'ok'); render(); })
+      .catch(() => toast(t('ld_fail'), 'warn'));
   }
   route('/settings/data', () => {
     $app.innerHTML = `
@@ -1546,7 +2137,7 @@
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
       rd.onload = () => {
-        try { const d = JSON.parse(rd.result); if (!d.cards) throw 0; S = applyDevice(Object.assign({}, DEFAULTS, d, { settings: Object.assign({}, DEFAULTS.settings, d.settings || {}) })); save(); applyTheme(); applyLang(); toast(t('imported')); render(); }
+        try { const d = JSON.parse(rd.result); if (!d.cards) throw 0; S = applyDevice(Object.assign({}, DEFAULTS, d, { settings: Object.assign({}, DEFAULTS.settings, d.settings || {}) })); save(); applyTheme(); applyLang(); toast(t('imported'), 'ok'); render(); }
         catch (err) { toast(t('bad_file')); }
       };
       rd.readAsText(f);
@@ -1640,6 +2231,7 @@
       // only redraw calm pages, so a running quiz / flashcard session is never interrupted
       if (/^#\/(me|learn|explore|settings(\/.*)?|hsk\/\d+)?$/.test(location.hash || '#/')) render();
     },
+    prem: () => { if (/^#\/(me|learn|explore|settings(\/.*)?|hsk\/\d+(\/lessons)?)?$/.test(location.hash.split('?')[0] || '#/')) render(); },
     changed: () => { const h = location.hash.split('?')[0]; if (/^#\/(settings(\/account)?|me|welcome)$/.test(h)) { if (/[?&]first=/.test(location.hash) && HSKCloud.status().signedIn && HSKCloud.status().phase !== 'busy') { markWelcome(); goReplace('/'); return; } rerenderKeepSafe(); } }
   });
   function rerenderKeepSafe() {
@@ -1681,7 +2273,7 @@
       }
       case 'save': {
         const id = +el.dataset.id, i = S.saved.indexOf(id);
-        if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on')); }
+        if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on'), 'ok'); }
         S.savedAt = Date.now(); save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
       }
       case 'theme': S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; saveDevice(); save(); applyTheme(); render(); break;
@@ -1689,10 +2281,38 @@
       case 'lang': S.settings.lang = el.dataset.v; saveDevice(); save(); applyLang(); render(); break;
       case 'qtype': { const k = el.dataset.k; quizTypes = quizTypes.includes(k) ? quizTypes.filter(x => x !== k) : quizTypes.concat(k); render(); break; }
       case 'qpool': quizPool = el.dataset.v; render(); break;
-      case 'qstart': startQuiz(el.dataset.again && lastTypes ? lastTypes : null); break;
+      case 'qstart': startQuiz(quizPool === 'lesson' ? QTYPES.slice() : el.dataset.again && lastTypes ? lastTypes : null); break;
       case 'qpick': answerQ(el.dataset.id); break;
       case 'qtype-check': answerQ(document.getElementById('typein').value); break;
       case 'qnext': quiz.i++; quiz.answered = false; drawQ(); break;
+      case 'rmrep': S.settings.remind = Object.assign(rmCfg(), { rep: +el.dataset.n }); save(); render(); break;
+      case 'rmadd': S.settings.remind = rmCfg(); save(); break;
+      case 'fbcat': fbCat = el.dataset.k; document.querySelectorAll('[data-act=fbcat]').forEach(b => b.classList.toggle('on', b.dataset.k === fbCat)); break;
+      case 'fbsend': sendFeedback(el); break;
+      case 'copy': { const v = el.dataset.text; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast(t('ct_copied'), 'ok'), () => toast(v)); break; }
+      case 'ai_soon': toast(t('ai_soon'), 'soon'); break;
+      case 'lesson_locked': toast(t('l_locked'), 'lock'); break;
+      case 'rv_start': startReview(+el.dataset.n); break;
+      case 'redeem': doRedeem(el); break;
+      case 'prem_refresh': el.disabled = true; HSKCloud.premiumCheck().then(() => { toast(t('pm_checked'), 'ok'); render(); }, () => { el.disabled = false; toast(t('pm_e_network'), 'warn'); }); break;
+      case 'adm_make': { const nn = Math.max(1, Math.min(50, +document.getElementById('adm_n').value || 1)), dd = Math.max(0, +document.getElementById('adm_d').value || 0), note = document.getElementById('adm_note').value;
+        el.disabled = true; HSKCloud.adminCreate(nn, dd, note).then(L => { admNew = L; toast('Code ' + L.length + ' ခု ထုတ်ပြီး', 'ok'); admReload(); }, e => { el.disabled = false; toast('မရဘူး: ' + ((e && e.code) || e), 'warn'); }); break; }
+      case 'adm_reset': if (confirm('Reset ' + el.dataset.id + '? (user က device အသစ်မှာ ပြန်ထည့်လို့ရမယ်)')) HSKCloud.adminReset(el.dataset.id).then(admReload, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
+      case 'adm_del': if (confirm('ဖျက်မလား ' + el.dataset.id + '?')) HSKCloud.adminDelete(el.dataset.id).then(admReload, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
+      case 'rv_skip': S.lrev = S.lrev || {}; S.lrev[bestKey(+el.dataset.n)] = Date.now(); save(); render(); break;
+      case 'av_fg': setDraft('fg', el.dataset.c); break;
+      case 'av_bg': setDraft('bg', el.dataset.c); break;
+      case 'av_reset': edDraft.av = {}; render(); break;
+      case 'ed_open': edDraft = null; break;
+      case 'ed_save': saveEdit(); break;
+      case 'lstype': { const k = el.dataset.k; lsTypes = lsTypes.includes(k) ? lsTypes.filter(x => x !== k) : lsTypes.concat(k); render(); break; }
+      case 'lspair': { const k = el.dataset.k; lsPairs = lsPairs.includes(k) ? lsPairs.filter(x => x !== k) : lsPairs.concat(k); render(); break; }
+      case 'lsstart': startLs(false); break;
+      case 'lsagain': startLs(true); break;
+      case 'lsplay': if (el.dataset.on) lsStop(); else lsPlay(); break;
+      case 'lsslow': lsPlay(0.7); break;
+      case 'lspick': lsAnswer(+el.dataset.k); break;
+      case 'lsnext': lsStop(); ls.i++; ls.answered = false; ls.picked = -1; drawLs(); break;
       case 'hw-replay': writeCtl && writeCtl.replay && writeCtl.replay(); break;
       case 'hw-next': writeCtl && writeCtl.next && writeCtl.next(); break;
       case 'write-random': { const pool = el.dataset.pool === 'learned' ? WORDS.filter(w => card(w.id)) : WORDS; const p = pool.length ? pool : WORDS; go('/write/' + p[Math.floor(Math.random() * p.length)].id); break; }
@@ -1724,7 +2344,7 @@
       case 'lxtok': lx.picked.push(+el.dataset.w); rerenderKeep(); break;
       case 'lxun': lx.picked.splice(+el.dataset.k, 1); rerenderKeep(); break;
       case 'lxcheck': { const x = LCONTENT[lx.n].exercises[lx.i]; const ok = lx.picked.map(i => x.words[i]).join('') === x.ans; lxAnswer(ok, -1); tts(x.show); break; }
-      case 'lxnext': { const C = LCONTENT[lx.n]; lx.i++; if (lx.i >= C.exercises.length) { S.lessonBest = S.lessonBest || {}; const bk = bestKey(lx.n); S.lessonBest[bk] = Math.max(S.lessonBest[bk] || 0, lx.score); S.xp += lx.score * 2; save(); } else lxPrep(C); render(); break; }
+      case 'lxnext': { const C = LCONTENT[lx.n]; lx.i++; if (lx.i >= C.exercises.length) { S.lessonBest = S.lessonBest || {}; const bk = bestKey(lx.n); S.lessonBest[bk] = Math.max(S.lessonBest[bk] || 0, lx.score); S.lessonTot = S.lessonTot || {}; S.lessonTot[bk] = C.exercises.length; dayRec().lessons = (dayRec().lessons || 0) + 1; S.xp += lx.score * 2; save(); } else lxPrep(C); render(); break; }
       case 'wrlesson': writeLesson = +el.dataset.v; render(); break;
       case 'qlesson': quizLesson = +el.dataset.v; render(); break;
       case 'wlesson': goReplace('/hsk/' + SC + '/words?f=lesson&l=' + el.dataset.v); break;
@@ -1732,6 +2352,7 @@
       case 'dlevel': dictLevel = +el.dataset.v; render(); break;
       case 'toggle': S.settings[el.dataset.k] = !(S.settings[el.dataset.k] !== false && S.settings[el.dataset.k]); save(); render(); break;
       case 'goal': S.settings.dailyGoal = +el.dataset.n; save(); render(); break;
+      case 'pgoal': if (!PREM()) { go('/premium'); break; } S.settings.goals = Object.assign({}, S.settings.goals || {}, { [el.dataset.k]: +el.dataset.n }); save(); render(); break;
       case 'meaning': S.settings.meaning = el.dataset.v; save(); render(); break;
       case 'rate': S.settings.rate = +el.dataset.v; save(); render(); speak('你好，欢迎学习汉语！'); break;
       case 'wl_guest': startGuest(); break;
@@ -1739,7 +2360,7 @@
       case 'tooltr': toolTr = !toolTr; render(); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
       case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
-      case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name')); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }
+      case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name'), 'warn'); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }
       case 'pf_pw': { const e = HSKCloud.status().email; if (e) cloudAct(HSKCloud.resetPw(e), t('acct_reset_sent')); break; }
       case 'cl_forgot': { const v = clVals(); if (!v.em.trim()) { toast(t('acct_need_email')); break; } cloudAct(HSKCloud.resetPw(v.em.trim()), t('acct_reset_sent')); break; }
       case 'cl_sync': cloudAct(HSKCloud.syncNow(), t('acct_ok')); break;

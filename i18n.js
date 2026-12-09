@@ -475,19 +475,19 @@ Object.assign(window.I18N.zh, {
 /* HSK 2 + A/B volumes */
 Object.assign(window.I18N.my, {
   ab_words: '{lv}A + {lv}B ပေါင်း စကားလုံးအသစ် {n}', lessons_ready: 'သင်ခန်းစာ {a}/{b} ရပြီ',
-  levels_sub: 'အဆင့်တစ်ခုကို ရွေးပြီး ဖွင့်ပါ။ HSK 1–3 သင်ခန်းစာတွေ အကုန် ပါပြီ။ HSK 4–6 မှာ A/B စာအုပ် ၂ အုပ်စီ ရှိတယ်။',
+  levels_sub: 'အဆင့်တစ်ခုကို ရွေးပြီး ဖွင့်ပါ။ HSK 4–6 က A/B စာအုပ် ၂ အုပ်ကို တစ်ခုတည်း ပေါင်းထားတယ်။',
   h2_meta: 'စကားလုံးအသစ် {n} · သင်ခန်းစာ {l}', h2_soon: 'HSK 2 ကို သင်ခန်းစာ ၃ ခုစီ ထည့်နေပါတယ်။ စကားလုံးကတ်၊ Quiz နဲ့ စာလုံးရေး လေ့ကျင့်ခန်းတွေကို သင်ခန်းစာအားလုံး ပြီးမှ ထည့်ပါမယ်။',
   l_read_q: 'စာဖတ်ပြီး ဖြေပါ', pt_go_lv: 'HSK {lv} သင်ခန်းစာ ၁ ကနေ စမယ်'
 });
 Object.assign(window.I18N.en, {
   ab_words: '{n} new words in {lv}A + {lv}B', lessons_ready: '{a}/{b} lessons ready',
-  levels_sub: 'Pick a level to open it. HSK 1–3 lessons are all in. HSK 4–6 each have two volumes, A and B.',
+  levels_sub: 'Pick a level to open it. HSK 4–6 each combine books A and B into one level.',
   h2_meta: '{n} new words · {l} lessons', h2_soon: 'HSK 2 lessons are added three at a time. Flashcards, quizzes and writing practice come once all lessons are in.',
   l_read_q: 'Read and answer', pt_go_lv: 'Start HSK {lv}, Lesson 1'
 });
 Object.assign(window.I18N.zh, {
   ab_words: '{lv}A + {lv}B 共 {n} 个新词', lessons_ready: '已上线 {a}/{b} 课',
-  levels_sub: '选择一个等级打开。HSK 1–3 课程已全部上线。HSK 4–6 每级分 A、B 两册。',
+  levels_sub: '选择一个等级打开。HSK 4–6 每级把 A、B 两册合在一起。',
   h2_meta: '新词 {n} 个 · {l} 课', h2_soon: 'HSK 2 每次上线三课。所有课程上线后再加入词卡、测验和书写练习。',
   l_read_q: '读后回答', pt_go_lv: '从 HSK {lv} 第 1 课开始'
 });
@@ -497,3 +497,163 @@ Object.assign(window.I18N.zh, { lv_growing: '本级的词卡、测验、书写�
 Object.assign(window.I18N.my, { by_lesson_sub: '《新HSK教程{lv}》 စာအုပ်ရဲ့ သင်ခန်းစာအလိုက် (စကားလုံးတစ်လုံး သင်ခန်းစာ တစ်ခုထက်ပိုပြီး ပါနိုင်တယ်)', brand_sub: 'HSK {lv} · {n} လုံး' });
 Object.assign(window.I18N.en, { by_lesson_sub: 'By the lessons of New HSK Course {lv} (a word can appear in more than one lesson)', brand_sub: 'HSK {lv} · {n} words' });
 Object.assign(window.I18N.zh, { by_lesson_sub: '按《新HSK教程{lv}》的课（一个词可能出现在几课里）', brand_sub: 'HSK {lv} · {n} 个词' });
+Object.assign(window.I18N.my, { say_today: 'ဒီနေ့ စကားလက်ဆောင်', game: 'ဂိမ်း' });
+Object.assign(window.I18N.en, { say_today: "Today's words", game: 'Games' });
+Object.assign(window.I18N.zh, { say_today: '每日一句', game: '游戏' });
+/* Listening practice: question types */
+Object.assign(window.I18N.my, {
+  ls_level: 'အဆင့်', ls_all: 'အားလုံး', ls_pairs: 'ခွဲခြားမယ့် အသံတွဲ', ls_pick_pair: 'အသံတွဲ တစ်ခု အနည်းဆုံး ရွေးပါ',
+  ls_none: 'ရွေးထားတဲ့ ပုံစံအတွက် မေးခွန်း မလုံလောက်ဘူး — တခြားပုံစံ ထပ်ရွေးပါ', ls_slow: 'ဖြည်းဖြည်း',
+  ls_true: 'မှန်', ls_false: 'မှား', ls_wrong: 'မှားသွားတယ်', ls_heard: 'ကြားရတာ', ls_change: 'ပုံစံ ပြောင်းမယ်',
+  ls_q_tf: 'ဒီအဓိပ္ပာယ်က ကြားရတဲ့ ဝါကျနဲ့ ကိုက်သလား', ls_q_reply: 'ကြားရတဲ့ စကားကို ဘယ်လို ပြန်ဖြေမလဲ', ls_q_sound: 'ဘယ်ဟာကို ကြားရလဲ', ls_q_text: 'နားထောင်ပြီး ဖြေပါ',
+  lt_hz: 'စကားလုံး → 汉字', lts_hz: 'စကားလုံး ကြားပြီး စာလုံး ရွေး',
+  lt_mean: 'စကားလုံး → အဓိပ္ပာယ်', lts_mean: 'စကားလုံး ကြားပြီး အဓိပ္ပာယ် ရွေး',
+  lt_tone: 'Tone ခွဲခြား', lts_tone: 'ကြားရတဲ့ tone နဲ့ ကိုက်တဲ့ pinyin ရွေး',
+  lt_sound: 'ဆင်တူသံ ခွဲခြား', lts_sound: 'zh/z၊ ch/c၊ sh/s၊ an/ang၊ en/eng၊ in/ing',
+  lt_sent: 'ဝါကျ → အဓိပ္ပာယ်', lts_sent: 'ဝါကျ ကြားပြီး အဓိပ္ပာယ် ရွေး',
+  lt_tf: 'မှန် / မှား', lts_tf: 'ကြားရတဲ့ ဝါကျနဲ့ အဓိပ္ပာယ် ကိုက်မကိုက်',
+  lt_reply: 'မေးခွန်း → အဖြေ', lts_reply: 'စကားပြောထဲက မေးခွန်း ကြားပြီး အဖြေ ရွေး',
+  lt_text: '课文 နားလည်မှု', lts_text: 'စာအုပ်ထဲက 课文 နားထောင်ပြီး မေးခွန်းဖြေ'
+});
+Object.assign(window.I18N.en, {
+  ls_level: 'Level', ls_all: 'All', ls_pairs: 'Sound pairs', ls_pick_pair: 'Pick at least one sound pair',
+  ls_none: 'Not enough questions for these types — add another type', ls_slow: 'Slow',
+  ls_true: 'True', ls_false: 'False', ls_wrong: 'Not quite', ls_heard: 'You heard', ls_change: 'Change types',
+  ls_q_tf: 'Does this meaning match what you heard?', ls_q_reply: 'Which reply fits what you heard?', ls_q_sound: 'Which one did you hear?', ls_q_text: 'Listen and answer',
+  lt_hz: 'Word → characters', lts_hz: 'Hear a word, pick its characters',
+  lt_mean: 'Word → meaning', lts_mean: 'Hear a word, pick its meaning',
+  lt_tone: 'Tones', lts_tone: 'Pick the pinyin with the tones you hear',
+  lt_sound: 'Similar sounds', lts_sound: 'zh/z, ch/c, sh/s, an/ang, en/eng, in/ing',
+  lt_sent: 'Sentence → meaning', lts_sent: 'Hear a sentence, pick its meaning',
+  lt_tf: 'True or false', lts_tf: 'Does the meaning match the sentence?',
+  lt_reply: 'Question → reply', lts_reply: 'Hear a line from a dialogue, pick the reply',
+  lt_text: 'Lesson text', lts_text: 'Listen to a lesson text, answer the book question'
+});
+Object.assign(window.I18N.zh, {
+  ls_level: '等级', ls_all: '全部', ls_pairs: '辨别的音', ls_pick_pair: '至少选一组音',
+  ls_none: '所选题型的题目不够，请再选一种题型', ls_slow: '慢速',
+  ls_true: '对', ls_false: '错', ls_wrong: '不对', ls_heard: '听到的是', ls_change: '换题型',
+  ls_q_tf: '这个意思和听到的一样吗？', ls_q_reply: '怎么回答？', ls_q_sound: '你听到的是哪个？', ls_q_text: '听后回答',
+  lt_hz: '听音选字', lts_hz: '听词语，选汉字',
+  lt_mean: '听词选义', lts_mean: '听词语，选意思',
+  lt_tone: '声调', lts_tone: '选出声调正确的拼音',
+  lt_sound: '近音辨别', lts_sound: 'zh/z、ch/c、sh/s、an/ang、en/eng、in/ing',
+  lt_sent: '听句选义', lts_sent: '听句子，选意思',
+  lt_tf: '判断对错', lts_tf: '意思和句子一样吗？',
+  lt_reply: '听后选回答', lts_reply: '听对话里的一句，选回答',
+  lt_text: '课文理解', lts_text: '听课文，回答书上的问题'
+});
+/* Home + Me redesign */
+Object.assign(window.I18N.my, { continue_l: 'ဆက်သင်မယ်', lv_lessons_done: 'သင်ခန်းစာ {a}/{b} ပြီး', lv_words_known: '{a}/{b} လုံး ကျက်ပြီး', lv_open: 'HSK {lv} အကုန် ကြည့်မယ်', my_path: 'ကျွန်ုပ်ရဲ့ HSK ခရီး', me_now: 'အခု' });
+Object.assign(window.I18N.en, { continue_l: 'Continue', lv_lessons_done: '{a}/{b} lessons done', lv_words_known: '{a}/{b} words mastered', lv_open: 'Open HSK {lv}', my_path: 'My HSK journey', me_now: 'Now' });
+Object.assign(window.I18N.zh, { continue_l: '继续学习', lv_lessons_done: '已完成 {a}/{b} 课', lv_words_known: '已掌握 {a}/{b}', lv_open: '打开 HSK {lv}', my_path: '我的 HSK 之路', me_now: '当前' });
+/* Avatar */
+Object.assign(window.I18N.my, { av_title: 'Avatar', av_sub: 'အင်္ဂလိပ်စာလုံး တစ်လုံး ဒါမှမဟုတ် 汉字 တစ်လုံး', av_fg: 'စာလုံးအရောင်', av_bg: 'နောက်ခံအရောင်', av_reset: 'မူလအတိုင်း', av_custom: 'ကိုယ်ပိုင်အရောင်', av_bad: 'အင်္ဂလိပ်စာလုံး ဒါမှမဟုတ် 汉字 တစ်လုံးပဲ ရပါတယ်' });
+Object.assign(window.I18N.en, { av_title: 'Avatar', av_sub: 'One English letter or one Chinese character', av_fg: 'Letter colour', av_bg: 'Background colour', av_reset: 'Reset', av_custom: 'Custom colour', av_bad: 'Only one English letter or one Chinese character' });
+Object.assign(window.I18N.zh, { av_title: '头像', av_sub: '一个英文字母或一个汉字', av_fg: '文字颜色', av_bg: '背景颜色', av_reset: '恢复默认', av_custom: '自定义颜色', av_bad: '只能是一个英文字母或一个汉字' });
+/* Study reminder, feedback, contact */
+Object.assign(window.I18N.my, {
+  rm_title: 'စာလုပ်ချိန် သတိပေးချက်', rm_sub: 'ဖုန်း calendar ထဲ နေ့စဉ် သတိပေးချက် ထည့်မယ်', rm_sub_on: 'နေ့တိုင်း {t}',
+  rm_time: 'စာလုပ်ချိန်', rm_time_sub: 'နေ့တိုင်း ဒီအချိန်မှာ သတိပေးမယ်', rm_rep: 'ထပ်သတိပေးချက်', rm_rep_sub: 'စာလုပ်ချိန် ကျော်သွားရင် နာရီဝက်ခြား ထပ်သတိပေးမယ်',
+  rm_rep_0: 'မလို', rm_rep_n: '{n} ကြိမ်', rm_when: 'သတိပေးမယ့် အချိန်များ', rm_add: 'Calendar ထဲ ထည့်မယ်',
+  rm_how: 'ဘယ်လို အလုပ်လုပ်လဲ',
+  rm_n1: 'ခလုတ်နှိပ်ရင် ဖုန်းရဲ့ calendar app က "Add / ထည့်မယ်" ကို မေးလိမ့်မယ်။ ထည့်လိုက်ရင် နေ့တိုင်း notification နဲ့ အသံ လာမယ်။',
+  rm_n2: 'Android မှာ ဖိုင် download ဖြစ်သွားရင် အဲ့ဖိုင်ကို နှိပ်ပြီး calendar နဲ့ ဖွင့်ပါ။',
+  rm_n3: 'အချိန်ပြောင်းချင်ရင် calendar ထဲက "Jade HSK" event အဟောင်းတွေကို အရင်ဖျက်ပြီးမှ အသစ်ထည့်ပါ။',
+  rm_n4: 'Calendar က စာလုပ်ပြီးမပြီး မသိနိုင်လို့ ထပ်သတိပေးချက်တွေက စာလုပ်ပြီးရင်လည်း လာနိုင်တယ် — ကျော်လိုက်ရုံပါပဲ။',
+  fb_title: 'Feedback ပေးမယ်', fb_sub: 'အမှား၊ အကြံပြုချက်၊ လိုချင်တာ ရေးပို့ပါ', fb_intro: 'App ကို ပိုကောင်းအောင် ဘာပြင်သင့်လဲ၊ ဘာအမှားတွေ့လဲ ရေးပို့ပေးပါ။ တိုက်ရိုက် ဖတ်ပါတယ်။',
+  fb_cat: 'အမျိုးအစား', fb_c_bug: 'အမှား', fb_c_idea: 'အကြံ', fb_c_content: 'သင်ခန်းစာ', fb_c_other: 'တခြား', fb_msg: 'စာ',
+  fb_ph: 'ဥပမာ — HSK 2 သင်ခန်းစာ ၅ မှာ pinyin မှားနေတယ်…', fb_send: 'ပို့မယ်', fb_note: 'သင့်နာမည်၊ email နဲ့ app version ပါ ပါသွားမယ်။ တရုတ် network မှာ VPN လိုတယ်။',
+  fb_login: 'Login ဝင်ထားမှ feedback ပို့လို့ရပါတယ်', fb_login_sub: 'ပြန်ဖြေချင်ရင် ဆက်သွယ်လို့ရအောင်ပါ', fb_short: 'နည်းနည်း ပိုရေးပေးပါ', fb_wait: 'ခဏနေမှ ထပ်ပို့ပါ', fb_ok: 'ပို့ပြီးပါပြီ — ကျေးဇူးတင်ပါတယ်', fb_fail: 'မပို့နိုင်ဘူး — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ',
+  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Premium၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade HSK ကို ဆက်သွယ်ပါ', ct_intro: 'Premium / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
+  ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'ဖုန်း', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: '抖音 Douyin', ct_copy: 'ကူးမယ်', ct_copied: 'ကူးပြီးပါပြီ'
+});
+Object.assign(window.I18N.en, {
+  rm_title: 'Study reminder', rm_sub: 'A daily reminder in your phone calendar', rm_sub_on: 'Every day at {t}',
+  rm_time: 'Study time', rm_time_sub: 'You get a reminder at this time every day', rm_rep: 'Follow-up reminders', rm_rep_sub: 'Every 30 minutes after study time',
+  rm_rep_0: 'None', rm_rep_n: '{n} times', rm_when: 'Reminder times', rm_add: 'Add to calendar',
+  rm_how: 'How it works',
+  rm_n1: 'Tap the button and your calendar app asks to add the events. After that you get a notification with sound every day.',
+  rm_n2: 'On Android, if a file downloads, tap it and open it with your calendar.',
+  rm_n3: 'To change the time, delete the old "Jade HSK" events in your calendar first, then add the new ones.',
+  rm_n4: 'The calendar cannot see whether you already studied, so follow-ups may still come — just dismiss them.',
+  fb_title: 'Send feedback', fb_sub: 'Bugs, ideas, requests', fb_intro: 'Tell us what to fix or improve. Every message is read.',
+  fb_cat: 'Type', fb_c_bug: 'Bug', fb_c_idea: 'Idea', fb_c_content: 'Lessons', fb_c_other: 'Other', fb_msg: 'Message',
+  fb_ph: 'e.g. HSK 2, lesson 5: wrong pinyin…', fb_send: 'Send', fb_note: 'Your name, email and the app version are included. In China you need a VPN.',
+  fb_login: 'Sign in to send feedback', fb_login_sub: 'So we can reply to you', fb_short: 'Please write a little more', fb_wait: 'Please wait a minute before sending again', fb_ok: 'Sent — thank you!', fb_fail: 'Could not send — check your connection and try again',
+  ct_title: 'Contact', ct_sub: 'Premium, subscription, help', ct_head: 'Contact Jade HSK', ct_intro: 'Ask about Premium / subscriptions or how to use the app through any of these.',
+  ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'Phone', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: 'Douyin', ct_copy: 'Copy', ct_copied: 'Copied'
+});
+Object.assign(window.I18N.zh, {
+  rm_title: '学习提醒', rm_sub: '在手机日历里加每日提醒', rm_sub_on: '每天 {t}',
+  rm_time: '学习时间', rm_time_sub: '每天这个时间提醒你', rm_rep: '再次提醒', rm_rep_sub: '过了学习时间后每 30 分钟再提醒',
+  rm_rep_0: '不需要', rm_rep_n: '{n} 次', rm_when: '提醒时间', rm_add: '添加到日历',
+  rm_how: '说明',
+  rm_n1: '点按钮后，手机日历会问你是否添加。添加后每天都会有通知和提示音。',
+  rm_n2: '安卓手机如果下载了文件，点开它并用日历打开。',
+  rm_n3: '想改时间，先在日历里删掉旧的“Jade HSK”日程，再添加新的。',
+  rm_n4: '日历不知道你学没学，所以学完后可能还会提醒，忽略就行。',
+  fb_title: '意见反馈', fb_sub: '错误、建议、需求', fb_intro: '告诉我们哪里要改、哪里可以更好。每条都会认真看。',
+  fb_cat: '类型', fb_c_bug: '错误', fb_c_idea: '建议', fb_c_content: '课程', fb_c_other: '其他', fb_msg: '内容',
+  fb_ph: '例如：HSK 2 第 5 课拼音错了……', fb_send: '发送', fb_note: '会附上你的名字、邮箱和版本号。在中国需要 VPN。',
+  fb_login: '登录后才能发送反馈', fb_login_sub: '方便我们回复你', fb_short: '请再多写一点', fb_wait: '请稍等一分钟再发', fb_ok: '已发送，谢谢！', fb_fail: '发送失败，请检查网络后再试',
+  ct_title: '联系我们', ct_sub: '会员、订阅、使用帮助', ct_head: '联系 Jade HSK', ct_intro: '关于会员 / 订阅和使用方法，可以通过下面的方式咨询。',
+  ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: '电话', ct_email: '邮箱', ct_wechat: '微信', ct_tiktok: 'TikTok', ct_douyin: '抖音', ct_copy: '复制', ct_copied: '已复制'
+});
+/* Edit profile, guest lock, AI tab */
+Object.assign(window.I18N.my, { ed_title: 'နာမည်နဲ့ Avatar ပြင်မယ်', ed_save: 'သိမ်းမယ်', ed_saved: 'သိမ်းပြီးပါပြီ', ed_rule: 'နာမည်ကို တစ်ခါပြောင်းရင် ရက် {a}၊ avatar ကို တစ်ခါပြောင်းရင် {b} ရက် ပြန်ပြောင်းလို့ မရပါ။', ed_cd: 'နောက် {n} ရက် ({d}) ကြာမှ ပြန်ပြောင်းလို့ရမယ်',
+  gl_title: 'အကောင့် လိုပါတယ်', gl_head: 'အကောင့်ဖွင့်ပြီး ဝင်ပါ', gl_tx: 'Guest အနေနဲ့ HSK 1 ကိုပဲ သုံးလို့ရပါတယ်။ တခြား level တွေနဲ့ Tools တွေကို သုံးချင်ရင် အကောင့်ဖွင့်ပြီး ဝင်ပါ — အခမဲ့ပါ။ မှတ်တမ်းတွေလည်း သိမ်းပေးထားမယ်။', gl_go: 'အကောင့်ဖွင့်မယ် / ဝင်မယ်', gl_hsk1: 'HSK 1 ကို ဆက်သုံးမယ်',
+  nav_ai: 'အေအိုင်', ai_soon: 'AI ဆရာ — မကြာမီ' });
+Object.assign(window.I18N.en, { ed_title: 'Edit name & avatar', ed_save: 'Save', ed_saved: 'Saved', ed_rule: 'After a change, your name is locked for {a} days and your avatar for {b} days.', ed_cd: 'You can change this again in {n} days ({d})',
+  gl_title: 'Account needed', gl_head: 'Sign up or sign in', gl_tx: 'As a guest you can use HSK 1 only. Create a free account and sign in to use the other levels and the Tools — your progress is saved too.', gl_go: 'Sign up / Sign in', gl_hsk1: 'Keep using HSK 1',
+  nav_ai: 'AI', ai_soon: 'AI tutor — coming soon' });
+Object.assign(window.I18N.zh, { ed_title: '修改名字和头像', ed_save: '保存', ed_saved: '已保存', ed_rule: '名字修改后 {a} 天内、头像修改后 {b} 天内不能再改。', ed_cd: '{n} 天后（{d}）可以再改',
+  gl_title: '需要账号', gl_head: '注册或登录', gl_tx: '游客只能使用 HSK 1。注册免费账号并登录后，就能使用其他等级和工具，学习记录也会保存。', gl_go: '注册 / 登录', gl_hsk1: '继续学习 HSK 1',
+  nav_ai: 'AI', ai_soon: 'AI 老师——即将推出' });
+/* Home reshuffle, lesson gating/review, guide */
+Object.assign(window.I18N.my, { home_due: 'ပြန်နွှေးရန် {n} ခု — နှိပ်ပြီး စပါ', home_no_due: 'ပြန်နွှေးစရာ မရှိ — စကားလုံးအသစ် လေ့လာမယ်', home_pt_sub: 'ဘယ် level က စရမလဲ စစ်ကြည့်', guide_title: 'အသုံးပြုနည်း လမ်းညွှန်', guide_sub: 'App ကို ဘယ်လိုသုံးမလဲ — အစကနေ အဆင့်လိုက်',
+  l_locked: 'ယခင် သင်ခန်းစာရဲ့ လေ့ကျင့်ခန်းမှာ ၉၀% နဲ့အထက် ရမှ ပွင့်ပါမယ်', rv_title: 'ပြန်လည်စစ်ဆေးမှု', rv_head: 'သင်ခန်းစာ {n} မစခင် ပြန်နွှေးကြရအောင်', rv_tx: 'အရင်သင်ခဲ့တဲ့ သင်ခန်းစာတွေကနေ မေးခွန်း {n} ခု မေးပါမယ်။ မှားတဲ့ မေးခွန်းတွေကို အဆုံးမှာ မှန်တဲ့အထိ ပြန်ဖြေရပါမယ်။ ဒီသင်ခန်းစာအတွက် တစ်ကြိမ်ပဲ မေးမှာပါ။', rv_go: 'စမယ်', rv_next: 'သင်ခန်းစာ စမယ်' });
+Object.assign(window.I18N.en, { home_due: '{n} cards to review — tap to start', home_no_due: 'Nothing to review — learn new words', home_pt_sub: 'Find your starting level', guide_title: 'How to use this app', guide_sub: 'Step-by-step guide (in Burmese)',
+  l_locked: 'Score 90% or more in the previous lesson\'s practice first', rv_title: 'Review', rv_head: 'Quick review before lesson {n}', rv_tx: '{n} questions from the earlier lessons. Questions you miss come back at the end until you get them right. Asked only once for this lesson.', rv_go: 'Start', rv_next: 'Start the lesson' });
+Object.assign(window.I18N.zh, { home_due: '{n} 张卡片待复习——点这里开始', home_no_due: '没有要复习的——学习新词', home_pt_sub: '看看从哪个等级开始', guide_title: '使用指南', guide_sub: '一步一步教你用（缅甸语）',
+  l_locked: '上一课的练习达到 90% 以上才能打开', rv_title: '复习', rv_head: '开始第 {n} 课前先复习一下', rv_tx: '从前面的课里出 {n} 道题。答错的题会在最后再出，直到答对为止。这一课只考一次。', rv_go: '开始', rv_next: '开始学习这一课' });
+Object.assign(window.I18N.my, { rv_fix: 'အမှားပြင်', rv_fix_tx: 'မှားခဲ့တဲ့ မေးခွန်းတွေကို မှန်အောင် ပြန်ဖြေပါ', q_lesson_all: 'ဒီသင်ခန်းစာ စကားလုံးတွေနဲ့ မေးခွန်းပုံစံ ၆ မျိုးလုံး ရောမေးပါမယ်' });
+Object.assign(window.I18N.en, { rv_fix: 'Fix mistakes', rv_fix_tx: 'Answer the ones you missed until they are right', q_lesson_all: 'All 6 question types, mixed, with this lesson\'s words' });
+Object.assign(window.I18N.zh, { rv_fix: '改错', rv_fix_tx: '把答错的题再做一遍，直到答对', q_lesson_all: '用本课词语，6 种题型混合出题' });
+/* Premium / redeem code / goals */
+Object.assign(window.I18N.my, {
+  pl_title: 'Premium', pl_head: 'Premium နဲ့ပဲ သုံးလို့ရပါတယ်', pl_tx: 'Free မှာ HSK 1 အကုန်နဲ့ တခြား level တွေရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။ ကျန်တဲ့ သင်ခန်းစာတွေ၊ Tools တွေ သုံးဖို့ Premium redeem code ထည့်ပါ။', pl_go: 'Redeem code ထည့်မယ်', pl_ask: 'Premium အကြောင်း မေးမြန်းရန်',
+  rv_skip: 'ကျော်မယ် (Premium)',
+  g_words: 'စကားလုံး', g_min: 'မိနစ်', g_les: 'သင်ခန်းစာ', g_quiz: 'Quiz', g_min_u: ' မိနစ်', g_off: 'မထား',
+  g_min_t: 'နေ့စဉ် စာလုပ်ချိန်', g_min_sub: 'သင်ခန်းစာ၊ ကတ်၊ quiz လုပ်နေတဲ့ အချိန်ကို တွက်တယ်', g_les_t: 'နေ့စဉ် သင်ခန်းစာ', g_les_sub: 'လေ့ကျင့်ခန်း ပြီးတဲ့ သင်ခန်းစာ အရေအတွက်', g_quiz_t: 'နေ့စဉ် Quiz', g_quiz_sub: 'ပြီးတဲ့ Quiz အကြိမ်ရေ',
+  pm_title: 'Premium', pm_on_sub: 'Premium သုံးနေပါတယ်', pm_off_sub: 'Free · Redeem code ထည့်ရန်', pm_forever: 'သက်တမ်း မကုန်ပါ', pm_until: '{d} အထိ', pm_free_tx: 'HSK 1 အကုန် + level တိုင်းရဲ့ သင်ခန်းစာ ၁',
+  pm_p1: 'HSK 2 ကနေ အကုန် — သင်ခန်းစာတိုင်း ပွင့်', pm_p2: 'ကြိုက်တဲ့ သင်ခန်းစာကို ကြိုက်သလို လေ့လာ (၉၀% မလို)', pm_p3: 'ပြန်လည်စစ်ဆေးမှုကို ကျော်ခွင့်', pm_p4: 'Tools အားလုံး (အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်၊ Quiz…)', pm_p5: 'ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင် (အချိန်၊ သင်ခန်းစာ၊ Quiz)',
+  pm_other: 'ဒီအကောင့်ရဲ့ Premium code ကို တခြား device မှာ သုံးထားပါတယ်။ Code တစ်ခုကို device တစ်ခုမှာပဲ သုံးလို့ရပါတယ် — ပြောင်းချင်ရင် ဆက်သွယ်ပါ။',
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခု၊ device (ဖုန်း/browser) တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ (Safari ထဲမှာ မထည့်ပါနဲ့)။', pm_refresh: 'Premium အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Premium code သုံးဖို့ အကောင့် လိုပါတယ်',
+  pm_ok: 'Premium ဖွင့်ပြီးပါပြီ 🎉', pm_expired: 'ဒီ code ရဲ့ သက်တမ်း ကုန်သွားပါပြီ', pm_checked: 'စစ်ပြီးပါပြီ',
+  'pm_e_code-not-found': 'Code မှားနေပါတယ် — ပြန်စစ်ပါ', 'pm_e_code-used': 'ဒီ code ကို တခြားအကောင့်က သုံးပြီးသားပါ', 'pm_e_code-other-device': 'ဒီ code ကို တခြား device မှာ သုံးထားပါတယ်', 'pm_e_not-signed-in': 'အကောင့် ဝင်ပါ', pm_e_network: 'မရပါ — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ'
+});
+Object.assign(window.I18N.en, {
+  pl_title: 'Premium', pl_head: 'This is a Premium feature', pl_tx: 'Free includes all of HSK 1 and lesson 1 of every other level. Add a Premium redeem code to open every lesson and the Tools.', pl_go: 'Enter a redeem code', pl_ask: 'Ask about Premium',
+  rv_skip: 'Skip (Premium)',
+  g_words: 'Words', g_min: 'Minutes', g_les: 'Lessons', g_quiz: 'Quiz', g_min_u: ' min', g_off: 'Off',
+  g_min_t: 'Daily study time', g_min_sub: 'Time spent in lessons, flashcards and quizzes', g_les_t: 'Daily lessons', g_les_sub: 'Lessons with the practice finished', g_quiz_t: 'Daily quizzes', g_quiz_sub: 'Quizzes finished',
+  pm_title: 'Premium', pm_on_sub: 'Premium is on', pm_off_sub: 'Free · enter a redeem code', pm_forever: 'No end date', pm_until: 'Until {d}', pm_free_tx: 'All of HSK 1 + lesson 1 of each level',
+  pm_p1: 'Every lesson from HSK 2 up', pm_p2: 'Study any lesson in any order (no 90% rule)', pm_p3: 'Skip the review before a lesson', pm_p4: 'All Tools (dictionary, writing, listening, quiz…)', pm_p5: 'Your own daily goals (time, lessons, quizzes)',
+  pm_other: "This account's Premium code is used on another device. A code works on one device only — contact us to move it.",
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code works for one account on one device (phone/browser). On iPhone, redeem inside the Home-screen app, not in Safari.', pm_refresh: 'Check Premium status again', pm_login: 'You need an account to use a Premium code',
+  pm_ok: 'Premium is on 🎉', pm_expired: 'This code has expired', pm_checked: 'Checked',
+  'pm_e_code-not-found': 'Wrong code — please check it', 'pm_e_code-used': 'This code was already used by another account', 'pm_e_code-other-device': 'This code is in use on another device', 'pm_e_not-signed-in': 'Please sign in', pm_e_network: 'Failed — check your connection and try again'
+});
+Object.assign(window.I18N.zh, {
+  pl_title: '会员', pl_head: '会员功能', pl_tx: '免费版包含 HSK 1 全部内容和其他等级的第 1 课。输入会员兑换码即可打开所有课程和工具。', pl_go: '输入兑换码', pl_ask: '咨询会员',
+  rv_skip: '跳过（会员）',
+  g_words: '词语', g_min: '分钟', g_les: '课', g_quiz: '测验', g_min_u: ' 分钟', g_off: '不设',
+  g_min_t: '每日学习时间', g_min_sub: '上课、卡片、测验的时间', g_les_t: '每日课数', g_les_sub: '完成练习的课数', g_quiz_t: '每日测验', g_quiz_sub: '完成的测验次数',
+  pm_title: '会员', pm_on_sub: '会员已开通', pm_off_sub: '免费版 · 输入兑换码', pm_forever: '永久有效', pm_until: '有效期至 {d}', pm_free_tx: 'HSK 1 全部 + 各等级第 1 课',
+  pm_p1: 'HSK 2 起的所有课程', pm_p2: '任意顺序学习（不需要 90%）', pm_p3: '可以跳过课前复习', pm_p4: '全部工具（词典、写字、听力、测验……）', pm_p5: '自定每日目标（时间、课数、测验）',
+  pm_other: '这个账号的会员兑换码已在另一台设备上使用。一个兑换码只能用于一台设备，需要更换请联系我们。',
+  pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只能用于一个账号、一台设备（手机/浏览器）。iPhone 请在主屏幕应用里兑换，不要在 Safari 里。', pm_refresh: '重新检查会员状态', pm_login: '使用兑换码需要账号',
+  pm_ok: '会员已开通 🎉', pm_expired: '这个兑换码已过期', pm_checked: '已检查',
+  'pm_e_code-not-found': '兑换码不对，请检查', 'pm_e_code-used': '这个兑换码已被其他账号使用', 'pm_e_code-other-device': '这个兑换码已在另一台设备上使用', 'pm_e_not-signed-in': '请先登录', pm_e_network: '失败，请检查网络后再试'
+});
