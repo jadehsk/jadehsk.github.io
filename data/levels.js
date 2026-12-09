@@ -4,5 +4,6 @@
 window.HSK_LEVELS = {
   1: { total: 15, ready: 15 },
   2: { total: 15, ready: 15 },
-  3: { total: 18, ready: 18 }
+  3: { total: 18, ready: 18 },
+  4: { total: 20, ready: 20, audio: false }
 };

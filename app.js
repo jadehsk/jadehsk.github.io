@@ -22,7 +22,7 @@
         const o = v.o || {};
         // our own example (level-bound words); a line from the lesson text is added once that lesson's content is loaded
         const ex = (EXS[v.hz + '#' + L.n] || []).map(e => ({ zh: e.zh, py: e.py, my: e.my, en: '' }));
-        const w = { id: lv * 1000 + (++k), lv, hz: v.hz, py: o.py || '', pyPlain: plainPy(o.py || ''), pos: o.pos || '', posMy: o.pos || '', my: o.my || '', en: EN[v.hz] || '', ex, lesson: L.n, lessons: [L.n], extra: !!v.star, at: v.at };
+        const w = { id: lv * 1000 + (++k), lv, hz: v.hz, py: o.py || '', pyPlain: plainPy(o.py || ''), pos: o.pos || '', posMy: o.pos || '', my: o.my || '', en: EN[v.hz + '#' + L.n] || EN[v.hz] || '', ex, lesson: L.n, lessons: [L.n], extra: !!v.star, at: v.at };
         words.push(w); ids.push(w.id);
       }));
       lessons.push({ n: lv * 100 + L.n, no: L.n, lv, zh: L.zh, my: L.my, en: L.en, ids });
@@ -392,27 +392,35 @@
   const levelSub = L => L.vol ? t('ab_words', { lv: String(L.lv), n: L.n.toLocaleString('en') }) : L.n ? t('new_words_n', { n: L.n.toLocaleString('en') }) : t('lv79_words');
   const lvDone = lv => (LEVEL_INFO[lv] || {}).ready || 0;
   const lvTotal = lv => (LEVEL_INFO[lv] || {}).total || 15;
+  // HSK 4–6: one level of data, two books (A = first half of the lessons, B = second half)
+  const volRange = (lv, vol) => { const T = lvTotal(lv), h = Math.ceil(T / 2); return vol === 'B' ? [h + 1, T] : [1, h]; };
+  const volDone = (lv, vol) => { const [a, b] = volRange(lv, vol); return Math.max(0, Math.min(lvDone(lv), b) - a + 1); };
+  const lvReady = L => !!READY[L.lv] && (!L.vol || volDone(L.lv, L.vol) > 0 || L.vol === 'A');
+  const lvMeta = L => L.vol ? t('lessons_ready', { a: volDone(L.lv, L.vol), b: volRange(L.lv, L.vol)[1] - volRange(L.lv, L.vol)[0] + 1 }) : t('lessons_ready', { a: lvDone(L.lv), b: lvTotal(L.lv) });
+  const lvHref = L => '#/hsk/' + L.lv + (L.vol === 'B' ? '/lessons' : '');
+  // book audio/video: a level can be in the app before its media exists (HSK_LEVELS[lv].audio === false) — then no play buttons
+  const hasAudio = () => (LEVEL_INFO[CUR] || {}).audio !== false;
   route('/learn', () => {
     setScope(1);
     const c = counts(), seen = c.known + c.learning;
     const pct = Math.round(c.known / WORDS.length * 100);
     const book = L => {
-      const ready = !L.vol && READY[L.lv];
+      const ready = lvReady(L);
       const sub = levelSub(L);
-      return `<a class="book ${ready ? '' : 'locked'}" ${ready ? `href="#/hsk/${L.lv}"` : `data-act="soon"`} style="--b:${L.color};--bd:${L.deep}">
+      return `<a class="book ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : `data-act="soon"`} style="--b:${L.color};--bd:${L.deep}">
         <span class="book-tab">${ready ? I('folder_open', 'fill') : I('lock')}</span>
         <span class="wm" aria-hidden="true">${L.ch}</span>
         <span class="book-hsk">HSK</span><span class="book-lv">${L.id}</span>
         <span class="book-sub">${sub}</span>
-        ${ready ? `<span class="book-meta">${L.lv === 1 ? t('fc_sub', { a: seen, b: WORDS.length }) : t('lessons_ready', { a: lvDone(L.lv), b: lvTotal(L.lv) })}</span>` : `<span class="book-meta">${t('coming_soon')}</span>`}
+        ${ready ? `<span class="book-meta">${L.lv === 1 ? t('fc_sub', { a: seen, b: WORDS.length }) : lvMeta(L)}</span>` : `<span class="book-meta">${t('coming_soon')}</span>`}
       </a>`;
     };
     const view = S.settings.learnView === 'grid' ? 'grid' : 'list';
     const lvRow = L => {
-      const ready = !L.vol && READY[L.lv];
+      const ready = lvReady(L);
       const words = levelSub(L);
-      const meta = ready ? `${words} · ${L.lv === 1 ? t('mastered_n', { n: c.known }) : t('lessons_ready', { a: lvDone(L.lv), b: lvTotal(L.lv) })}` : words;
-      return `<a class="lvrow ${ready ? '' : 'locked'}" ${ready ? `href="#/hsk/${L.lv}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
+      const meta = ready ? `${words} · ${L.lv === 1 ? t('mastered_n', { n: c.known }) : lvMeta(L)}` : words;
+      return `<a class="lvrow ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
         <span class="wm" aria-hidden="true">${L.ch}</span>
         <span class="lvnum zh">${L.ch}</span>
         <span class="lvtx"><b>HSK ${L.id}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${meta}</span>
@@ -539,8 +547,9 @@
 
   /* ================= HSK 1 folder (course modules) ================= */
   // a level's folder: its lessons plus word tools that only use that level's words
-  const LV_HERO = { 1: '你好，汉语！', 2: '一起去旅游吧！', 3: '想吃什么就点什么' };
+  const LV_HERO = { 1: '你好，汉语！', 2: '一起去旅游吧！', 3: '想吃什么就点什么', 4: '我们来中国学习了' };
   const LV_BOOKN = { 2: 210, 3: 488 };
+  const LV_VOLS = lv => LEVELS.filter(x => x.lv === lv && x.vol);
   route('/hsk/:lv', (lv) => {
     if (!READY[+lv]) return go('/learn');
     setLevel(lv); setScope(lv); S.curLv = SC; save();
@@ -979,8 +988,9 @@
     $app.innerHTML = `${header(t('lessons_title'), '#/hsk/' + CUR)}
       <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('lessons_sub', { lv: String(CUR) })}</p>
       <div class="lessonlist">${LLIST.map(L => {
+        const vols = LV_VOLS(CUR), vh = vols.find(v => volRange(CUR, v.vol)[0] === L.n);
         const ok = !!LCONTENT[L.n], best = (S.lessonBest || {})[bestKey(L.n)];
-        return `<a class="lessonrow ${ok ? '' : 'dim'}" href="${ok ? '#/hsk/' + CUR + '/lesson/' + L.n : '#/hsk/' + CUR + '/lessons'}" ${ok ? '' : 'data-act="soon"'}>
+        return `${vh ? `<div class="section-h" style="margin:${L.n > 1 ? 18 : 4}px 2px 8px">HSK ${vh.id}</div>` : ''}<a class="lessonrow ${ok ? '' : 'dim'}" href="${ok ? '#/hsk/' + CUR + '/lesson/' + L.n : '#/hsk/' + CUR + '/lessons'}" ${ok ? '' : 'data-act="soon"'}>
           <span class="lnum">${n(L.n)}</span>
           <span class="ltx"><b class="zh">${esc(L.zh)}</b>${S.settings.lang === 'zh' ? '' : `<span class="ltr">${esc(lessonName(L))}</span>`}
           <span>${ok ? t('l_parts') + (best != null ? ' · ' + t('l_best', { n: best }) : '') : t('coming_soon')}</span></span>
@@ -1003,13 +1013,13 @@
       const sub = {
         warmup: t('l_warmup_sub'),
         vocab: t('n_words', { n: lcount(L) }),
-        text: t('l_text_sub', { n: C.texts.length }),
+        text: t(hasAudio() ? 'l_text_sub' : 'l_text_sub_na', { n: C.texts.length }),
         grammar: C.grammar.map(g => S.settings.lang === 'zh' ? g.zh : g.my).join(' · '),
         practice: t('l_practice_n', { n: C.exercises.length }) + (best != null ? ' · ' + t('l_best', { n: best }) : ''),
         bonus: LBONUS[L.n] ? `${LBONUS[L.n].title} · ${LBONUS[L.n].titleMy}` : ''
       };
       $app.innerHTML = `${header((CUR > 1 ? 'HSK ' + CUR + ' · ' : '') + t('lesson_n', { n: L.n }), '#/hsk/' + CUR + '/lessons')}
-        <div class="card hero-book lhero" style="${lvColor()}">${WM(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八'][L.n - 1])}
+        <div class="card hero-book lhero" style="${lvColor()}">${WM(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'][L.n - 1])}
           <div class="zh" style="font-size:30px;font-weight:900">${esc(L.zh)}</div>
           ${S.settings.lang === 'zh' ? '' : `<div style="opacity:.92">${esc(lessonName(L))}</div>`}</div>
         <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
@@ -1024,9 +1034,9 @@
     else if (lessonTab === 'text') {
       body = `<div class="ltoggles"><button class="chip ${lessonShowPy ? 'on' : ''}" data-act="lpy">Pinyin</button>${S.settings.lang === 'zh' ? '' : `<button class="chip ${lessonShowTr ? 'on' : ''}" data-act="ltr">${t('l_tr')}</button>`}</div>
         ${C.texts.map((T, i) => `<div class="card dlg" data-blk="t${i}">
-          <div class="dlg-h"><b>${t('l_tnum', { n: i + 1 })}</b><span class="muted">${t('l_track', { k: T.track.replace(/^0/, '') })}</span>${trackBtn('t' + i)}</div>
+          <div class="dlg-h"><b>${t('l_tnum', { n: i + 1 })}</b>${hasAudio() ? `<span class="muted">${t('l_track', { k: T.track.replace(/^0/, '') })}</span>${trackBtn('t' + i)}` : ''}</div>
           <p class="scene">${esc(T.scene)}</p>
-          ${T.listen ? listenHtml(L.n, i, T.listen) : ''}
+          ${T.listen ? (hasAudio() ? listenHtml(L.n, i, T.listen) : listenHtml(L.n, i, T.listen, t('l_read_q'), 'menu_book')) : ''}
           ${T.passage ? T.lines.map(ln => `<div class="dl passage" data-act="speak" data-text="${esc(ln.say || ln.zh)}"><div class="bub">${pyLine(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trLine(ln.my)}</div></div>`).join('')
           : T.lines.map((ln, j) => { const p = PEOPLE[ln.sp] || { zh: ln.sp, py: '' }; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.say || ln.zh)}">
             <div class="who"><span class="av">${esc(p.zh.slice(-1))}</span><span class="nm zh">${esc(p.zh)}</span></div>
@@ -1034,7 +1044,7 @@
           ${T.read ? listenHtml(L.n, i + 'r', T.read, t('l_read_q'), 'menu_book') : ''}
           ${[].concat(T.tip || []).map(tp => `<div class="tip">${I('tips_and_updates')}<span>${esc(tp)}</span></div>`).join('')}
         </div>`).join('')}
-        ${C.twister ? `<div class="card dlg" data-blk="tw"><div class="dlg-h"><b>${t('l_twister')}</b><span class="muted">${t('l_track', { k: C.twister.track.replace(/^0/, '') })}</span>${trackBtn('tw')}</div>
+        ${C.twister ? `<div class="card dlg" data-blk="tw"><div class="dlg-h"><b>${t('l_twister')}</b>${hasAudio() ? `<span class="muted">${t('l_track', { k: C.twister.track.replace(/^0/, '') })}</span>${trackBtn('tw')}` : ''}</div>
           ${C.twister.lines.map(ln => `<div class="dl tw" data-act="speak" data-text="${esc(ln.zh)}"><div class="bub">${pyLine(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div></div></div>`).join('')}
           ${trLine(C.twister.my)}</div>` : ''}
         <a class="btn block mt" href="#/study?mode=lesson&l=${CUR === 1 ? L.n : CUR * 100 + L.n}&fresh=1&sc=${CUR}">${I('style')} ${t('l_words_btn', { n: lcount(L) })}</a>`;
@@ -1092,7 +1102,7 @@
     return `<div class="lq"><div class="lq-h">${I(icon || 'headphones')} <span style="flex:1">${title || t('l_listen')}</span>${any ? `<button class="lqreset" data-act="lqreset" data-key="${ln}-${ti}">${I('restart_alt')} ${t('l_retry')}</button>` : ''}</div>${Q.map((q, qi) => {
       const key = `${ln}-${ti}-${qi}`, a = lqAns[key];
       return `<div class="lqq">${lessonShowPy ? `<div class="dpy">${esc(q.py)}</div>` : ''}<div class="zh lqt">${n(qi + 1)}. ${esc(q.q)}</div>
-        <div class="lqo">${q.opts.map(([zh, py], k) => `<button class="lqb ${a == null ? '' : k === q.ans ? 'is-right' : k === a ? 'is-wrong' : ''}" data-act="lq" data-key="${key}" data-k="${k}" data-ans="${q.ans}" ${a == null ? '' : 'disabled'}>${lessonShowPy ? `<small>${esc(py)}</small>` : ''}<span class="zh">${'ABC'[k]} ${esc(zh)}</span></button>`).join('')}</div></div>`;
+        <div class="lqo">${q.opts.map(([zh, py], k) => `<button class="lqb ${a == null ? '' : k === q.ans ? 'is-right' : k === a ? 'is-wrong' : ''}" data-act="lq" data-key="${key}" data-k="${k}" data-ans="${q.ans}" ${a == null ? '' : 'disabled'}>${lessonShowPy ? `<small>${esc(py)}</small>` : ''}<span class="zh">${'ABCD'[k]} ${esc(zh)}</span></button>`).join('')}</div></div>`;
     }).join('')}</div>`;
   }
   // 生词: one card per word, grouped by 课文 like the book; example = our own sentence for the word (text line only as a fallback)
@@ -1107,7 +1117,7 @@
     const findLine = (gi, hz) => { const T = C.texts[gi]; const pool = (T ? T.lines : []).concat(...C.texts.map(x => x.lines)); return pool.find(l => l.zh.includes(hz)); };
     const proper = p => { const w = p.hz ? BY_HZ[p.hz] : null; const zh = p.zh || p.hz, py = p.py || (w && w.py), my = p.my || (w && w.my); return `<div class="prow" data-act="speak" data-text="${esc(zh)}"><span class="zh">${esc(zh)}</span><span class="muted">${esc(py || '')}</span><span>${esc(my || '')}</span></div>`; };
     return `<p class="muted vintro">${t('l_vocab_sub')}</p>${G.some(g => g.words.some(v => v.star || (BY_HZ[v.hz] || {}).extra)) ? `<p class="muted vintro"><sup class="star">*</sup> ${t('extra_word_sub', { lv: String(CUR) })}</p>` : ''}` + G.map((g, gi) => `<div class="card dlg" data-blk="v${gi}">
-      <div class="dlg-h"><b>${g.title ? t('l_numbers') : t('l_vgroup', { n: gi + 1 })}</b>${g.track ? `<span class="muted">${t('l_track', { k: g.track.replace(/^0/, '') })}</span>${trackBtn('v' + gi)}` : ''}</div>
+      <div class="dlg-h"><b>${g.title ? t('l_numbers') : t('l_vgroup', { n: gi + 1 })}</b>${g.track && hasAudio() ? `<span class="muted">${t('l_track', { k: g.track.replace(/^0/, '') })}</span>${trackBtn('v' + gi)}` : ''}</div>
       <div class="vgrid">${g.words.map(v => {
         const w = BY_HZ[v.hz] || {}, o = v.o || {}, py = o.py || w.py, my = o.my || w.my, pos = o.pos || w.posMy, own = g.title ? null : ownEx(L.n, v), ex = g.title ? null : own || findLine(gi, v.at || v.hz);
         return `<div class="vcard" data-act="speak" data-text="${esc(v.hz)}">
