@@ -1039,3 +1039,20 @@ html.scrolled .bar::after { opacity: 1; }
 .jplus .pmcard.on .pmstate { color: var(--gold2); }
 .jplus .pmcard.on .wm { color: #fff; }
 .jplus .pmcard.on .pmcode { color: #fbf3dc; }
+
+/* Jade+ device slots */
+.jpfull .row { display: flex; gap: 12px; align-items: flex-start; }
+.jpfull .tx { display: flex; flex-direction: column; gap: 3px; }
+.jpfull .tx small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.dvrow { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.dvrow:last-child { border-bottom: 0; }
+.dvrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dvrow .tx small { color: var(--muted); font-size: 12.5px; }
+.dvme { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); vertical-align: 1px; }
+.jpfull + .glock { margin-top: 14px; }
+
+/* Jade 课程 (own curriculum) */
+.jadehero { --b: #2f9a70; --bd: #17664a; }
+.jadecard { margin: 0 0 6px; }
+.jadecard .tag { margin-left: 4px; vertical-align: 1px; }
+.pattern .patmy { font-family: 'Noto Sans Myanmar', 'Padauk', sans-serif; font-size: 13.5px; font-weight: 600; opacity: .8; margin-top: 4px; }

@@ -24,11 +24,26 @@
   const DEV_KEY = 'hskmm.devid', PREM_KEY = 'hskmm.prem';
   function devId() { let d = ''; try { d = localStorage.getItem(DEV_KEY) || ''; if (!d) { d = 'd' + Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint32Array(2)), x => x.toString(36)).join(''); localStorage.setItem(DEV_KEY, d); } } catch (e) { d = 'nostore'; } return d; }
   function premWrite(p) { try { if (p) localStorage.setItem(PREM_KEY, JSON.stringify(p)); else localStorage.removeItem(PREM_KEY); } catch (e) { /* ignore */ } }
+  // Jade+ = a redeem code or the one-month free trial, on at most MAX_DEV devices of the account
+  const MAX_DEV = 2, TRIAL_DAYS = 7;
+  /* ONE SWITCH for going live (rules: project doc claude/access-rules.md).
+     false = test phase: every lock open, no Jade+ (no trial started, no Jade+ look/benefits/redeem).
+     true  = Free/Guest locks + Jade+ (7-day trial, codes, 2 devices) all on at once. */
+  const JADE_LIVE = false;
+  window.JADE_LIVE = JADE_LIVE;
   function premRead() {
     let p = null; try { p = JSON.parse(localStorage.getItem(PREM_KEY) || 'null'); } catch (e) { /* ignore */ }
-    const uid = (user && user.uid) || meta.uid;
-    if (!p || !uid || p.uid !== uid || p.dev !== devId()) return { active: false, other: !!(p && p.uid === uid && p.other), until: 0, code: '' };
-    return { active: !!p.code && (p.until === -1 || p.until > Date.now()), other: !!p.other, until: p.until, code: p.code };
+    const uid = (user && user.uid) || meta.uid, now = Date.now();
+    const none = { active: false, full: false, until: 0, code: '', src: '', trialUntil: 0, devs: [] };
+    if (!p || !uid || p.uid !== uid || p.dev !== devId()) return none;
+    const live = !!p.src && (p.until === -1 || p.until > now);
+    return { active: live && !p.full, full: live && !!p.full, until: p.until, code: p.code || '', src: p.src || '', trialUntil: p.trialUntil || 0, devs: p.devs || [] };
+  }
+  function devName() {
+    const u = navigator.userAgent || '';
+    const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Device';
+    const app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'app' : 'browser';
+    return os + ' · ' + app;
   }
   let H = null;                 // hooks from app.js: get(), set(state), changed()
   let fb = null, loading = null, auth = null, db = null;
@@ -68,6 +83,9 @@
     // lesson progress: practice totals and reviews already done
     o.lessonTot = Object.assign({}, R.lessonTot || {}, L.lessonTot || {});
     o.lrev = Object.assign({}, R.lrev || {}, L.lrev || {});
+    o.jadeBest = Object.assign({}, R.jadeBest || {});
+    Object.entries(L.jadeBest || {}).forEach(([k, v]) => { o.jadeBest[k] = Math.max(num(v), num(o.jadeBest[k])); });
+    o.jadeTot = Object.assign({}, R.jadeTot || {}, L.jadeTot || {});
     o.reviewChecks = Object.assign({}, R.reviewChecks || {});
     Object.entries(L.reviewChecks || {}).forEach(([k, v]) => { o.reviewChecks[k] = Object.assign({}, o.reviewChecks[k] || {}, v); });
     const ls = num(L.savedAt), rs = num(R.savedAt);
@@ -88,7 +106,7 @@
     o._mt = Math.max(num(L._mt), num(R._mt));
     return o;
   }
-  const isEmpty = s => !s || (!Object.keys(s.cards || {}).length && !num(s.xp) && !Object.keys(s.lessonBest || {}).length && !s.placement);
+  const isEmpty = s => !s || (!Object.keys(s.cards || {}).length && !num(s.xp) && !Object.keys(s.lessonBest || {}).length && !Object.keys(s.jadeBest || {}).length && !s.placement);
 
   /* ---------- Firebase loading ---------- */
   function load() {
@@ -107,7 +125,7 @@
             meta = { uid: u.uid, email: u.email || '', name: u.displayName || '', provider: (u.providerData && u.providerData[0] && u.providerData[0].providerId) || '', lastSync: meta.uid === u.uid ? meta.lastSync : 0 };
             writeMeta(meta);
             sync(true);
-            setTimeout(() => window.HSKCloud.premiumCheck().catch(() => { /* offline: keep the cached state */ }), 1500);
+            if (JADE_LIVE) setTimeout(() => window.HSKCloud.premiumCheck().catch(() => { /* offline: keep the cached state */ }), 1500);
           } else {
             meta = {}; writeMeta(null); premWrite(null); phase = 'out'; changed();
           }
@@ -191,27 +209,78 @@
       });
     },
     setName(name) { if (user && fb) fb.U.updateProfile(user, { displayName: name }).then(() => { meta.name = name; writeMeta(meta); }, () => { }); },
-    /* ---------- Premium: redeem codes (Firestore codes/{CODE}) ----------
-       { days?: number (empty = no end), note?, createdAt, uid, device, email, claimedAt }
-       A code belongs to one account on one device (this browser's id in localStorage). Only the admin
-       (email in the Firestore rules) can create codes, list all of them, or reset one so it can be used again. */
+    /* ---------- Jade+: redeem codes + one-month free trial ----------
+       codes/{CODE}  { days (0 = no end), note, createdAt, uid, email, claimedAt }  — a code belongs to one ACCOUNT
+       trials/{uid}  { start: server time, dev }  — written once, the rules refuse any change
+       trialDevs/{device}  { uid, at }  — a device gives a trial to one account only (stops new-account farming)
+       members/{uid} { devices: { [deviceId]: { at, nm } } }  — Jade+ works on at most MAX_DEV devices;
+                     another device can take over a slot (the oldest one drops out). */
     deviceId() { return devId(); },
-    premium() { return premRead(); },
+    premium() { return JADE_LIVE ? premRead() : { active: false, full: false, until: 0, code: '', src: '', trialUntil: 0, devs: [] }; },
     premiumCheck() {
-      return load().then(() => {
+      return load().then(async () => {
         if (!user) { premWrite(null); return premRead(); }
-        const { F } = fb;
-        return F.getDocs(F.query(F.collection(db, 'codes'), F.where('uid', '==', user.uid))).then(qs => {
-          let best = null, other = false;
-          qs.forEach(d => {
-            const c = d.data(), until = c.days ? (c.claimedAt || 0) + c.days * 864e5 : -1;
-            if (c.device !== devId()) { if (until === -1 || until > Date.now()) other = true; return; }
-            if (!best || until === -1 || (best.until !== -1 && until > best.until)) best = { code: d.id, until };
-          });
-          premWrite({ uid: user.uid, dev: devId(), code: best ? best.code : '', until: best ? best.until : 0, other, at: Date.now() });
-          if (H && H.prem) H.prem();
-          return premRead();
-        });
+        const { F } = fb, me = devId(), now = Date.now(), uid = user.uid;
+        const mref = F.doc(db, 'members', uid), tref = F.doc(db, 'trials', uid);
+        const [qs, ms, ts] = await Promise.all([
+          F.getDocs(F.query(F.collection(db, 'codes'), F.where('uid', '==', uid))),
+          F.getDoc(mref).catch(() => null), F.getDoc(tref).catch(() => null)]);
+        // best code
+        let code = '', cUntil = 0;
+        qs.forEach(d => { const c = d.data(), u = c.days ? (c.claimedAt || 0) + c.days * 864e5 : -1;
+          if (!code || u === -1 || (cUntil !== -1 && u > cUntil)) { code = d.id; cUntil = u; } });
+        // trial: start it the first time this account is checked, unless this device already gave a trial to another account
+        let tStart = ts && ts.exists() && ts.data().start ? ts.data().start.toMillis() : 0;
+        if (ts && !ts.exists()) {
+          try {
+            const dref = F.doc(db, 'trialDevs', me), ds = await F.getDoc(dref);
+            if (!ds.exists() || ds.data().uid === uid) {
+              const b = F.writeBatch(db);
+              if (!ds.exists()) b.set(dref, { uid, at: F.serverTimestamp() });
+              b.set(tref, { start: F.serverTimestamp(), dev: me });
+              await b.commit(); tStart = now;
+            }
+          } catch (e) { /* rules not ready / offline: no trial this time */ }
+        }
+        const tUntil = tStart ? tStart + TRIAL_DAYS * 864e5 : 0;
+        const codeLive = code && (cUntil === -1 || cUntil > now), trialLive = tUntil > now;
+        let src = '', until = 0;
+        if (codeLive) { src = 'code'; until = cUntil; }
+        if (trialLive && until !== -1 && tUntil > until) { src = src || 'trial'; if (!codeLive) until = tUntil; }
+        // device slots (only while Jade+ is live)
+        let devs = (ms && ms.exists() && ms.data().devices) || {}, full = false;
+        if (src && ms) {
+          if (devs[me]) { if (now - (devs[me].at || 0) > 6 * 36e5) { devs[me] = { at: now, nm: devName() }; F.setDoc(mref, { devices: devs }, { merge: false }).catch(() => { }); } }
+          else if (Object.keys(devs).length < MAX_DEV) { devs[me] = { at: now, nm: devName() }; await F.setDoc(mref, { devices: devs }).catch(() => { }); }
+          else full = true;
+        }
+        const list = Object.keys(devs).map(id => ({ id, at: devs[id].at || 0, nm: devs[id].nm || 'Device', me: id === me })).sort((a, b) => b.at - a.at);
+        premWrite({ uid, dev: me, src, code: codeLive ? code : '', until, trialUntil: tUntil, full, devs: list, at: now });
+        if (H && H.prem) H.prem();
+        return premRead();
+      });
+    },
+    // use Jade+ on this device: frees the slot of the device used longest ago (or the one given)
+    premiumTakeover(dropId) {
+      return load().then(async () => {
+        if (!user) throw { code: 'not-signed-in' };
+        const { F } = fb, me = devId(), ref = F.doc(db, 'members', user.uid), snap = await F.getDoc(ref);
+        const devs = (snap.exists() && snap.data().devices) || {};
+        const ids = Object.keys(devs).filter(id => id !== me).sort((a, b) => (devs[a].at || 0) - (devs[b].at || 0));
+        while (ids.length >= MAX_DEV) { const id = dropId && ids.includes(dropId) ? dropId : ids[0]; delete devs[id]; ids.splice(ids.indexOf(id), 1); dropId = null; }
+        devs[me] = { at: Date.now(), nm: devName() };
+        await F.setDoc(ref, { devices: devs });
+        return this.premiumCheck();
+      });
+    },
+    // take a device off the account's Jade+ list
+    premiumRemoveDevice(id) {
+      return load().then(async () => {
+        if (!user) throw { code: 'not-signed-in' };
+        const { F } = fb, ref = F.doc(db, 'members', user.uid), snap = await F.getDoc(ref);
+        const devs = (snap.exists() && snap.data().devices) || {}; delete devs[id];
+        await F.setDoc(ref, { devices: devs });
+        return this.premiumCheck();
       });
     },
     redeem(raw) {
@@ -225,8 +294,8 @@
           if (!snap.exists()) throw { code: 'code-not-found' };
           const c = snap.data();
           if (c.uid && c.uid !== user.uid) throw { code: 'code-used' };
-          if (c.uid === user.uid) { if (c.device && c.device !== devId()) throw { code: 'code-other-device' }; return; }
-          tx.update(ref, { uid: user.uid, device: devId(), email: user.email || '', claimedAt: Date.now() });
+          if (c.uid === user.uid) return;
+          tx.update(ref, { uid: user.uid, email: user.email || '', claimedAt: Date.now() });
         });
       }).then(() => this.premiumCheck(), e => { throw (e && e.code && /^code-|not-signed/.test(e.code)) ? e : { code: (e && e.code) || 'network' }; });
     },
@@ -241,6 +310,8 @@
       });
     },
     adminReset(id) { return load().then(() => { const { F } = fb; return F.updateDoc(F.doc(db, 'codes', id), { uid: null, device: null, email: '', claimedAt: 0 }); }); },
+    adminDevices(uid) { return load().then(() => { const { F } = fb; return F.getDoc(F.doc(db, 'members', uid)).then(d => { const v = (d.exists() && d.data().devices) || {}; return Object.keys(v).map(id => ({ id, at: v[id].at || 0, nm: v[id].nm || 'Device' })); }); }); },
+    adminClearDevices(uid) { return load().then(() => { const { F } = fb; return F.setDoc(F.doc(db, 'members', uid), { devices: {} }); }); },
     adminDelete(id) { return load().then(() => { const { F } = fb; return F.deleteDoc(F.doc(db, 'codes', id)); }); },
     // feedback: one document per message in feedback/ (create-only; the Telegram bot forwards and marks it sent)
     feedback(o) {

@@ -1,7 +1,7 @@
 /* Offline cache: app files + stroke data/library fetched from jsDelivr.
    Level data (data/*.js) goes to its own cache that survives app updates, so levels opened or "saved for offline"
    keep working without internet. Audio/video (jadehsk.github.io/hskN-media/…) are never cached: they stream. */
-const CACHE = 'hskmm-v55';
+const CACHE = 'hskmm-v59';
 const DATA_CACHE = 'hskmm-data';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/levels.js', 'data/hsk1-people.js', 'data/placement.js', 'data/tools.js', 'data/sayings.js', 'data/contact.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/logo-mark.svg'];
 

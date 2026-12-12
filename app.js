@@ -43,9 +43,58 @@
   }
   const LV = { 1: { words: HSK1W, lessons: LV1_LESSONS.map(L => Object.assign(L, { no: L.n, lv: 1 })) } };
   const ALLW = [], BY_ID = {}, DICT = [];
+  /* One card per WORD (user 2026-12-11): progress (S.cards) and saved words (S.saved) are keyed by the word itself
+     — 汉字 + pinyin letters without tones — not by the book's word number, so a word that comes up in two levels
+     or in both courses (Chinese course / HSK 3.0) is learned and reviewed once. Pinyin letters keep 还 hái/huán,
+     长 cháng/zhǎng apart, and ignoring tones keeps tone-change spellings (bù/bú) together. Word ids (lv×1000+n)
+     stay for pages and routes; old number-keyed progress is moved over by migrateKeys(). */
+  const wk = w => w.hz + '|' + String(w.py || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'v').toLowerCase().replace(/[^a-z]/g, '');
+  const KEY_OF = {}, BY_KEY = {};
+  const CK = id => KEY_OF[id] || String(id);
   function reindex() {
     ALLW.length = 0; DICT.length = 0;
-    Object.keys(LV).map(Number).sort((a, b) => a - b).forEach(k => LV[k].words.forEach(w => { ALLW.push(w); BY_ID[w.id] = w; DICT.push(Object.assign({ level: w.lv }, w)); }));
+    const seen = new Set();
+    Object.keys(LV).map(Number).sort((a, b) => a - b).forEach(k => LV[k].words.forEach(w => { ALLW.push(w); BY_ID[w.id] = w; const key = wk(w); KEY_OF[w.id] = key; seen.add(key); if (!BY_KEY[key] || BY_KEY[key].jade) BY_KEY[key] = w; DICT.push(Object.assign({ level: w.lv }, w)); }));
+    // Chinese course words (and its real-life words) — only those the HSK book lists do not already have
+    JADE_ALL.forEach(w => { BY_ID[w.id] = w; const key = wk(w); KEY_OF[w.id] = key; if (!seen.has(key)) { seen.add(key); if (!BY_KEY[key]) BY_KEY[key] = w; DICT.push(Object.assign({ level: w.real ? 0 : w.lv }, w)); } });
+  }
+  /* Chinese course words: data/jadeN.js → word objects like the book's (id 900000+ lesson words, 950000+ real-life
+     words; lv = syllabus level; jcode = lesson code). Same word as in the book → same card (wk). */
+  const JADE_ALL = [], JW = {};
+  let jadeIdx = false;
+  function indexJade() {
+    JADE_ALL.length = 0; let k = 0, r = 0;
+    JADE_LEVELS.forEach(lv => { const D = window['JADE' + lv]; if (!D) return; JW[lv] = [];
+      D.lessons.forEach(L => {
+        (L.words || []).forEach(v => { if (JW[lv].some(x => x.hz === v.hz && x.py === v.py)) return;
+          const w = { id: 900000 + (++k), lv, jade: true, jcode: L.code, hz: v.hz, py: v.py, pyPlain: plainPy(v.py), pos: v.pos || '', posMy: v.pos || '', my: v.my, en: '',
+            ex: v.ex ? [{ zh: v.ex.zh, py: v.ex.py, my: v.ex.my, en: '' }] : [] };
+          JW[lv].push(w); JADE_ALL.push(w); });
+        (L.star || []).concat(L.realw || []).forEach(v => { if (JADE_ALL.some(x => x.hz === v.hz)) return;
+          JADE_ALL.push({ id: 950000 + (++r), lv, jade: true, real: true, warn: !!v.warn, jcode: L.code, hz: v.hz, py: v.py || '', pyPlain: plainPy(v.py || ''), pos: '', posMy: '', my: v.my, en: '', ex: [] }); });
+      }); });
+    jadeIdx = true; reindex();
+  }
+  const ensureJade = () => Promise.all(JADE_LEVELS.map(lv => loadScript('data/jade' + lv + '.js'))).then(() => { if (!jadeIdx || JADE_LEVELS.some(lv => !JW[lv])) indexJade(); });
+  // label of a word's place: "HSK 2 · Lesson 3" or "Chinese course · L1-03"
+  const wPlace = w => w.jade ? t('jd_title') + ' · ' + w.jcode : 'HSK ' + w.lv + ' · ' + t('lesson_n', { n: (w.lessons || [w.lesson]).join(', ') });
+  // move number-keyed cards/saved words (old app versions, other devices) to word keys once their level is loaded
+  function migrateKeys() {
+    let ch = false;
+    for (const id of Object.keys(S.cards || {})) {
+      if (!/^\d+$/.test(id) || !KEY_OF[id]) continue;
+      const k = KEY_OF[id], a = S.cards[id], b = S.cards[k], lv = lvOfId(+id);
+      const top = !b || (a.box || 0) >= (b.box || 0) ? a : b;
+      S.cards[k] = Object.assign({}, top, { right: Math.max(a.right || 0, b ? b.right || 0 : 0), wrong: Math.max(a.wrong || 0, b ? b.wrong || 0 : 0),
+        last: String(a.last || '') > String((b && b.last) || '') ? a.last : b && b.last, lv: Math.min(lv, (b && b.lv) || lv) });
+      delete S.cards[id]; ch = true;
+    }
+    if ((S.saved || []).some(x => typeof x === 'number' || /^\d+$/.test(x))) {
+      const out = [];
+      S.saved.forEach(x => { const k = (typeof x === 'number' || /^\d+$/.test(x)) ? KEY_OF[x] || x : x; if (!out.includes(k)) out.push(k); });
+      if (out.join() !== S.saved.join()) { S.saved = out; ch = true; }
+    }
+    if (ch) save();
   }
   reindex();
   /* ---------- on-demand level data ---------- */
@@ -75,8 +124,8 @@
   // levels this learner already uses (current level, cards, saved words)
   function usedLevels() {
     const s = new Set([1, +S.curLv || 1]);
-    Object.keys(S.cards || {}).forEach(id => s.add(lvOfId(+id)));
-    (S.saved || []).forEach(id => s.add(lvOfId(+id)));
+    Object.entries(S.cards || {}).forEach(([id, c]) => { if (/^\d+$/.test(id)) s.add(lvOfId(+id)); else if (c && c.lv) s.add(c.lv); });
+    (S.saved || []).forEach(k => { if (typeof k === 'number' || /^\d+$/.test(k)) s.add(lvOfId(+k)); else if (BY_KEY[k]) s.add(BY_KEY[k].lv); });
     return [...s];
   }
   // which level files a page needs before it can be drawn
@@ -93,11 +142,22 @@
   // tool scope: a level number (that level's words only) or 'all' (Explore: every level together)
   let SC = 1, WORDS = HSK1W, LESSONS = LV[1].lessons;
   function setScope(sc) {
+    if (sc === 'jade') { SC = 'jade'; WORDS = jadeScopeWords(); LESSONS = []; return; }
     SC = sc === 'all' ? 'all' : (LV[+sc] ? +sc : 1);
     WORDS = SC === 'all' ? ALLW : LV[SC].words;
     LESSONS = SC === 'all' ? [].concat(...Object.values(LV).map(x => x.lessons)) : LV[SC].lessons;
   }
-  const scBack = () => SC === 'all' ? '#/explore' : '#/hsk/' + SC;
+  // Chinese course practice: words of the lessons studied so far (up to the furthest lesson started; at least lesson 1)
+  function jadeScopeWords() {
+    const lvs = JADE_LEVELS.filter(lv => window['JADE' + lv] && JW[lv]); if (!lvs.length) return [];
+    const codes = [].concat(...lvs.map(lv => window['JADE' + lv].lessons.filter(L => !L.review).map(L => L.code)));
+    let last = 0; codes.forEach((c, i) => { if ((S.jadeBest || {})[c] != null || (S.jadeSeen || {})[c]) last = i; });
+    const keep = new Set(codes.slice(0, last + 1));
+    return [].concat(...lvs.map(lv => JW[lv])).filter(w => keep.has(w.jcode));
+  }
+  const SCALL = () => SC === 'all' || SC === 'jade';
+  const scTitle = () => SC === 'jade' ? ' · ' + t('jd_title') : SC === 'all' ? '' : ' · HSK ' + SC;
+  const scBack = () => SCALL() ? '#/explore' : '#/hsk/' + SC;
   const scQ = () => 'sc=' + SC;
   // all levels in the dictionary: DICT (filled by reindex)
   // book audio + videos live in one GitHub Pages site per level (repo jadehsk/hskN-media), outside the app site,
@@ -161,7 +221,7 @@
   const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ü/g, 'u').toLowerCase().replace(/v/g, 'u').replace(/[^a-z]/g, '');
 
   function dayRec(d = today()) { return S.days[d] || (S.days[d] = { learned: 0, reviewed: 0, quiz: 0 }); }
-  function card(id) { return S.cards[id]; }
+  function card(id) { return S.cards[CK(id)]; }
   function status(id) { const c = card(id); if (!c) return 'new'; return c.box >= KNOWN_BOX ? 'known' : 'learning'; }
   function isDue(id) { const c = card(id); return c && c.box > 0 && c.box < 6 && c.due <= today(); }
   function counts(list) {
@@ -177,18 +237,20 @@
     return k;
   }
   function grade(id, good) {
-    const isNew = !S.cards[id];
-    const c = S.cards[id] || { box: 0, due: today(), right: 0, wrong: 0 };
+    const k = CK(id), w = BY_ID[id];
+    const isNew = !S.cards[k];
+    const c = S.cards[k] || { box: 0, due: today(), right: 0, wrong: 0 };
+    if (w && w.lv && (!c.lv || w.lv < c.lv)) c.lv = w.lv;
     if (good === 'known') { c.box = 5; c.right++; }
     else if (good) { c.box = Math.min(6, c.box + 1); c.right++; }
     else { c.box = 1; c.wrong++; }
     c.due = addDays(INTERVALS[Math.min(c.box, 6)] || 0);
     c.last = today();
-    S.cards[id] = c;
+    S.cards[k] = c;
     const r = dayRec(); if (isNew) r.learned++; else r.reviewed++;
     save();
   }
-  const meaning = w => S.settings.meaning === 'en' ? w.en : w.my;
+  const meaning = w => S.settings.meaning === 'en' && w.en ? w.en : w.my;
 
   /* ---------- audio: recorded mp3 first (audio/<key>.mp3), browser TTS as backup ---------- */
   const AUDIO_KEY = {};
@@ -285,6 +347,7 @@
     if (prev) { backNav = true; location.hash = prev; } else go((fallback || '#/').replace(/^#/, ''));
   }
   function render() {
+    migrateKeys();
     const cur = location.hash || '#/';
     document.documentElement.classList.toggle('jplus', PREM());
     if (backNav) backNav = false;
@@ -304,9 +367,10 @@
   // draw the page once the level files it needs are loaded (a short wait the first time a level is opened)
   function dispatch(path, q, cur) {
     const need = needsFor(path, q);
-    if (!need.w.every(wordsReady) || !need.l.every(lessonsReady)) {
+    const needJ = !jadeIdx && (q.sc === 'jade' || (path === '/' && !(S.lastCourse === 'hsk' && hskOpen())) || /^\/(dict|saved|explore|me|progress)$/.test(path) || /^\/(word|write)\/9\d{5}$/.test(path) || (S.saved || []).some(k => typeof k === 'string' && !BY_KEY[k]));
+    if (!need.w.every(wordsReady) || !need.l.every(lessonsReady) || needJ) {
       $app.innerHTML = `<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
-      Promise.all(need.w.map(ensureWords).concat(need.l.map(ensureLessons)))
+      Promise.all(need.w.map(ensureWords).concat(need.l.map(ensureLessons), needJ ? [ensureJade()] : []))
         .then(() => { if ((location.hash || '#/') === cur) dispatch(path, q, cur); })
         .catch(() => { if ((location.hash || '#/') === cur) $app.innerHTML = `<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
       return;
@@ -316,8 +380,8 @@
       if (m) {
         stopWriter();
         stopAudio();
-        if (GUEST && guestBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = guestLockHtml(); window.scrollTo(0, 0); return; }
-        if (!GUEST && !PREM() && premBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = premLockHtml(); window.scrollTo(0, 0); return; }
+        if (GUEST && !OPEN_ALL && guestBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = guestLockHtml(); window.scrollTo(0, 0); return; }
+        if (!GUEST && !ACC() && premBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = premLockHtml(); window.scrollTo(0, 0); return; }
         $nav.classList.toggle('hide', !r.nav || !['/', '/learn', '/explore', '/me'].includes(path));
         $nav.querySelectorAll('a').forEach(a => a.classList.toggle('on', a.dataset.nav === r.nav));
         r.fn(...m.slice(1), q);
@@ -347,7 +411,14 @@
     }
     return false;
   }
+  const PSTATE = () => !GUEST && window.HSKCloud && HSKCloud.status().signedIn ? HSKCloud.premium() : { active: false, full: false, src: '', devs: [], trialUntil: 0 };
+  const daysLeft = ms => Math.max(0, Math.ceil((ms - Date.now()) / 864e5));
+  // Jade+ is live on this account but both device slots are taken by other devices
+  const fullHtml = () => `<div class="card tinted butter jpfull mt"><div class="row"><span class="bubble">${I('devices')}</span>
+      <div class="tx"><b>${t('dv_full_h')}</b><small>${t('dv_full_tx', { n: 2 })}</small></div></div>
+      <button class="btn block mt" data-act="dv_take">${I('smartphone')} ${t('dv_take')}</button></div>`;
   const premLockHtml = (back = '#/') => `${header(t('pl_title'), back)}
+    ${PSTATE().full ? fullHtml() : ''}
     <div class="card glock prem">${WM('会')}<span class="glicon">${I('workspace_premium', 'fill')}</span>
       <h3>${t('pl_head')}</h3><p>${t('pl_tx')}</p>
       <a class="btn block" href="#/settings/premium">${I('redeem')} ${t('pl_go')}</a>
@@ -428,9 +499,13 @@
   /* Free vs Jade+ (redeem code, see cloud.js). Free: all of HSK 1, lesson 1 of every other level, no Tools.
      Jade+: every lesson open (no 90% rule), the review can be skipped, Tools, own daily goals. */
   const PREM = () => !GUEST && !!window.HSKCloud && HSKCloud.premium().active;
+  /* TEST PHASE (user 2026-12-11): JADE_LIVE (cloud.js) = false → every lock open and Jade+ hidden.
+     Rules: project doc claude/access-rules.md. PREM() = Jade+ (look/status), ACC() = open or not. */
+  const OPEN_ALL = !window.JADE_LIVE, JPLUS = !!window.JADE_LIVE;
+  const ACC = () => OPEN_ALL || PREM();
   // why a lesson is closed: '' open · 'prem' needs Jade+ · 'score' previous lesson under 90%
   const lessonLock = (lv, no) => {
-    if (PREM() || no <= 1) return '';
+    if (ACC() || no <= 1) return '';
     if (lv >= 2) return 'prem';
     return lessonDone(lv, no - 1) || lessonState(lv, no).started ? '' : 'score';
   };
@@ -443,7 +518,7 @@
   function goalParts() {
     const r = dayRec(), G = S.settings.goals || {};
     const out = [{ k: 'words', done: r.learned + r.reviewed, target: S.settings.dailyGoal }];
-    if (PREM()) {
+    if (ACC()) {
       if (G.min) out.push({ k: 'min', done: Math.floor((r.sec || 0) / 60), target: G.min });
       if (G.les) out.push({ k: 'les', done: r.lessons || 0, target: G.les });
       if (G.quiz) out.push({ k: 'quiz', done: r.quiz || 0, target: G.quiz });
@@ -454,7 +529,7 @@
   // time spent studying today (lesson, flashcards, quiz, listening, writing — only while the app is on screen)
   let studyTick = 0;
   setInterval(() => {
-    if (document.visibilityState !== 'visible' || !/^#\/(study|quiz|listen|write|placement|hsk\/\d+\/lesson\/)/.test(location.hash)) return;
+    if (document.visibilityState !== 'visible' || !/^#\/(study|quiz|listen|write|placement|hsk\/\d+\/lesson\/|jade\/\d+\/)/.test(location.hash)) return;
     const r = dayRec(); r.sec = (r.sec || 0) + 15; if (++studyTick % 4 === 0) save();
   }, 15000);
   // today's goal ring + learn/review/quiz (shown on Me; Home has a one-line version)
@@ -473,28 +548,44 @@
           <a href="#/quiz?${scQ()}">${I('quiz')}<span><b>${t('quiz')}</b><small>${t('best_n', { n: S.quizBest, m: 10 })}</small></span></a>
         </div></div>`;
   }
+  // free-trial reminders on Home: the last 3 days, and for two weeks after it ended (if no code was added)
+  function trialBanner() {
+    if (!JPLUS) return '';
+    const P = PSTATE(); if (P.full) return fullHtml();
+    if (!P.trialUntil || P.src === 'code') return '';
+    const left = daysLeft(P.trialUntil), ended = P.trialUntil <= Date.now();
+    if (!ended && left > 3) return '';
+    if (ended && Date.now() - P.trialUntil > 14 * 864e5) return '';
+    return `<a class="card jpcard ${ended ? 'off' : ''} mt" href="#/settings/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
+      <span class="tx"><b>${ended ? t('tr_ended') : t('tr_left', { n: left })}</b><small>${t('tr_sub')}</small></span>${I('chevron_right')}</a>`;
+  }
   route('/', () => {
-    setScope(S.curLv || 1);
+    // Home follows one course: the HSK book course only when it was used last and is open, else the Chinese course
+    const homeHsk = S.lastCourse === 'hsk' && hskOpen();
+    setScope(homeHsk ? S.curLv || 1 : 'jade');
     const c = counts(), r = dayRec(), lvc = LEVELS.find(x => x.lv === SC) || LEVELS[0];
     const doneToday = r.learned + r.reviewed, goal = S.settings.dailyGoal;
     const multiG = goalParts().length > 1, pct = multiG ? goalPct() : Math.min(100, Math.round(doneToday / goal * 100));
     const hr = new Date().getHours();
     const hello = t(hr < 12 ? 'hello_m' : hr < 17 ? 'hello_a' : 'hello_e');
     const name = shownName() ? esc(shownName()) : '';
-    const NL = nextLesson(SC), nno = NL ? bookNo(NL) : 0, st = NL ? lessonState(SC, nno) : null;
+    const NL = homeHsk ? nextLesson(SC) : null, nno = NL ? bookNo(NL) : 0, st = NL ? lessonState(SC, nno) : null;
+    const useHsk = !!NL && homeHsk;
     const boxes = [];
-    if (!S.placement && PREM()) boxes.push(`<a class="trow tinted peach" href="#/placement">${WM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span></a>`);
+    if (!S.placement && ACC()) boxes.push(`<a class="trow tinted peach" href="#/placement">${WM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span></a>`);
     boxes.push(`<a class="trow tinted sky" href="#/guide">${WM('导')}<span class="bubble">${I('explore')}</span><span class="ttx"><b>${t('guide_title')}</b><small>${t('guide_sub')}</small></span></a>`);
     $app.innerHTML = `
       <div class="top">${brand()}
         <button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(S.settings.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button></div>
       <div class="hello"><div><div class="hello-s">${hello}</div><div class="hello-n">${name || t('hello_learner')}${PREM() ? '<span class="jpchip">Jade+</span>' : ''}</div></div>
         <div class="streakbadge" title="${t('days_streak')}">${I('local_fire_department', 'fill')}<b>${n(streak())}</b></div></div>
+      ${trialBanner()}
       ${sayingCard()}
       <a class="card goalrow mt" href="#/study?mode=${c.due ? 'review' : 'quest'}&${scQ()}">${ring(pct, '', 'sm')}
         <span class="tx"><b>${t('today_goal')} · ${multiG ? n(pct) + '%' : n(doneToday) + '/' + n(goal)}</b><small>${c.due ? t('home_due', { n: c.due }) : t('home_no_due')}</small></span>
         <span class="playbtn">${I('play_arrow', 'fill')}</span></a>
-      ${NL ? `<div class="section-t">${t('continue_l')}</div>
+      ${useHsk ? '' : jadeCont()}
+      ${useHsk ? `<div class="section-t">${t('continue_l')}</div>
       <a class="card cont sm" href="#/hsk/${SC}/lesson/${nno}" style="--b:${lvc.color};--bd:${lvc.deep}">${WM(lvc.ch)}
         <div class="cont-row"><div class="cont-main"><div class="cont-eb">HSK ${SC} · ${t('lesson_n', { n: nno })}</div>
           <div class="cont-zh zh">${esc(NL.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="cont-tr">${esc(lessonName(NL))}</div>`}</div>
@@ -502,6 +593,26 @@
         <div class="cont-prog"><div class="mini-prog"><i style="width:${st.pct}%"></i></div><span>${st.pct}%</span></div></a>` : ''}
       <div class="tgrid mt ${boxes.length === 1 ? 'one' : ''}">${boxes.join('')}</div>`;
   }, 'home');
+
+  // Home "continue" for the Chinese course (the HSK 3.0 book course is students-only)
+  // Home shows "continue" for one course only: the one the learner opened a lesson of last
+  function lastCourse(c) { if (S.lastCourse !== c) { S.lastCourse = c; save(); } }
+  function jadeCont() {
+    // the level the learner is on: the highest one with a lesson opened (Level 1 for a newcomer)
+    const seen = Object.keys(S.jadeSeen || {}).concat(Object.keys(S.jadeBest || {}));
+    const lv = Math.max(1, ...JADE_LEVELS.filter(l => seen.some(c => c.startsWith('L' + l + '-'))));
+    const D = jadeD(lv);
+    if (!D) { if (jadeCont.ld !== lv) { jadeCont.ld = lv; loadScript('data/jade' + lv + '.js').then(() => { if (/^#\/?$/.test(location.hash || '#/')) render(); }, () => {}); } return ''; }
+    const P = D.plan.filter(p => jLesson(D, p.code));
+    const p = P.find(x => !jLocked(D, x.code) && !jState(x.code, jLesson(D, x.code)).passed) || P[P.length - 1];
+    const L = jLesson(D, p.code), st = jState(p.code, L);
+    return `<div class="section-t">${t('continue_l')}</div>
+      <a class="card cont sm" href="#/jade/${lv}/${p.code}" style="--b:#2f9a70;--bd:#17664a">${WM('学')}
+        <div class="cont-row"><div class="cont-main"><div class="cont-eb">${t('jd_title')} · ${p.test ? t('jd_test') : p.review ? t('jd_review') : t('lesson_n', { n: +p.code.slice(3) })}</div>
+          <div class="cont-zh zh">${esc(p.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="cont-tr">${esc(p.my)}</div>`}</div>
+          <span class="cont-go">${I('play_arrow', 'fill')}</span></div>
+        <div class="cont-prog"><div class="mini-prog"><i style="width:${st.pct}%"></i></div><span>${st.pct}%</span></div></a>`;
+  }
 
   /* ================= LEARN: HSK 1–9 book panels ================= */
   // colours follow the HSK 3.0 《新HSK教程》 covers (FLTRP, 2026): 1 red, 2 yellow, 3 orange, 4 green, 5 purple, 6 blue.
@@ -532,7 +643,36 @@
   const lvInfo = L => { const T = (LEVEL_INFO[L.lv] || {}).total; return `${L.n.toLocaleString('en')} words` + (T ? ` · ${T} lessons` : ''); };
   // book audio/video: a level can be in the app before its media exists (HSK_LEVELS[lv].audio === false) — then no play buttons
   const hasAudio = () => (LEVEL_INFO[CUR] || {}).audio !== false;
+  // HSK 3.0 (book) course: for our classroom students only. Until class codes exist, only the admin opens it —
+  // the flag is set on a device once the admin page loads the code list (the Firestore rules let only the admin do that).
+  const hskOpen = () => { if (OPEN_ALL) return true; try { return localStorage.getItem('hskmm.hskopen') === '1'; } catch (e) { return false; } };
   route('/learn', () => {
+    setScope(1);
+    const row = (href, act, ch, b, bd, title, sub, locked) => `<a class="lvrow crsrow ${locked ? 'locked' : ''}" ${href ? `href="${href}"` : `data-act="${act}"`} style="--b:${b};--bd:${bd}">
+        <span class="wm" aria-hidden="true">${ch}</span><span class="lvnum zh">${ch}</span>
+        <span class="lvtx"><b>${title}</b><span>${sub}</span></span><span class="go">${I(locked ? 'lock' : 'arrow_forward')}</span></a>`;
+    const open = hskOpen();
+    $app.innerHTML = `
+      <div class="page-title"><h1>${t('crs_title')}</h1></div>
+      <p class="muted" style="margin:-8px 2px 16px">${t('crs_sub')}</p>
+      <div class="lvlist">
+        ${row('#/jade', '', '学', '#2f9a70', '#17664a', t('jd_title'), t('jd_card_sub'), false)}
+        ${row(open ? '#/hsk' : '', 'hsk_locked', '书', '#8a6a3c', '#5e4524', t('crs_hsk'), t(open ? 'crs_hsk_sub' : 'hsk_students_only'), !open)}
+      </div>`;
+  }, 'learn');
+  route('/jade', () => {
+    const lvRow = L => { const ok = JADE_LEVELS.includes(L.lv);
+      return `<a class="lvrow ${ok ? '' : 'locked'}" ${ok ? `href="#/jade/${L.lv}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
+        <span class="wm" aria-hidden="true">${L.ch}</span><span class="lvnum zh">${L.ch}</span>
+        <span class="lvtx"><b>${t('jd_level', { n: L.lv })}${ok ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${L.n.toLocaleString('en')} words · ${[20, 20, 20, 40, 40, 40, 50, 50, 50][L.lv - 1]} lessons</span></span>
+        <span class="go">${I(ok ? 'arrow_forward' : 'lock')}</span></a>`; };
+    const seen = new Set(), lv = LEVELS.filter(L => !seen.has(L.lv) && seen.add(L.lv));
+    $app.innerHTML = `${header(t('jd_title'), '#/learn')}
+      <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('jd_list_sub')}</p>
+      <div class="lvlist">${lv.map(lvRow).join('')}</div>`;
+  }, 'learn');
+  route('/hsk', () => {
+    if (!hskOpen()) { toast(t('hsk_students_only'), 'lock'); return goReplace('/learn'); }
     setScope(1);
     const book = L => {
       const ready = lvReady(L);
@@ -551,11 +691,12 @@
         <span class="wm" aria-hidden="true">${L.ch}</span>
         <span class="lvnum zh">${L.ch}</span>
         <span class="lvtx"><b>HSK ${lvName(L)}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${lvInfo(L)}</span></span>
-        <span class="go">${I(ready && !(GUEST && L.lv !== 1) ? 'arrow_forward' : 'lock')}</span></a>`;
+        <span class="go">${I(ready && !(GUEST && !OPEN_ALL && L.lv !== 1) ? 'arrow_forward' : 'lock')}</span></a>`;
     };
     const groups = [['band_found', 'band_found_sub', [0, 1, 2]], ['band_mid', 'band_mid_sub', [3, 4, 5]], ['band_adv', 'band_adv_sub', [6, 7, 8]]];
     $app.innerHTML = `
-      <div class="page-title title-row"><div><div class="eyebrow">HSK 1–9 · 2025 syllabus</div><h1>${t('levels_title')}</h1></div>
+      ${header(t('crs_hsk'), '#/learn')}
+      <div class="page-title title-row"><div><div class="eyebrow">《新HSK教程》</div><h1>${t('levels_title')}</h1></div>
         <div class="viewtoggle" role="group" aria-label="View">
           <button class="${view === 'list' ? 'on' : ''}" data-act="lview" data-v="list" aria-label="${t('view_list')}">${I('view_agenda')}</button>
           <button class="${view === 'grid' ? 'on' : ''}" data-act="lview" data-v="grid" aria-label="${t('view_grid')}">${I('grid_view')}</button></div></div>
@@ -677,15 +818,15 @@
   const LV_BOOKN = { 2: 210, 3: 488 };
   const LV_VOLS = lv => (LEVELS.find(x => x.lv === lv) || {}).ab ? [{ vol: 'A', id: lv + 'A' }, { vol: 'B', id: lv + 'B' }] : [];
   route('/hsk/:lv', (lv) => {
-    if (!READY[+lv]) return go('/learn');
+    if (!READY[+lv]) return go('/hsk');
     setLevel(lv); setScope(lv); S.curLv = SC; save();
     const c = counts(), seen = c.known + c.learning, L = LEVELS.find(x => x.lv === SC);
     const row = (href, tint, icon, ch, title, sub, extra = '') => `<a class="card row-link tinted ${tint}" href="${href}">${WM(ch)}<div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span>${extra}</div>${go_}</a>`;
-    const saved = S.saved.filter(id => BY_ID[id] && BY_ID[id].lv === SC).length;
+    const saved = S.saved.filter(k => BY_KEY[k] && BY_KEY[k].lv === SC).length;
     const total = lvTotal(SC);
-    const pl = SC >= 2 && !PREM() && !GUEST, pr = (html, on) => on && pl ? html.replace('<a class="card row-link', '<a class="card row-link plocked').replace(go_, `<span class="crown">${I('workspace_premium', 'fill')}</span>`) : html;
+    const pl = SC >= 2 && !ACC() && !GUEST, pr = (html, on) => on && pl ? html.replace('<a class="card row-link', '<a class="card row-link plocked').replace(go_, `<span class="crown">${I('workspace_premium', 'fill')}</span>`) : html;
     $app.innerHTML = `
-      ${header('HSK ' + SC, '#/learn')}
+      ${header('HSK ' + SC, '#/hsk')}
       <div class="card hero-book" style="${lvColor()}">${WM(L.ch)}
         <div style="font-size:12px;opacity:.85;letter-spacing:.1em;font-weight:800">HSK ${SC} · 2025 SYLLABUS</div>
         <div class="zh" style="font-size:${SC === 1 ? 38 : 34}px;font-weight:900;margin:6px 0">${LV_HERO[SC] || ''}</div>
@@ -706,7 +847,7 @@
 
   /* ---------- lessons ---------- */
   const lessonName = L => S.settings.lang === 'zh' ? L.zh : S.settings.lang === 'en' ? L.en : L.my;
-  const lessonLabel = L => (SC === 'all' ? 'HSK ' + (L.lv || 1) + ' · ' : '') + t('lesson_n', { n: L.no || L.n });
+  const lessonLabel = L => (SCALL() ? 'HSK ' + (L.lv || 1) + ' · ' : '') + t('lesson_n', { n: L.no || L.n });
   const lessonLearned = L => L.ids.filter(id => card(id)).length;
   // a native dropdown; opts = [[value, label, disabled?]]; changing it fires data-act with el.dataset.v = value
   // pickers: up to 5 options → a row of pills; more → a button that opens a bottom sheet
@@ -769,7 +910,7 @@
     let ids;
     if (mode === 'review') ids = due;
     else if (mode === 'new') ids = fresh.slice(0, 10);
-    else if (mode === 'saved') ids = S.saved.filter(id => WORDS.some(w => w.id === id));
+    else if (mode === 'saved') ids = WORDS.filter(w => S.saved.includes(wk(w))).map(w => w.id);
     else if (mode === 'lesson') { const L = LESSONS.find(x => x.n === +q.l) || LESSONS[0]; ids = L.ids.slice(); }
     else if (mode === 'random') ids = shuffle(WORDS.map(w => w.id)).slice(0, 20);
     else if (mode === 'az') {
@@ -792,11 +933,11 @@
     if (s.i >= s.ids.length && s.again.length) { s.ids = s.ids.concat(shuffle(s.again)); s.again = []; }
     if (s.i >= s.ids.length) return drawDone();
     const w = BY_ID[s.ids[s.i]];
-    const saved = S.saved.includes(w.id);
+    const saved = S.saved.includes(wk(w));
     const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     const titles = { quest: 's_quest', new: 's_new', review: 's_review', saved: 's_saved', random: 'random_words', az: 'az_order' };
     const sL = LESSONS.find(x => x.n === s.l);
-    const ttl = s.mode === 'lesson' ? (sL ? (SC !== 'all' && SC > 1 ? 'HSK ' + SC + ' · ' : '') + lessonLabel(sL) : '') : t(titles[s.mode] || 'fc');
+    const ttl = s.mode === 'lesson' ? (sL ? (!SCALL() && SC > 1 ? 'HSK ' + SC + ' · ' : '') + lessonLabel(sL) : '') : t(titles[s.mode] || 'fc');
     $app.innerHTML = `
       ${header(`${ttl} <span class="muted" style="font-weight:500">· ${n(Math.min(s.done + 1, s.total))}/${n(s.total)}</span>`, '#/', `<button class="iconbtn ${saved ? 'on' : ''}" data-act="save" data-id="${w.id}">${I('bookmark', saved ? 'fill' : '')}</button>`)}
       <div class="toprog"><i style="width:${pct}%"></i></div>
@@ -813,7 +954,7 @@
   const STAR = w => w && w.extra ? `<sup class="star" title="${t('extra_word_sub', { lv: String(w.lv || 1) })}">*</sup>` : '';
   function frontHtml(w) {
     return `<div class="card fc" data-act="flip">${WM(w.hz.slice(0, 1))}
-      <span class="tag no">HSK ${w.lv} · ${t('lesson_n', { n: w.lesson })}</span>
+      <span class="tag no">${esc(wPlace(w))}</span>
       <div class="big">${esc(w.hz)}${STAR(w)}</div>${pyHtml(w)}
       <button class="round" data-act="speak" data-text="${esc(w.hz)}" aria-label="audio">${I('volume_up')}</button>
       <a class="pill mt" href="#/write/${w.id}" data-stop="1">${I('draw')} ${t('write_it').replace('✎ ', '')}</a>
@@ -837,7 +978,7 @@
   function drawDone() {
     const s = session, r = dayRec();
     $app.innerHTML = `
-      ${header(t('done'), SC === 'all' ? '#/explore' : '#/hsk/' + SC + '/cards')}
+      ${header(t('done'), SCALL() ? '#/explore' : '#/hsk/' + SC + '/cards')}
       <div class="card score"><div style="font-size:48px">🎉</div><div class="num">${n(s.done)}</div>
         <div class="muted">${t('cards_done')}</div><div class="mt">${t('today_total')} <b>${n(r.learned + r.reviewed)}</b> / ${n(S.settings.dailyGoal)}</div></div>
       <div class="grid2 mt"><a class="btn ghost" href="#/study?mode=${s.mode === 'lesson' || s.mode === 'random' || s.mode === 'az' ? s.mode + (s.l ? '&l=' + s.l : '') : 'new'}&fresh=1&${scQ()}">${t('again_set')}</a><a class="btn" href="#/quiz?${scQ()}${s.mode === 'lesson' ? '&l=' + s.l : ''}">${t('do_quiz')}</a></div>
@@ -850,7 +991,7 @@
   const matchQ = (w, q) => { if (!q) return true; const qp = plain(q); return w.hz.includes(q) || (qp && w.pyPlain.replace(/v/g, 'u').includes(qp)) || w.en.toLowerCase().includes(q) || w.my.includes(q); };
   const wordRows = (list, emptyMsg, showLevel) => `<div class="card" style="padding:4px 14px"><div class="words">
       ${list.length ? list.map(w => `<a class="wrow" href="#/word/${w.id}"><span class="hz">${esc(w.hz)}${STAR(w)}</span>
-        <span class="mid"><span class="py">${esc(w.py)}${showLevel ? ` · <span class="lvtag">HSK ${w.level}</span>` : ''}</span><div class="mm">${esc(w.my)}</div><div class="en">${esc(w.en)}</div></span>
+        <span class="mid"><span class="py">${esc(w.py)}${showLevel ? ` · <span class="lvtag">${w.real ? t('jd_real_tag') : 'HSK ' + w.level}</span>` : ''}</span><div class="mm">${esc(w.my)}</div><div class="en">${esc(w.en)}</div></span>
         ${w.lessons ? `<span class="lnums" title="${t('lesson_n', { n: w.lessons.join(', ') })}">${w.lessons.map(x => `<i>${n(x)}</i>`).join('')}</span>` : ''}${w.extra ? `<span class="xbadge" title="${t('extra_word_sub', { lv: String(w.lv) })}">${t('extra_word')}</span>` : ''}
         <span class="dot ${status(w.id)}"></span></a>`).join('') : `<div class="empty">${emptyMsg}</div>`}
     </div></div>`;
@@ -913,17 +1054,18 @@
   route('/words', () => go('/dict'), null);
   route('/saved', (q) => {
     if (q.sc) setScope(q.sc);
-    const list = S.saved.map(id => BY_ID[id]).filter(w => w && (SC === 'all' || w.lv === SC));
-    $app.innerHTML = `${header(t('saved_title') + (SC === 'all' ? '' : ' · HSK ' + SC), scBack())}<div class="muted" style="font-size:12.5px;margin:0 4px 8px">${t('n_words', { n: list.length })}</div>${wordRows(list, t('save_hint', { i: I('bookmark', 'inl') }), false)}`;
+    const list = S.saved.map(k => BY_KEY[k]).filter(w => w && (SC === 'all' || (SC === 'jade' ? w.jade : w.lv === SC && !w.jade)));
+    $app.innerHTML = `${header(t('saved_title') + scTitle(), scBack())}<div class="muted" style="font-size:12.5px;margin:0 4px 8px">${t('n_words', { n: list.length })}</div>${wordRows(list, t('save_hint', { i: I('bookmark', 'inl') }), false)}`;
   }, 'learn');
 
   /* ================= WORD DETAIL ================= */
   route('/word/:id', (id) => {
     const w = BY_ID[id]; if (!w) return go('/dict');
-    const LW = LV[w.lv].words, wi = LW.indexOf(w);
-    const saved = S.saved.includes(w.id), st = status(w.id);
+    const LW = w.real ? JADE_ALL.filter(x => x.real) : w.jade ? JW[w.lv] : LV[w.lv].words, wi = LW.indexOf(w);
+    const saved = S.saved.includes(wk(w)), st = status(w.id);
     $app.innerHTML = `
-      ${header(`HSK ${w.lv} · ${t('lesson_n', { n: (w.lessons || [w.lesson]).join(', ') })}${w.extra ? ` <span class="xbadge">${t('extra_word')}</span>` : ''}`, '#/hsk/' + w.lv + '/words', `<button class="iconbtn ${saved ? 'on' : ''}" data-act="save" data-id="${w.id}">${I('bookmark', saved ? 'fill' : '')}</button>`)}
+      ${header(`${esc(wPlace(w))}${w.real ? ` <span class="xbadge">${t('jd_real_tag')}</span>` : ''}${w.extra ? ` <span class="xbadge">${t('extra_word')}</span>` : ''}`, '#/hsk/' + w.lv + '/words', `<button class="iconbtn ${saved ? 'on' : ''}" data-act="save" data-id="${w.id}">${I('bookmark', saved ? 'fill' : '')}</button>`)}
+      ${w.warn ? `<div class="tip warn mt">${I('error')}<span>${t('jd_rude')}</span></div>` : ''}
       ${backHtml(w)}
       <div class="grid2 mt"><a class="btn ghost" href="#/write/${w.id}">${I('draw')} ${t('write_btn').replace('✎ ', '')}</a><button class="btn ghost" data-act="speak" data-text="${esc(w.hz)}">${I('volume_up')} ${t('listen_btn').replace('🔊 ', '')}</button></div>
       <div class="center mt"><span class="tag ${st === 'known' ? 'good' : ''}">${t('st_' + st)}</span></div>
@@ -941,25 +1083,25 @@
     if (q && q.sc) setScope(q.sc);
     if (q && q.l) { quizPool = 'lesson'; quizLesson = +q.l; }
     // came here through the lesson path (text → flashcards → quiz): the result screen offers "next" to the grammar part
-    quizFlow = q && q.l && SC !== 'all' ? { lv: +SC, n: +SC === 1 ? +q.l : +q.l % 100 } : null;
+    quizFlow = q && q.l && !SCALL() ? { lv: +SC, n: +SC === 1 ? +q.l : +q.l % 100 } : null;
     const c = counts();
-    const pools = [['all', WORDS.length], ['seen', c.known + c.learning], ['saved', S.saved.length], ['lesson', null]];
+    const pools = [['all', WORDS.length], ['seen', c.known + c.learning], ['saved', S.saved.length]].concat(SC === 'jade' ? [] : [['lesson', null]]);
     $app.innerHTML = `
-      ${header(t('quiz') + (SC === 'all' ? '' : ' · HSK ' + SC), scBack())}
+      ${header(t('quiz') + scTitle(), scBack())}
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
         <div><div class="section-t" style="margin:0">XP</div><div style="font-size:26px;font-weight:800">${n(S.xp)}</div></div>
         <div class="center"><div class="section-t" style="margin:0">${t('best')}</div><div style="font-size:26px;font-weight:800">${n(S.quizBest)}/${n(10)}</div></div></div></div>
       ${quizPool === 'lesson' ? `<div class="card tinted mint mt" style="font-size:14px">${I('checklist')} ${t('q_lesson_all')}</div>` : `<div class="section-t">${t('q_types')}</div>
       <div class="checks">${QTYPES.map(k => `<label class="check ${quizTypes.includes(k) ? 'on' : ''}" data-act="qtype" data-k="${k}">${I(quizTypes.includes(k) ? 'check_circle' : 'radio_button_unchecked', quizTypes.includes(k) ? 'fill' : '')}<span><b>${t('q_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('qs_' + k)}</span></span></label>`).join('')}</div>`}
       <div class="section-t">${t('q_pool')}</div>
-      ${dropdown('qpool', pools.map(([k, c2]) => [k, (k === 'all' ? (SC === 'all' ? t('pool_all_any') : t('pool_all', { lv: String(SC) })) : t('pool_' + k)) + (c2 == null ? '' : ` (${n(c2)})`)]), quizPool)}
+      ${dropdown('qpool', pools.map(([k, c2]) => [k, (k === 'all' ? (SCALL() ? t('pool_all_any') : t('pool_all', { lv: String(SC) })) : t('pool_' + k)) + (c2 == null ? '' : ` (${n(c2)})`)]), quizPool)}
       ${quizPool === 'lesson' ? lessonChips('qlesson', quizLesson) : ''}
       <button class="btn block mt" data-act="qstart">${t('q_start')}</button>`;
   }, 'learn');
   function poolIds() {
     if (quizPool === 'lesson') return (LESSONS.find(x => x.n === quizLesson) || LESSONS[0]).ids.slice();
     if (quizPool === 'seen') { const ids = WORDS.filter(w => card(w.id)).map(w => w.id); if (ids.length >= 4) return ids; toast(t('pool_few_seen'), 'warn'); }
-    if (quizPool === 'saved') { if (S.saved.length >= 4) return S.saved.slice(); toast(t('pool_few_saved'), 'warn'); }
+    if (quizPool === 'saved') { const sv = S.saved.map(k => BY_KEY[k]).filter(Boolean).map(w => w.id); if (sv.length >= 4) return sv; toast(t('pool_few_saved'), 'warn'); }
     return WORDS.map(w => w.id);
   }
   function distractors(w, k, key) {
@@ -1034,7 +1176,7 @@
     const first = !qz.rev || qz.i < qz.firstN;
     if (ok && first) qz.score++; else if (!ok && first) qz.wrong.push(q.w.id);
     if (!ok && qz.rev) (qz.redo = qz.redo || []).push({ id: q.w.id, type: q.type });
-    if (!ok && card(q.w.id)) { S.cards[q.w.id].due = today(); S.cards[q.w.id].box = Math.min(S.cards[q.w.id].box, 1); save(); }
+    { const qc = card(q.w.id); if (!ok && qc) { qc.due = today(); qc.box = Math.min(qc.box, 1); save(); } }
     if (ok) speak(q.w.hz);
     drawQ(q.type === 'type' ? null : +val);
   }
@@ -1177,7 +1319,7 @@
       <div class="card glock">${WM('复')}<span class="glicon">${I('history_edu', 'fill')}</span>
         <h3>${t('rv_head', { n: L.n })}</h3><p>${t('rv_tx', { n: Math.min(15, reviewIds(CUR, L.n).length) })}</p>
         <button class="btn block" data-act="rv_start" data-n="${L.n}">${I('play_arrow', 'fill')} ${t('rv_go')}</button>
-        ${PREM() ? `<button class="btn ghost block mt" data-act="rv_skip" data-n="${L.n}">${I('workspace_premium', 'fill')} ${t('rv_skip')}</button>` : ''}</div>`;
+        ${ACC() ? `<button class="btn ghost block mt" data-act="rv_skip" data-n="${L.n}">${JPLUS ? I('workspace_premium', 'fill') + ' ' + t('rv_skip') : t('rv_skip_test')}</button>` : ''}</div>`;
   }
   function startReview(no) {
     const ids = reviewIds(CUR, no).slice(0, 15), types = ['meaning', 'reverse', 'listen', 'pinyin'];
@@ -1252,8 +1394,8 @@
     $app.innerHTML = top + body;
     if (lessonTab === 'bonus') bindBonus();
   }
-  route('/hsk/:lv/lesson/:n', (lv, n) => { setLevel(lv); lessonRoute(n, null); }, 'learn');
-  route('/hsk/:lv/lesson/:n/:part', (lv, n, part) => { setLevel(lv); lessonRoute(n, part); }, 'learn');
+  route('/hsk/:lv/lesson/:n', (lv, n) => { setLevel(lv); lastCourse('hsk'); lessonRoute(n, null); }, 'learn');
+  route('/hsk/:lv/lesson/:n/:part', (lv, n, part) => { setLevel(lv); lastCourse('hsk'); lessonRoute(n, part); }, 'learn');
 
   // 热身: match the photos with the words (tap a photo, then a word)
   let wu = null;
@@ -1330,7 +1472,8 @@
       <div class="card mt"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b class="zh" style="font-size:18px">${esc(B.title)}</b><div class="muted" style="font-size:13.5px">${esc(B.titleMy)}</div></div>
         <div class="ltoggles" style="margin:0"><button class="chip ${lessonShowPy ? 'on' : ''}" data-act="bpy">Pinyin</button><button class="chip ${lessonShowTr ? 'on' : ''}" data-act="btr">${t('l_tr')}</button></div></div>
         <p class="muted" style="font-size:12.5px;margin:8px 0 0">${t('l_bonus_hint')}</p>
-        <div id="tscript" class="tscript ${lessonShowPy ? '' : 'nopy'} ${lessonShowTr ? '' : 'notr'}">${B.lines.map(l => l.drill ? drill(l) : line(l)).join('')}</div></div>`;
+        <div id="tscript" class="tscript ${lessonShowPy ? '' : 'nopy'} ${lessonShowTr ? '' : 'notr'}">${B.lines.map(l => l.drill ? drill(l) : line(l)).join('')}</div></div>
+      ${CUR === 1 && B === LBONUS[1] ? `<div class="card mt tinted sky">${WM('拼')}<div class="section-t" style="margin:0 0 6px">${I('record_voice_over')} ${t('jd_pinyin_more_h')}</div><p style="margin:0;line-height:1.7">${t('jd_pinyin_more')}</p>${jPinyinBtn()}</div>` : ''}`;
   }
   let userScroll = 0;
   window.addEventListener('touchmove', () => { userScroll = Date.now(); }, { passive: true });
@@ -1404,19 +1547,236 @@
   }
   function rerenderKeep() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
+
+  /* ================= Jade 课程 — the app's own curriculum (Level 1–9, 2025 syllabus) =================
+     Data: data/jadeN.js (window.JADEN = { plan, lessons, people }) loads when a Jade page opens.
+     Scores: S.jadeBest / S.jadeTot keyed by lesson code (L1-01 …). Same 90% rule as the book lessons;
+     Jade+ opens every lesson. Not tied to the book's word lists or tools (yet). */
+  const JADE_LEVELS = [1, 2, 3, 4, 5];
+  const jadeD = lv => window['JADE' + lv];
+  // a level page needs that level's data and the levels before it (the first lesson of a level waits on the last level's test)
+  function jadeNeed(lv) {
+    const need = JADE_LEVELS.filter(l => l <= lv && !jadeD(l));
+    if (!need.length) return true;
+    const cur = location.hash;
+    $app.innerHTML = `<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    Promise.all(need.map(l => loadScript('data/jade' + l + '.js'))).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  const jLesson = (D, code) => D.lessons.find(x => x.code === code);
+  function jState(code, L) {
+    const best = (S.jadeBest || {})[code], tot = (S.jadeTot || {})[code] || (L ? L.exercises.length : 0);
+    const r = best == null ? 0 : tot ? Math.min(1, best / tot) : 1;
+    return { pct: Math.round(r * 100), passed: r >= PASS, started: best != null };
+  }
+  // a lesson opens when the one before it (in plan order) is passed with 90%+, or with Jade+
+  function jLocked(D, code) {
+    if (ACC()) return false;
+    const P = D.plan.filter(p => jLesson(D, p.code)), i = P.findIndex(p => p.code === code);
+    if (i < 0) return false;
+    if (i === 0) {   // first lesson of Level 2+: open once the level before is passed (its test) or this lesson was started
+      const PD = jadeD(D.level - 1); if (!PD) return false;
+      const PP = PD.plan.filter(p => jLesson(PD, p.code)), last = PP.length && jLesson(PD, PP[PP.length - 1].code);
+      return !!last && !jState(last.code, last).passed && !jState(code, jLesson(D, code)).started;
+    }
+    const prev = jLesson(D, P[i - 1].code);
+    return !jState(prev.code, prev).passed && !jState(code, jLesson(D, code)).started;
+  }
+  const jPinyinBtn = () => { const T = (window.HSK_TOOLS || []).find(x => x.id === 'pinyin');
+    return T && !T.locked ? `<a class="btn ghost block mt" href="#/tool/pinyin">${I('record_voice_over')} ${t('jd_pinyin_tool')}</a>`
+      : `<button class="btn ghost block mt" data-act="soon_tool">${I('record_voice_over')} ${t('jd_pinyin_tool')}</button>`; };
+
+  route('/jade/:lv', (lv) => {
+    lv = +lv; if (!JADE_LEVELS.includes(lv)) return goReplace('/learn');
+    if (!jadeNeed(lv)) return;
+    const D = jadeD(lv);
+    $app.innerHTML = `${header(t('jd_title') + ' · ' + t('jd_level', { n: lv }), '#/jade')}
+      <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('jd_list_sub')}</p>
+      <div class="lessonlist">${D.plan.map((p, k) => {
+        const L = jLesson(D, p.code), ok = !!L, lk = ok && jLocked(D, p.code), open = ok && !lk, st = ok ? jState(p.code, L) : null;
+        const ph = p.part && (k === 0 || D.plan[k - 1].part !== p.part) ? `<div class="section-h" style="margin:${k ? 18 : 4}px 2px 8px">${esc(t('jd_level', { n: p.part }))}</div>` : '';
+        const num = p.test ? I('emoji_events') : p.review ? I('replay') : n(+p.code.slice(3));
+        return `${ph}<a class="lessonrow ${ok ? '' : 'dim'} ${ok && !open ? 'locked' : ''}" ${open ? `href="#/jade/${lv}/${p.code}"` : `data-act="${ok ? 'lesson_locked' : 'soon'}"`}>
+          <span class="lnum">${num}</span>
+          <span class="ltx"><b class="zh">${esc(p.zh)}</b>${S.settings.lang === 'zh' ? '' : `<span class="ltr">${esc(p.my)}</span>`}
+          ${ok ? `<span class="lprog"><span class="mini-prog"><i style="width:${st.pct}%"></i></span><em>${st.pct}%</em></span>` : `<span>${t('coming_soon')}</span>`}</span>
+          ${open ? I('chevron_right') : I('lock')}</a>`;
+      }).join('')}</div>`;
+  }, 'learn');
+  const JPARTS = [['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['talk', 'forum', '说', 'peach'], ['practice', 'edit_note', '练', 'mint']];
+  let jx = null, jxShowPy = true, jxShowTr = true;
+  function jadeLesson(lv, code, part) {
+    lv = +lv; if (!JADE_LEVELS.includes(lv)) return goReplace('/learn');
+    if (!jadeNeed(lv)) return;
+    const D = jadeD(lv), L = jLesson(D, code);
+    if (!L) return goReplace('/jade/' + lv);
+    lastCourse('jade'); if (!(S.jadeSeen || {})[code]) { S.jadeSeen = Object.assign({}, S.jadeSeen, { [code]: 1 }); save(); }
+    if (jLocked(D, code)) { toast(t('l_locked'), 'lock'); return goReplace('/jade/' + lv); }
+    const base = '#/jade/' + lv + '/' + code;
+    const has = k => k === 'vocab' ? L.words.length : k === 'grammar' ? L.grammar.length : k === 'talk' ? ((L.real && L.real.length) || L.swap.length || (L.talk && L.talk.length)) : k === 'text' ? L.texts.length : true;
+    if (jx && jx.code !== code) jx = null;
+    const title = L.test ? t('jd_test') : L.review ? t('jd_review') : t('lesson_n', { n: +code.slice(3) });
+    if (!part) {
+      const best = (S.jadeBest || {})[code];
+      const sub = {
+        vocab: t('n_words', { n: L.words.length }) + (L.star && L.star.length ? ' · ★' + n(L.star.length) : ''),
+        text: t('jd_text_n', { n: L.texts.length }),
+        grammar: L.grammar.map(g => g.t.split(' — ')[0]).join(' · '),
+        talk: t('jd_talk_sub'),
+        practice: t('l_practice_n', { n: L.exercises.length }) + (best != null ? ' · ' + t('l_best', { n: best }) : '')
+      };
+      const intro = L.intro ? `<div class="card mt">${WM('拼')}<p class="muted" style="margin:0;font-size:14px;line-height:1.7">${esc(L.intro.more)}</p>${jPinyinBtn()}</div>` : '';
+      $app.innerHTML = `${header(t('jd_title') + ' · ' + title, '#/jade/' + lv)}
+        <div class="card hero-book lhero jadehero">${WM('学')}
+          <div class="zh" style="font-size:30px;font-weight:900">${esc(L.zh)}</div>
+          <div style="opacity:.92">${esc(L.py)}</div></div>
+        <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals"><li>${esc(L.cando)}</li></ul></div>
+        <div class="list mt">${JPARTS.filter(([k]) => has(k)).map(([k, ic, ch, tint]) => `<a class="card row-link tinted ${tint}" href="${base}/${k}">${WM(ch)}<div class="bubble">${I(ic)}</div><div class="tx"><b>${t(k === 'talk' ? 'jd_talk' : 'l_' + k)}</b><span>${esc(sub[k])}</span></div>${go_}</a>`).join('')}</div>
+        ${intro}`;
+      return;
+    }
+    if (!has(part)) return goReplace(base.slice(1));
+    const top = header(`${t(part === 'talk' ? 'jd_talk' : 'l_' + part)} <span class="muted" style="font-weight:500">· ${title}</span>`, base);
+    const pyL = s => jxShowPy ? `<div class="dpy">${esc(s)}</div>` : '';
+    const trL = s => jxShowTr && S.settings.lang !== 'zh' ? `<div class="dtr">${esc(s)}</div>` : '';
+    const toggles = `<div class="ltoggles"><button class="chip ${jxShowPy ? 'on' : ''}" data-act="jpy">Pinyin</button>${S.settings.lang === 'zh' ? '' : `<button class="chip ${jxShowTr ? 'on' : ''}" data-act="jtr">${t('l_tr')}</button>`}</div>`;
+    let body = '';
+    if (part === 'vocab') {
+      body = `<p class="muted vintro">${t('l_vocab_sub')}</p>${toggles}<div class="card dlg"><div class="vgrid">${L.words.map((v, i) => `<div class="vcard" data-act="speak" data-text="${esc(v.hz)}">
+          <div class="vmain"><span class="vno">${lnum(i)}</span>
+          <div class="vword"><div class="vpy">${esc(v.py)}</div><div class="vhz zh">${esc(v.hz)}</div></div>
+          <div class="vmy"><span class="vpos">${esc(v.pos)}</span><div>${esc(v.my)}</div></div></div>
+          <div class="vex" data-act="speak" data-text="${esc(v.ex.zh)}">${pyL(v.ex.py)}<div class="zh">${esc(v.ex.zh).split(esc(v.hz)).join(`<b>${esc(v.hz)}</b>`)}</div>${trL(v.ex.my)}</div></div>`).join('')}</div></div>
+        ${L.star && L.star.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">★ ${t('jd_star')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_star_sub')}</p>
+          ${L.star.map(s => `<div class="prow" data-act="speak" data-text="${esc(s.hz)}"><span class="zh">${esc(s.hz)}</span><span class="muted">${esc(s.py)}</span><span>${esc(s.my)}</span></div>`).join('')}</div>` : ''}
+        <a class="btn block mt" href="${base}/text">${t('l_to_text')} ${I('arrow_forward')}</a>`;
+    } else if (part === 'text') {
+      const P = D.people || {};
+      body = toggles + L.texts.map((T, i) => `<div class="card dlg" data-blk="j${i}">
+          <div class="dlg-h"><b>${esc(T.title.split(' · ')[0])}</b><span class="muted">${esc(T.title.split(' · ')[1] || '')}</span><button class="trackbtn" data-act="jplay" data-i="${i}">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button></div>
+          <p class="scene">${esc(T.scene)}</p>
+          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
+            <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}</div>`).join('')
+        + `<a class="btn block mt" href="${base}/${has('grammar') ? 'grammar' : 'practice'}">${t('next')} ${I('arrow_forward')}</a>`;
+    } else if (part === 'grammar') {
+      body = toggles + L.grammar.map((G, i) => `<div class="card gram mt">
+        <div class="gh"><span class="gnum">${n(i + 1)}</span><div><b>${esc(G.t)}</b></div></div>
+        <div class="pattern zh">${esc(G.pattern)}${G.patmy ? `<div class="patmy">${esc(G.patmy)}</div>` : ''}</div>
+        ${G.explain.map(p => `<p class="gx">${esc(p)}</p>`).join('')}
+        <div class="gex">${G.ex.map(e => `<div class="exl" data-act="speak" data-text="${esc(e.zh)}">${I('volume_up')}<div>${pyL(e.py)}<div class="zh dzh">${esc(e.zh)}</div>${trL(e.my)}</div></div>`).join('')}</div>
+        ${G.cmp ? `<div class="tip">${I('compare_arrows')}<span>${esc(G.cmp)}</span></div>` : ''}
+        ${G.err.map(e => `<div class="tip warn">${I('error')}<span><s class="zh">${esc(e.wrong)}</s> → <b class="zh">${esc(e.right)}</b> — ${esc(e.my)}</span></div>`).join('')}</div>`).join('')
+        + `<a class="btn block mt" href="${base}/talk">${t('next')} ${I('arrow_forward')}</a>`;
+    } else if (part === 'talk') {
+      const P = D.people || {};
+      const talkDlg = (L.talk || []).map((T, i) => `<div class="card dlg mt" data-blk="t${i}">
+          <div class="dlg-h"><b>${esc(T.title)}</b><button class="trackbtn" data-act="jplay" data-i="${i}" data-src="talk">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button></div>
+          ${T.note ? `<p class="scene">${esc(T.note)}</p>` : ''}
+          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
+            <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}</div>`).join('');
+      body = toggles + (L.swap.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 8px">${I('swap_horiz')} ${t('jd_swap')}</div>
+          ${L.swap.map(s => `<div class="exl" data-act="speak" data-text="${esc(s.b.split(' / ')[0])}">${I('volume_up')}<div><div class="zh dzh">${esc(s.a)} → ${esc(s.b)}</div>${s.my ? `<div class="dtr">${esc(s.my)}</div>` : ''}</div></div>`).join('')}</div>` : '')
+        + (L.real ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">${I('forum')} ${t('jd_talk')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_talk_note')}</p>
+          ${L.real.map(r => `<div class="exl" data-act="speak" data-text="${esc(r.zh.replace(/[（(][^）)]*[）)]/g, ''))}">${I('volume_up')}<div><b class="zh dzh">${esc(r.zh)}</b><div class="dtr">${esc(r.my)}</div></div></div>`).join('')}</div>` : '')
+        + (talkDlg ? `<div class="section-t" style="margin:18px 4px 0">${I('chat')} ${t('jd_talk_dlg')}</div>${talkDlg}` : '')
+        + (L.tip ? `<div class="tip mt">${I('record_voice_over')}<span><b>${t('jd_pron')}:</b> ${esc(L.tip)}</span></div>` : '')
+        + `<a class="btn block mt" href="${base}/practice">${t('l_practice')} ${I('arrow_forward')}</a>`;
+    } else body = jxHtml(L, base);
+    $app.innerHTML = top + body;
+  }
+  route('/jade/:lv/:code', (lv, code) => jadeLesson(lv, code, null), 'learn');
+  route('/jade/:lv/:code/:part', (lv, code, part) => jadeLesson(lv, code, part), 'learn');
+  function jxHtml(L, base) {
+    const E = L.exercises;
+    if (!jx) {
+      const best = (S.jadeBest || {})[L.code];
+      return `<div class="card mt center"><div class="big" style="font-size:44px">${I('edit_note')}</div>
+        <b>${t('l_practice_n', { n: E.length })}</b><p class="muted" style="font-size:13.5px">${t('jd_practice_sub')}</p>
+        ${best != null ? `<p class="muted">${t('l_best', { n: best })}</p>` : ''}
+        <button class="btn block" data-act="jxstart">${t('q_start')}</button></div>`;
+    }
+    if (jx.i >= E.length) {
+      const pass = jx.score / E.length >= PASS, D = jadeD(+L.code[1]), P = D.plan.filter(p => jLesson(D, p.code)), k = P.findIndex(p => p.code === L.code), nx = P[k + 1];
+      return `<div class="card mt center"><div style="font-size:42px;font-weight:900">${n(jx.score)}/${n(E.length)}</div>
+        <p>${t(jx.score === E.length ? 'l_perfect' : pass ? 'l_done' : 'jd_need90')}</p>
+        ${pass && nx ? `<a class="btn block" href="#/jade/${L.code[1]}/${nx.code}">${t('jd_next_lesson')} ${I('arrow_forward')}</a>` : pass && JADE_LEVELS.includes(+L.code[1] + 1) ? `<a class="btn block" href="#/jade/${+L.code[1] + 1}">${t('jd_title')} · ${t('jd_level', { n: +L.code[1] + 1 })} ${I('arrow_forward')}</a>` : ''}
+        <button class="btn ${pass && nx ? 'ghost' : ''} block mt" data-act="jxstart">${t('l_again')}</button>
+        <a class="btn ghost block mt" href="#/jade/${L.code[1]}">${t('jd_to_list')}</a></div>`;
+    }
+    const x = E[jx.i], ans = jx.answered;
+    let prompt = '', opts = '';
+    if (x.type === 'order') {
+      prompt = `<div class="muted">${t('l_ex_order')}</div><div class="fillq pq" style="font-size:17px">${esc(x.q)}</div>
+        <div class="orderbox zh">${jx.picked.length ? jx.picked.map((wi, k) => `<button class="tok on" data-act="jxun" data-k="${k}" ${ans ? 'disabled' : ''}>${esc(x.words[wi])}</button>`).join('') : `<span class="muted" style="font-size:14px">${t('l_ex_tap')}</span>`}</div>
+        <div class="tokpool zh">${jx.order.map(wi => jx.picked.includes(wi) ? '' : `<button class="tok" data-act="jxtok" data-w="${wi}" ${ans ? 'disabled' : ''}>${esc(x.words[wi])}</button>`).join('')}</div>`;
+      if (!ans) opts = `<button class="btn block mt" data-act="jxcheck" ${jx.picked.length === x.words.length ? '' : 'disabled'}>${t('check')}</button>`;
+    } else {
+      if (x.type === 'listen') prompt = `<div class="muted">${t('jd_ex_listen')}</div><button class="btn ghost mt" data-act="speak" data-text="${esc(x.q)}" style="margin:10px auto;display:flex">${I('volume_up', 'fill')} ${t('l_play')}</button>`;
+      else if (x.type === 'fill') prompt = `<div class="muted">${t('l_ex_fill')}</div><div class="zh fillq pq">${esc(x.q).replace(/＿＿/g, '<span class="blank">＿＿</span>')}</div>`;
+      else prompt = `<div class="fillq pq" style="font-size:17px">${esc(x.q)}</div>`;
+      const zhOpts = x.opts.every(o => /[一-鿿]/.test(o));
+      opts = `<div class="opts">${jx.oorder.map(k => `<button class="opt ${zhOpts ? 'zh' : ''} ${ans ? (k === x.ans ? 'is-right' : k === jx.pick ? 'is-wrong' : '') : ''}" data-act="jxpick" data-k="${k}" ${ans ? 'disabled' : ''} style="${zhOpts ? 'font-size:20px' : ''}">${esc(x.opts[k])}</button>`).join('')}</div>`;
+    }
+    const right = x.type === 'order' ? x.ans : x.type === 'listen' ? x.q + ' — ' + x.opts[x.ans] : x.opts[x.ans];
+    const fb = ans ? `<div class="feedback ${jx.ok ? 'ok' : 'no'}"><b>${t(jx.ok ? 'correct' : 'l_wrong')}</b>${jx.ok && x.type !== 'listen' ? '' : ` <span class="zh">${esc(right)}</span>`}</div>
+      <button class="btn block mt" data-act="jxnext">${t('next')}</button>` : '';
+    return `<div class="card mt"><div class="row" style="justify-content:space-between"><span class="muted">${n(jx.i + 1)}/${n(E.length)}</span><span class="pill">${n(jx.score)} ✓</span></div>
+      <div class="mini-prog" style="margin:8px 0 14px"><i style="width:${jx.i / E.length * 100}%"></i></div>${prompt}${opts}${fb}</div>`;
+  }
+  const jxCur = () => { const m = location.hash.match(/#\/jade\/(\d+)\/([^/]+)/); return m && jadeD(+m[1]) ? jLesson(jadeD(+m[1]), m[2]) : null; };
+  function jxPrep(L) {
+    const x = L.exercises[jx.i]; jx.picked = []; jx.answered = false; jx.pick = -1;
+    if (!x) return;
+    jx.oorder = x.opts ? shuffle(x.opts.map((_, k) => k)) : null;
+    if (x.type === 'order') { jx.order = shuffle(x.words.map((_, i) => i)); if (x.words.length > 1 && jx.order.map(i => x.words[i]).join('') === x.ans) jx.order.reverse(); }
+    if (x.type === 'listen' && S.settings.autoplay !== false) setTimeout(() => tts(x.q), 300);
+  }
+  function jxAct(a, el) {
+    const L = jxCur(); if (!L) return;
+    if (a === 'jxstart') { jx = { code: L.code, i: 0, score: 0 }; jxPrep(L); render(); return; }
+    if (!jx) return;
+    const x = L.exercises[jx.i];
+    const answer = ok => { jx.answered = true; jx.ok = ok; if (ok) jx.score++; };
+    if (a === 'jxpick') { const k = +el.dataset.k; jx.pick = k; answer(k === x.ans); if (k === x.ans && x.type !== 'listen' && /[一-鿿]/.test(x.opts[k])) tts(x.type === 'fill' ? x.q.replace('＿＿', x.opts[k]).split('(')[0] : x.opts[k]); rerenderKeep(); }
+    else if (a === 'jxtok') { jx.picked.push(+el.dataset.w); rerenderKeep(); }
+    else if (a === 'jxun') { jx.picked.splice(+el.dataset.k, 1); rerenderKeep(); }
+    else if (a === 'jxcheck') { answer(jx.picked.map(i => x.words[i]).join('') === x.ans); tts(x.ans); rerenderKeep(); }
+    else if (a === 'jxnext') {
+      jx.i++;
+      if (jx.i >= L.exercises.length) {
+        S.jadeBest = S.jadeBest || {}; S.jadeBest[L.code] = Math.max(S.jadeBest[L.code] || 0, jx.score);
+        S.jadeTot = S.jadeTot || {}; S.jadeTot[L.code] = L.exercises.length;
+        dayRec().lessons = (dayRec().lessons || 0) + 1; S.xp += jx.score * 2; save();
+      } else jxPrep(L);
+      render();
+    }
+  }
+  // read a whole 课文 with the device voice (Jade has no book recordings)
+  async function jPlay(i, btn) {
+    const L = jxCur(); if (!L) return; const tk = btn && btn.dataset.src === 'talk', T = (tk ? L.talk : L.texts)[i], id = (tk ? 't' : 'j') + i;
+    if (playing === id) { playing = null; stopAudio(); markJ(); return; }
+    stopAudio(); playing = id; markJ();
+    for (let k = 0; k < T.lines.length; k++) { if (playing !== id) return; hiLine(id, k); await tts(T.lines[k].zh); }
+    hiLine(id, -1); if (playing === id) { playing = null; markJ(); }
+  }
+  function markJ() { document.querySelectorAll('[data-act=jplay]').forEach(b => { const on = (b.dataset.src === 'talk' ? 't' : 'j') + b.dataset.i === playing; b.classList.toggle('on', on); b.innerHTML = I(on ? 'stop_circle' : 'play_circle', 'fill') + `<span>${t(on ? 'l_stop' : 'l_play')}</span>`; }); }
+
   route('/write', (q) => {
     if (q && q.sc) setScope(q.sc);
     const learned = WORDS.filter(w => card(w.id));
-    const list = writeTab === 'lesson' ? (LESSONS.find(x => x.n === writeLesson) || LESSONS[0]).ids.map(id => BY_ID[id]) : [];
+    const list = writeTab === 'lesson' && SC !== 'jade' ? (LESSONS.find(x => x.n === writeLesson) || LESSONS[0]).ids.map(id => BY_ID[id]) : [];
     $app.innerHTML = `
-      ${header(t('write') + (SC === 'all' ? '' : ' · HSK ' + SC), scBack())}
+      ${header(t('write') + scTitle(), scBack())}
       <div class="card"><b>${t('w_how')}</b><div class="muted" style="font-size:14px">${t('w_how_tx')}</div></div>
-      <div class="seg mt" style="display:flex">
+      ${SC === 'jade' ? '' : `<div class="seg mt" style="display:flex">
         <button style="flex:1" class="${writeTab === 'random' ? 'on' : ''}" data-act="wtab" data-v="random">${I('shuffle')} ${t('w_tab_random')}</button>
-        <button style="flex:1" class="${writeTab === 'lesson' ? 'on' : ''}" data-act="wtab" data-v="lesson">${I('menu_book')} ${t('w_tab_lesson')}</button></div>
-      ${writeTab === 'random' ? `
+        <button style="flex:1" class="${writeTab === 'lesson' ? 'on' : ''}" data-act="wtab" data-v="lesson">${I('menu_book')} ${t('w_tab_lesson')}</button></div>`}
+      ${writeTab === 'random' || SC === 'jade' ? `
         <div class="grid2 mt">
-          <button class="card tile tinted rose" data-act="write-random" data-pool="all" style="text-align:left;border:1px solid var(--line)">${WM('写')}<div class="bubble">${I('casino')}</div><b>${t('w_rand_all', { lv: SC === 'all' ? '1–' + Math.max(...Object.keys(LV)) : String(SC) })}</b><span class="sub">${t('n_words', { n: WORDS.length })}</span></button>
+          <button class="card tile tinted rose" data-act="write-random" data-pool="all" style="text-align:left;border:1px solid var(--line)">${WM('写')}<div class="bubble">${I('casino')}</div><b>${SC === 'jade' ? t('jd_rand_studied') : t('w_rand_all', { lv: SCALL() ? '1–' + Math.max(...Object.keys(LV)) : String(SC) })}</b><span class="sub">${t('n_words', { n: WORDS.length })}</span></button>
           <button class="card tile tinted mint" data-act="write-random" data-pool="learned" style="text-align:left;border:1px solid var(--line)" ${learned.length ? '' : 'disabled'}>${WM('学')}<div class="bubble">${I('task_alt')}</div><b>${t('w_rand_learned')}</b><span class="sub">${t('n_words', { n: learned.length })}</span></button>
         </div>` : `
         <div class="section-t">${t('w_pick_lesson')}</div>
@@ -1513,22 +1873,32 @@
 
   /* ================= EXPLORE ================= */
   // Tools page: short rows, two side by side (icon + name only)
-  const trow = (href, tint, icon, ch, title, locked = false) => { const g = !locked && (GUEST || !PREM()); return `<a class="trow tinted ${tint}${locked ? ' locked' : ''}${g ? ' glocked' : ''}" ${locked ? 'data-act="soon_tool"' : `href="${href}"`}>${WM(ch)}<span class="bubble">${I(icon)}${locked || g ? `<span class="tlock">${I('lock')}</span>` : ''}</span><b>${title}</b></a>`; };
+  const trow = (href, tint, icon, ch, title, locked = false) => { const g = !locked && !OPEN_ALL && (GUEST || !PREM()); return `<a class="trow tinted ${tint}${locked ? ' locked' : ''}${g ? ' glocked' : ''}" ${locked ? 'data-act="soon_tool"' : `href="${href}"`}>${WM(ch)}<span class="bubble">${I(icon)}${locked || g ? `<span class="tlock">${I('lock')}</span>` : ''}</span><b>${title}</b></a>`; };
   route('/explore', () => {
     setScope('all');
+    const tc = S.toolCourse === 'hsk' ? 'hsk' : S.toolCourse === 'jade' ? 'jade' : (S.lastCourse === 'hsk' && hskOpen() ? 'hsk' : 'jade');
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('find_new')}</div><h1>${t('explore')}</h1></div>
         <a class="iconbtn" style="background:var(--t-lav);color:var(--c-lav);border-color:transparent" href="#/progress">${I('insights')}</a></div>
-      <div class="section-t">${t('tools_practice')}</div>
       <div class="tgrid">
         ${trow('#/dict', 'teal', 'dictionary', '典', t('dict'))}
+        ${trow('#/saved?sc=all', 'butter', 'bookmark', '藏', t('saved_title'))}
+      </div>
+      <div class="seg mt" style="display:flex;margin:18px 0 6px">
+        <button style="flex:1" class="${tc === 'jade' ? 'on' : ''}" data-act="tcourse" data-v="jade">${I('school')} ${t('jd_title')}</button>
+        <button style="flex:1" class="${tc === 'hsk' ? 'on' : ''}" data-act="tcourse" data-v="hsk">${I(hskOpen() ? 'menu_book' : 'lock')} HSK 3.0</button></div>
+      <div class="section-t">${t('tools_practice')}</div>
+      ${tc === 'jade' ? `<div class="tgrid">
+        ${trow('#/write?sc=jade', 'rose', 'draw', '写', t('write'))}
+        ${trow('#/quiz?sc=jade', 'mint', 'quiz', '考', t('quiz'))}
+        ${trow('#/listen?sc=jade', 'sky', 'headphones', '听', t('listen_t'))}
+      </div><p class="muted" style="font-size:13px;margin:8px 4px 0">${t('jd_tools_sub')}</p>` : `<div class="tgrid">
         ${trow('#/write?sc=all', 'rose', 'draw', '写', t('write'))}
         ${trow('#/placement', 'peach', 'stairs', '测', t('pt_title'))}
         ${trow('#/quiz?sc=all', 'mint', 'quiz', '考', t('quiz'))}
         ${trow('#/listen?sc=all', 'sky', 'headphones', '听', t('listen_t'))}
-        ${trow('#/saved?sc=all', 'butter', 'bookmark', '藏', t('saved_title'))}
         ${trow('#/game', 'butter', 'sports_esports', '戏', t('game'), true)}
-      </div>
+      </div>`}
       <div class="section-t">${t('tools_cn')}</div>
       <div class="tgrid">${(window.HSK_TOOLS || []).map(T => trow('#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
 `;
@@ -1565,7 +1935,7 @@
     if (m && !(x === 'an' && /[jqxy]u$|[jqxy]ü$/.test(py.slice(0, m.index)))) return { from: x, alt: py.slice(0, m.index + 2) + 'g' + py.slice(m.index + 2) };
     return null;
   }
-  const lsLevels = () => SC === 'all' ? dataLevels() : [SC];
+  const lsLevels = () => SC === 'jade' ? [] : SC === 'all' ? dataLevels() : [SC];
   function lsSentences() {
     const seen = new Set(), out = [];
     WORDS.forEach(w => (w.ex || []).forEach(e => { if (e.zh && e.my && !seen.has(e.zh)) { seen.add(e.zh); out.push(e); } }));
@@ -1573,6 +1943,7 @@
   }
   function lsTexts() {
     const out = [];
+    if (SC === 'jade') { const keep = new Set(WORDS.map(w => w.jcode)); [].concat(...JADE_LEVELS.map(lv => (window['JADE' + lv] || {}).lessons || [])).filter(L => keep.has(L.code)).forEach((L, i) => L.texts.concat(L.talk || []).forEach(T => out.push({ lv: 1, n: i + 1, T }))); }
     lsLevels().forEach(lv => { const L = window['HSK' + lv + '_LESSONS'] || {}; Object.keys(L).forEach(k => (L[k].texts || []).forEach(T => out.push({ lv, n: +k, T }))); });
     return out;
   }
@@ -1639,13 +2010,13 @@
   }
   route('/listen', (q) => {
     setScope(q.sc || 'all');
-    const lvChips = Object.keys(LV).length > 1 || dataLevels().length > 1 ? `<div class="section-t">${t('ls_level')}</div>
+    const lvChips = SC !== 'jade' && (Object.keys(LV).length > 1 || dataLevels().length > 1) ? `<div class="section-t">${t('ls_level')}</div>
       <div class="chips">${['all'].concat(dataLevels()).map(k => `<a class="chip ${String(SC) === String(k) ? 'on' : ''}" href="#/listen?sc=${k}" data-replace="1">${k === 'all' ? t('ls_all') : 'HSK ' + k}</a>`).join('')}</div>` : '';
     $app.innerHTML = `
-      ${header(t('listen_t'), SC === 'all' ? '#/explore' : '#/hsk/' + SC)}
+      ${header(t('listen_t') + scTitle(), SCALL() ? '#/explore' : '#/hsk/' + SC)}
       ${lvChips}
       <div class="section-t">${t('q_types')}</div>
-      <div class="checks lschecks">${LTYPES.map(k => { const on = lsTypes.includes(k); return `<label class="check ${on ? 'on' : ''}" data-act="lstype" data-k="${k}">${I(on ? 'check_circle' : 'radio_button_unchecked', on ? 'fill' : '')}<span><b>${t('lt_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('lts_' + k)}</span></span></label>`; }).join('')}</div>
+      <div class="checks lschecks">${LTYPES.filter(k => SC !== 'jade' || k !== 'text').map(k => { const on = lsTypes.includes(k); return `<label class="check ${on ? 'on' : ''}" data-act="lstype" data-k="${k}">${I(on ? 'check_circle' : 'radio_button_unchecked', on ? 'fill' : '')}<span><b>${t('lt_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('lts_' + k)}</span></span></label>`; }).join('')}</div>
       ${lsTypes.includes('sound') ? `<div class="section-t">${t('ls_pairs')}</div>
         <div class="chips">${SOUND_PAIRS.map(p => `<button class="chip ${lsPairs.includes(p) ? 'on' : ''}" data-act="lspair" data-k="${p}">${p.replace('-', ' · ')}</button>`).join('')}</div>` : ''}
       <button class="btn block mt" data-act="lsstart">${t('q_start')}</button>`;
@@ -1670,7 +2041,7 @@
   route('/listen/run', () => { if (!ls) return go('/listen'); drawLs(); }, null);
   function drawLs() {
     const L = ls; if (L.i >= L.qs.length) return drawLsEnd();
-    const q = L.qs[L.i], lvq = q.lv || (SC === 'all' ? 1 : SC), showPy = S.settings.showPinyin !== false && lvq <= 2; // HSK 3+: pinyin only after answering
+    const q = L.qs[L.i], lvq = q.lv || (SCALL() ? 1 : SC), showPy = S.settings.showPinyin !== false && lvq <= 2; // HSK 3+: pinyin only after answering
     const play = `<div class="lsplay"><button class="round" data-act="lsplay" style="width:84px;height:84px">${I('volume_up', 'fill')}</button>${q.type === 'text' ? '' : `<button class="round sm ghostround" data-act="lsslow" aria-label="${t('ls_slow')}">${I('slow_motion_video')}</button>`}</div>`;
     let ask = '';
     if (q.type === 'tf') ask = `<div class="ls-ask">${t('ls_q_tf')}</div><div class="ls-shown" lang="my">${esc(q.shown)}</div>`;
@@ -1793,10 +2164,12 @@
   const menuRow = (href, tint, icon, title, sub) => `<a class="row-link tinted ${tint}" href="${href}"><div class="bubble">${I(icon)}</div><div class="tx"><b>${title}</b><span>${sub}</span></div>${go_}</a>`;
   // Jade+ membership strip on Profile: gold card for members, quiet invitation for signed-in free users
   function jpCard() {
+    if (!JPLUS) return '';
     if (GUEST || !window.HSKCloud || !HSKCloud.status().signedIn) return '';
     const P = HSKCloud.premium();
+    if (P.full) return fullHtml();
     if (P.active) return `<a class="card jpcard mt" href="#/settings/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
-      <span class="tx"><b>Jade+ ${t('jp_member')}</b><small>${P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })}</small></span>${I('chevron_right')}</a>`;
+      <span class="tx"><b>Jade+ ${P.src === 'trial' ? t('tr_name') : t('jp_member')}</b><small>${P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })}${P.src === 'trial' ? ' · ' + t('tr_days', { n: daysLeft(P.until) }) : ''}</small></span>${I('chevron_right')}</a>`;
     return `<a class="card jpcard off mt" href="#/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
       <span class="tx"><b>${t('jp_get')}</b><small>${t('jp_get_sub')}</small></span>${I('chevron_right')}</a>`;
   }
@@ -1836,25 +2209,31 @@
         ${menuRow('#/settings/data', 'rose', 'cloud_download', t('data_settings'), t('data_sub'))}
       </div>
       <div class="card menu mt">
-        ${menuRow('#/settings/premium', 'butter', 'redeem', t('rd_title'), PREM() ? t('pm_on_sub') : t('pm_off_sub'))}
+        ${JPLUS ? menuRow('#/settings/premium', 'butter', 'redeem', t('rd_title'), PREM() ? t('pm_on_sub') : t('pm_off_sub')) : ''}
         ${menuRow('#/settings/remind', 'mint', 'notifications', t('rm_title'), S.settings.remind ? t('rm_sub_on', { t: S.settings.remind.time }) : t('rm_sub'))}
         ${menuRow('#/settings/feedback', 'peach', 'rate_review', t('fb_title'), t('fb_sub'))}
-        ${menuRow('#/settings/contact', 'teal', 'support_agent', t('ct_title'), t('ct_sub'))}
+        ${menuRow('#/settings/contact', 'teal', 'support_agent', t('ct_title'), t(JPLUS ? 'ct_sub' : 'ct_sub0'))}
       </div>`;
   }, 'me');
   /* ---------- Jade+ status + redeem code ---------- */
   const fmtDate = ms => new Date(ms).toLocaleDateString(S.settings.lang === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   route('/settings/premium', () => {
+    if (!JPLUS) return goReplace('/me');
     const signed = !GUEST && window.HSKCloud && HSKCloud.status().signedIn, P = signed ? HSKCloud.premium() : { active: false };
     const perks = ['pm_p1', 'pm_p2', 'pm_p3', 'pm_p4', 'pm_p5'].map(k => `<li>${I('check_circle', 'fill')} ${t(k)}</li>`).join('');
     $app.innerHTML = `
       ${header(t('rd_title'), '#/settings')}
       <div class="card pmcard ${P.active ? 'on' : ''}">${WM('会')}
         <div class="pmtop"><span class="glicon">${I('workspace_premium', 'fill')}</span>
-          <div><div class="pmstate">${P.active ? 'Jade+' : 'Free'}</div>
+          <div><div class="pmstate">${P.active ? 'Jade+' + (P.src === 'trial' ? ' · ' + t('tr_name') : '') : 'Free'}</div>
           <div class="muted" style="font-size:13.5px">${P.active ? (P.until === -1 ? t('pm_forever') : t('pm_until', { d: fmtDate(P.until) })) : t('pm_free_tx')}</div></div></div>
-        ${P.active ? `<div class="pmcode">${esc(P.code.replace(/-([A-Z0-9]{4})$/, '-••••'))}</div>` : `<ul class="pmperks">${perks}</ul>`}</div>
-      ${P.other && !P.active ? `<div class="card tinted peach mt" style="font-size:14px">${I('devices')} ${t('pm_other')}</div>` : ''}
+        ${P.active && P.code ? `<div class="pmcode">${esc(P.code.replace(/-([A-Z0-9]{4})$/, '-••••'))}</div>` : P.active ? '' : `<ul class="pmperks">${perks}</ul>`}</div>
+      ${P.full ? fullHtml() : ''}
+      ${signed && P.devs && P.devs.length ? `<div class="section-t">${t('dv_title', { n: P.devs.filter(d => !P.full || !d.me).length, m: 2 })}</div>
+      <div class="card menu">${P.devs.map(d => `<div class="dvrow"><span class="bubble tinted ${d.me ? 'mint' : 'sky'}">${I(/iPhone|Android/.test(d.nm) ? 'smartphone' : /iPad/.test(d.nm) ? 'tablet' : 'computer')}</span>
+        <span class="tx"><b>${esc(d.nm)}${d.me ? ` <span class="dvme">${t('dv_this')}</span>` : ''}</b><small>${t('dv_last', { d: fmtDate(d.at) })}</small></span>
+        ${d.me ? '' : `<button class="chip" data-act="dv_rm" data-id="${esc(d.id)}">${I('logout')} ${t('dv_rm')}</button>`}</div>`).join('')}</div>
+      <p class="muted" style="font-size:12.5px;margin:8px 4px 0">${t('dv_note')}</p>` : ''}
       ${signed ? `
       <div class="section-t">${t('pm_redeem')}</div>
       <div class="card">
@@ -1872,18 +2251,18 @@
     if (!v.trim()) { toast(t('pm_e_code-not-found'), 'warn'); return; }
     btn.disabled = true;
     HSKCloud.redeem(v).then(P => { btn.disabled = false; toast(P.active ? t('pm_ok') : t('pm_expired'), P.active ? 'ok' : 'warn'); render(); })
-      .catch(e => { btn.disabled = false; const c = (e && e.code) || ''; toast(t(['code-not-found', 'code-used', 'code-other-device', 'not-signed-in'].includes(c) ? 'pm_e_' + c : 'pm_e_network'), 'warn'); });
+      .catch(e => { btn.disabled = false; const c = (e && e.code) || ''; toast(t(['code-not-found', 'code-used', 'not-signed-in'].includes(c) ? 'pm_e_' + c : 'pm_e_network'), 'warn'); });
   }
 
   /* ---------- admin (owner only — not linked anywhere; the Firestore rules allow only the owner's email) ---------- */
   let admCodes = null, admNew = [], admErr = '';
   route('/admin', () => {
     if (GUEST || !window.HSKCloud || !HSKCloud.status().signedIn) { $app.innerHTML = `${header('Admin', '#/me')}<div class="card">Login ဝင်ပါ</div>`; return; }
-    if (admCodes === null && !admErr) HSKCloud.adminList().then(L => { admCodes = L; render(); }, e => { admErr = (e && e.code) || 'error'; render(); });
+    if (admCodes === null && !admErr) HSKCloud.adminList().then(L => { admCodes = L; try { localStorage.setItem('hskmm.hskopen', '1'); } catch (e) { /* ignore */ } render(); }, e => { admErr = (e && e.code) || 'error'; render(); });
     const row = c => { const until = c.days && c.claimedAt ? c.claimedAt + c.days * 864e5 : 0;
       return `<div class="admrow ${c.uid ? 'used' : ''}"><div class="admc"><b>${esc(c.id)}</b><small>${c.days ? c.days + ' ရက်' : 'သက်တမ်းမကုန်'}${c.note ? ' · ' + esc(c.note) : ''}</small>
-        ${c.uid ? `<small>✔ ${esc(c.email || c.uid)} · device ${esc(String(c.device || '').slice(-6))} · ${fmtDate(c.claimedAt)}${until ? ' → ' + fmtDate(until) + (until < Date.now() ? ' (ကုန်)' : '') : ''}</small>` : '<small class="free">မသုံးရသေး</small>'}</div>
-        <div class="admb">${c.uid ? `<button class="chip" data-act="adm_reset" data-id="${c.id}">Reset</button>` : `<button class="chip" data-act="copy" data-text="${c.id}">${I('content_copy')}</button>`}<button class="chip" data-act="adm_del" data-id="${c.id}">${I('delete')}</button></div></div>`; };
+        ${c.uid ? `<small>✔ ${esc(c.email || c.uid)} · ${fmtDate(c.claimedAt)}${until ? ' → ' + fmtDate(until) + (until < Date.now() ? ' (ကုန်)' : '') : ''}</small>` : '<small class="free">မသုံးရသေး</small>'}</div>
+        <div class="admb">${c.uid ? `<button class="chip" data-act="adm_dev" data-uid="${c.uid}" data-email="${esc(c.email || '')}">${I('devices')}</button><button class="chip" data-act="adm_reset" data-id="${c.id}">Reset</button>` : `<button class="chip" data-act="copy" data-text="${c.id}">${I('content_copy')}</button>`}<button class="chip" data-act="adm_del" data-id="${c.id}">${I('delete')}</button></div></div>`; };
     $app.innerHTML = `
       ${header('Admin · Redeem codes', '#/me')}
       <div class="card">
@@ -1914,7 +2293,7 @@
       <p><b>ပြန်လည်စစ်ဆေးမှု:</b> သင်ခန်းစာအသစ် ပထမဆုံး ဖွင့်တဲ့အခါ အရင်သင်ခဲ့တာတွေကနေ <b>မေးခွန်း ၁၅ ခု</b> ပြန်စစ်ပါမယ် (တစ်ကြိမ်ပဲ)။ မှားတဲ့ မေးခွန်းတွေကို အဆုံးမှာ မှန်တဲ့အထိ ပြန်ဖြေရပါမယ်။</p>
       <p><b>ရာခိုင်နှုန်း ဘားတန်း:</b> သင်ခန်းစာ စာရင်းမှာ ပြတဲ့ % က အဲ့သင်ခန်းစာ လေ့ကျင့်ခန်းရဲ့ အမြင့်ဆုံး ရမှတ်ပါ။</p>
       <p><b>နေ့စဉ်:</b> ပင်မ စာမျက်နှာက <b>ပန်းတိုင်</b> ကို နှိပ်ပြီး ပြန်နွှေးစရာ ကတ်တွေကို အရင်လုပ်ပါ — မေ့ခါနီး စကားလုံးတွေကို အချိန်မှန်မှာ ပြန်ပြပေးပါတယ်။ တစ်နေ့ ၁၅–၃၀ မိနစ်၊ တစ်ပတ် သင်ခန်းစာ ၂ ခန်းနှုန်းဆိုရင် HSK 1 ကို ၂ လခန့်နဲ့ ပြီးနိုင်ပါတယ်။</p>
-      <p><b>Tools:</b> အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်လေ့ကျင့်ခန်း၊ Quiz တွေကို သင်ခန်းစာနဲ့ တွဲသုံးပါ။ စာလုပ်ချိန် မမေ့အောင် ကျွန်ုပ် → ⚙️ → <b>စာလုပ်ချိန် သတိပေးချက်</b> ထည့်ထားနိုင်ပါတယ်။</p>` },
+      <p><b>Tools:</b> အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်လေ့ကျင့်ခန်း၊ Quiz တွေကို သင်ခန်းစာနဲ့ တွဲသုံးပါ။ စာလုပ်ချိန် မမေ့အောင် ပရိုဖိုင် → ⚙️ → <b>စာလုပ်ချိန် သတိပေးချက်</b> ထည့်ထားနိုင်ပါတယ်။</p>` },
     { id: 'install', icon: 'install_mobile', tint: 'sky', title: 'ဖုန်း Home screen ပေါ် တင်နည်း', body: `
       <p>Jade HSK က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
       <p><b>iPhone / iPad</b></p>
@@ -1922,26 +2301,27 @@
       <p><b>Android</b></p>
       <ol><li><b>Chrome</b> နဲ့ <b>jadehsk.github.io</b> ကို ဖွင့်ပါ။</li><li>ညာဘက်အပေါ်က <b>⋮</b> ကို နှိပ်ပါ။</li><li><b>Install app</b> (သို့) <b>Add to Home screen</b> → <b>Install</b> ကို နှိပ်ပါ။</li></ol>
       <p><b>ကွန်ပျူတာ</b> — Chrome/Edge address bar ညာဘက်က install icon ကို နှိပ်ပါ။</p>
-      <p><b>Update ရဖို့:</b> app ကို အပြည့်ပိတ်ပြီး ပြန်ဖွင့်ပါ။ <b>Offline</b> သုံးချင်ရင် ကျွန်ုပ် → ⚙️ → မှတ်တမ်းနှင့် Backup မှာ level ကို သိမ်းထားပါ။</p>
+      <p><b>Update ရဖို့:</b> app ကို အပြည့်ပိတ်ပြီး ပြန်ဖွင့်ပါ။ <b>Offline</b> သုံးချင်ရင် ပရိုဖိုင် → ⚙️ → မှတ်တမ်းနှင့် Backup မှာ level ကို သိမ်းထားပါ။</p>
       <p><b>တရုတ်နိုင်ငံ network</b> မှာ login/sync လုပ်ဖို့ VPN လိုပါတယ်။</p>` },
-    { id: 'premium', icon: 'workspace_premium', tint: 'butter', title: 'Jade+ ဝယ်နည်း', body: `
+    JPLUS && { id: 'premium', icon: 'workspace_premium', tint: 'butter', title: 'Jade+ ဝယ်နည်း', body: `
       <p><b>Free:</b> HSK 1 အကုန်နဲ့ HSK 2 ကနေ level တိုင်းရဲ့ သင်ခန်းစာ ၁ ကို သုံးလို့ရပါတယ်။</p>
       <p><b>Jade+:</b> သင်ခန်းစာ အားလုံး (၉၀% မလိုဘဲ ကြိုက်တဲ့ အစဉ်နဲ့)၊ ပြန်လည်စစ်ဆေးမှု ကျော်ခွင့်၊ Tools အားလုံး၊ ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင်။</p>
-      <p><b>Redeem code ထည့်နည်း:</b> ပရိုဖိုင် → ⚙️ → <b>Redeem code</b> → code ရိုက်ထည့် → <b>အသုံးပြုမယ်</b>။ Code တစ်ခုကို အကောင့်တစ်ခု၊ device တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ။</p>
+      <p><b>Redeem code ထည့်နည်း:</b> ပရိုဖိုင် → ⚙️ → <b>Redeem code</b> → code ရိုက်ထည့် → <b>အသုံးပြုမယ်</b>။ Code တစ်ခုကို အကောင့်တစ်ခုမှာပဲ သုံးလို့ရပြီး အဲ့အကောင့်နဲ့ ဝင်ထားတဲ့ device <b>၂ ခုအထိ</b> (ဥပမာ ဖုန်း + ကွန်ပျူတာ) Jade+ ရပါတယ်။ Device အသစ်မှာ သုံးချင်ရင် <b>ဒီ device မှာ သုံးမယ်</b> ကို နှိပ်ပါ — အကြာဆုံး မသုံးတဲ့ device က ထွက်သွားပါမယ်။</p>
+      <p><b>Free trial:</b> အကောင့်တိုင်း Jade+ ကို <b>၁ ပတ် (၇ ရက်) အခမဲ့</b> စမ်းသုံးရပါတယ် (ပထမဆုံး ဝင်တဲ့နေ့ကစ)။ Trial ကုန်ရင် လေ့လာထားတဲ့ မှတ်တမ်း မပျက်ပါ — Free မှာ မပါတဲ့ သင်ခန်းစာတွေပဲ ပြန်ပိတ်ပါမယ်။</p>
       <p>Jade+ ဈေးနှုန်းနဲ့ ဝယ်ယူနည်းကို အောက်က ခလုတ်နဲ့ ဆက်သွယ်မေးမြန်းပါ။</p>
       <a class="btn ghost block" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a>` },
     { id: 'support', icon: 'support_agent', tint: 'peach', title: 'အကူအညီ နဲ့ ဆက်သွယ်ရန်', body: `
       <p><b>အမှားတွေ့ရင် / အကြံပြုချင်ရင်</b> — Feedback ကနေ ရေးပို့ပါ (အကောင့်ဝင်ထားဖို့ လိုပါတယ်)။ ပို့သမျှ စာတိုင်းကို ဖတ်ပါတယ်။</p>
-      <p><b>App အသုံးပြုပုံ၊ Jade+ နဲ့ တခြား မေးချင်တာ</b> — ဆက်သွယ်ရန် စာမျက်နှာက နည်းလမ်းတစ်ခုခုနဲ့ ဆက်သွယ်ပါ။</p>
+      <p><b>App အသုံးပြုပုံ${JPLUS ? '၊ Jade+' : ''} နဲ့ တခြား မေးချင်တာ</b> — ဆက်သွယ်ရန် စာမျက်နှာက နည်းလမ်းတစ်ခုခုနဲ့ ဆက်သွယ်ပါ။</p>
       <div class="grid2"><a class="btn ghost" href="#/settings/feedback">${I('rate_review')} Feedback</a><a class="btn ghost" href="#/settings/contact">${I('support_agent')} ဆက်သွယ်ရန်</a></div>
       <p class="muted" style="margin-top:12px">Login ဝင်မရရင် — အင်တာနက် စစ်ပါ၊ တရုတ် network ဆိုရင် VPN ဖွင့်ပါ၊ စကားဝှက် မေ့ရင် login စာမျက်နှာက "စကားဝှက် မေ့နေလား" ကို သုံးပါ။</p>` }
   ];
-  route('/premium', () => { $app.innerHTML = premLockHtml(); }, null);
+  route('/premium', () => { if (!JPLUS) return goReplace('/'); $app.innerHTML = premLockHtml(); }, null);
   route('/guide', (q) => {
     const open = q.s || 'study';
     $app.innerHTML = `${header(t('guide_title'), '#/')}
       <p class="muted" style="margin:0 4px 14px;font-size:14px">${t('guide_sub')}</p>
-      <div class="guide">${GUIDE.map(G => `<details class="card gsec" ${G.id === open ? 'open' : ''}><summary><span class="bubble tinted ${G.tint}">${I(G.icon)}</span><b>${G.title}</b>${I('expand_more')}</summary><div class="gbody" lang="my">${G.body}</div></details>`).join('')}</div>`;
+      <div class="guide">${GUIDE.filter(Boolean).map(G => `<details class="card gsec" ${G.id === open ? 'open' : ''}><summary><span class="bubble tinted ${G.tint}">${I(G.icon)}</span><b>${G.title}</b>${I('expand_more')}</summary><div class="gbody" lang="my">${G.body}</div></details>`).join('')}</div>`;
   }, 'home');
 
   /* ---------- study reminder: a daily event (+ follow-ups every 30 min) in the phone's own calendar ---------- */
@@ -2019,7 +2399,7 @@
     const C = window.HSK_CONTACT || {};
     $app.innerHTML = `
       ${header(t('ct_title'), '#/settings')}
-      <div class="card tinted teal">${WM('联')}<b style="font-size:17px">${t('ct_head')}</b><p class="muted" style="margin:6px 0 0;font-size:14px">${t('ct_intro')}</p></div>
+      <div class="card tinted teal">${WM('联')}<b style="font-size:17px">${t('ct_head')}</b><p class="muted" style="margin:6px 0 0;font-size:14px">${t(JPLUS ? 'ct_intro' : 'ct_intro0')}</p></div>
       <div class="ctlist mt">${CT.map(([k, ic, tint, href]) => {
         const v = (C[k] || '').trim(), name = t('ct_' + k);
         if (!v) return `<div class="ctrow tinted ${tint} off"><span class="bubble">${I(ic)}</span><span class="tx"><b>${name}</b><small>${t('coming_soon')}</small></span></div>`;
@@ -2121,7 +2501,7 @@
       <div class="card" style="padding:6px 18px">
         <div class="set-row col"><div class="tx"><b>${t('daily_goal')}</b><span>${t('daily_goal_sub')}</span></div>
           <div class="seg">${[10, 20, 30, 50].map(k => `<button class="${s.dailyGoal === k ? 'on' : ''}" data-act="goal" data-n="${k}">${n(k)}</button>`).join('')}</div></div>
-        ${Object.entries(PGOALS).map(([k, opts]) => { const cur = (s.goals || {})[k] || 0, on = PREM(); return `<div class="set-row col ${on ? '' : 'pset'}"><div class="tx"><b>${t('g_' + k + '_t')} ${on ? '' : `<span class="crown sm">${I('workspace_premium', 'fill')}</span>`}</b><span>${t('g_' + k + '_sub')}</span></div>
+        ${Object.entries(PGOALS).map(([k, opts]) => { const cur = (s.goals || {})[k] || 0, on = ACC(); return `<div class="set-row col ${on ? '' : 'pset'}"><div class="tx"><b>${t('g_' + k + '_t')} ${on ? '' : `<span class="crown sm">${I('workspace_premium', 'fill')}</span>`}</b><span>${t('g_' + k + '_sub')}</span></div>
           <div class="seg">${opts.map(v => `<button class="${on && cur === v ? 'on' : ''}" data-act="pgoal" data-k="${k}" data-n="${v}">${v ? n(v) + (k === 'min' ? t('g_min_u') : '') : t('g_off')}</button>`).join('')}</div></div>`; }).join('')}
         <div class="set-row"><div class="tx"><b>${t('showpy')}</b><span>${t('showpy_sub')}</span></div>${sw('showPinyin')}</div>
         <div class="set-row"><div class="tx"><b>${t('qlang')}</b><span>${t('qlang_sub')}</span></div>
@@ -2303,7 +2683,7 @@
         s.i++; s.flipped = false; drawCard(); break;
       }
       case 'save': {
-        const id = +el.dataset.id, i = S.saved.indexOf(id);
+        const id = CK(+el.dataset.id), i = S.saved.indexOf(id);
         if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on'), 'ok'); }
         S.savedAt = Date.now(); save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
       }
@@ -2325,10 +2705,16 @@
       case 'lesson_locked': toast(t('l_locked'), 'lock'); break;
       case 'rv_start': startReview(+el.dataset.n); break;
       case 'redeem': doRedeem(el); break;
+      case 'dv_take': el.disabled = true; HSKCloud.premiumTakeover().then(P => { toast(P.active ? t('dv_taken') : t('pm_e_network'), P.active ? 'ok' : 'warn'); render(); }, () => { el.disabled = false; toast(t('pm_e_network'), 'warn'); }); break;
+      case 'dv_rm': if (confirm(t('dv_rm_q'))) HSKCloud.premiumRemoveDevice(el.dataset.id).then(() => { toast(t('dv_removed'), 'ok'); render(); }, () => toast(t('pm_e_network'), 'warn')); break;
+      case 'adm_dev': HSKCloud.adminDevices(el.dataset.uid).then(L => {
+          const tx = L.length ? L.map(d => '• ' + d.nm + ' — ' + fmtDate(d.at)).join('\n') : 'Device မရှိသေး';
+          if (L.length && confirm(el.dataset.email + '\n\n' + tx + '\n\nDevice စာရင်း အကုန်ရှင်းမလား? (Jade+ ပြန်ဝင်ရင် အလိုအလျောက် ပြန်မှတ်မယ်)')) HSKCloud.adminClearDevices(el.dataset.uid).then(() => toast('ရှင်းပြီး', 'ok'), e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn'));
+          else if (!L.length) toast(tx); }, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
       case 'prem_refresh': el.disabled = true; HSKCloud.premiumCheck().then(() => { toast(t('pm_checked'), 'ok'); render(); }, () => { el.disabled = false; toast(t('pm_e_network'), 'warn'); }); break;
       case 'adm_make': { const nn = Math.max(1, Math.min(50, +document.getElementById('adm_n').value || 1)), dd = Math.max(0, +document.getElementById('adm_d').value || 0), note = document.getElementById('adm_note').value;
         el.disabled = true; HSKCloud.adminCreate(nn, dd, note).then(L => { admNew = L; toast('Code ' + L.length + ' ခု ထုတ်ပြီး', 'ok'); admReload(); }, e => { el.disabled = false; toast('မရဘူး: ' + ((e && e.code) || e), 'warn'); }); break; }
-      case 'adm_reset': if (confirm('Reset ' + el.dataset.id + '? (user က device အသစ်မှာ ပြန်ထည့်လို့ရမယ်)')) HSKCloud.adminReset(el.dataset.id).then(admReload, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
+      case 'adm_reset': if (confirm('Reset ' + el.dataset.id + '? (code ကို အကောင့်နဲ့ ဖြုတ်မယ် — တခြားအကောင့်က ပြန်သုံးလို့ရမယ်)')) HSKCloud.adminReset(el.dataset.id).then(admReload, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
       case 'adm_del': if (confirm('ဖျက်မလား ' + el.dataset.id + '?')) HSKCloud.adminDelete(el.dataset.id).then(admReload, e => toast('မရဘူး: ' + ((e && e.code) || e), 'warn')); break;
       case 'rv_skip': S.lrev = S.lrev || {}; S.lrev[bestKey(+el.dataset.n)] = Date.now(); save(); render(); break;
       case 'av_fg': setDraft('fg', el.dataset.c); break;
@@ -2376,6 +2762,12 @@
       case 'lxun': lx.picked.splice(+el.dataset.k, 1); rerenderKeep(); break;
       case 'lxcheck': { const x = LCONTENT[lx.n].exercises[lx.i]; const ok = lx.picked.map(i => x.words[i]).join('') === x.ans; lxAnswer(ok, -1); tts(x.show); break; }
       case 'lxnext': { const C = LCONTENT[lx.n]; lx.i++; if (lx.i >= C.exercises.length) { S.lessonBest = S.lessonBest || {}; const bk = bestKey(lx.n); S.lessonBest[bk] = Math.max(S.lessonBest[bk] || 0, lx.score); S.lessonTot = S.lessonTot || {}; S.lessonTot[bk] = C.exercises.length; dayRec().lessons = (dayRec().lessons || 0) + 1; S.xp += lx.score * 2; save(); } else lxPrep(C); render(); break; }
+      case 'jxstart': case 'jxpick': case 'jxtok': case 'jxun': case 'jxcheck': case 'jxnext': jxAct(act, el); break;
+      case 'hsk_locked': toast(t('hsk_students_only'), 'lock'); break;
+      case 'tcourse': if (el.dataset.v === 'hsk' && !hskOpen()) { toast(t('hsk_students_only'), 'lock'); break; } S.toolCourse = el.dataset.v; save(); rerenderKeep(); break;
+      case 'jpy': jxShowPy = !jxShowPy; rerenderKeep(); break;
+      case 'jtr': jxShowTr = !jxShowTr; rerenderKeep(); break;
+      case 'jplay': e.stopPropagation(); jPlay(+el.dataset.i, el); break;
       case 'wrlesson': writeLesson = +el.dataset.v; render(); break;
       case 'qlesson': quizLesson = +el.dataset.v; render(); break;
       case 'wlesson': goReplace('/hsk/' + SC + '/words?f=lesson&l=' + el.dataset.v); break;
@@ -2383,7 +2775,7 @@
       case 'dlevel': dictLevel = +el.dataset.v; render(); break;
       case 'toggle': S.settings[el.dataset.k] = !(S.settings[el.dataset.k] !== false && S.settings[el.dataset.k]); save(); render(); break;
       case 'goal': S.settings.dailyGoal = +el.dataset.n; save(); render(); break;
-      case 'pgoal': if (!PREM()) { go('/premium'); break; } S.settings.goals = Object.assign({}, S.settings.goals || {}, { [el.dataset.k]: +el.dataset.n }); save(); render(); break;
+      case 'pgoal': if (!ACC()) { go('/premium'); break; } S.settings.goals = Object.assign({}, S.settings.goals || {}, { [el.dataset.k]: +el.dataset.n }); save(); render(); break;
       case 'meaning': S.settings.meaning = el.dataset.v; save(); render(); break;
       case 'rate': S.settings.rate = +el.dataset.v; save(); render(); speak('你好，欢迎学习汉语！'); break;
       case 'wl_guest': startGuest(); break;

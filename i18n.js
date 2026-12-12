@@ -31,6 +31,7 @@ window.I18N = {
     l_text: "ဖတ်စာ",
     l_grammar: "သဒ္ဒါ",
     l_practice: "လေ့ကျင့်ခန်း",
+    crs_title: "သင်ရိုးများ", crs_sub: "သင်ယူချင်တဲ့ သင်ရိုးကို ရွေးပါ။", crs_hsk: "HSK 3.0 သင်ရိုး", crs_hsk_sub: "《新HSK教程》 စာအုပ်အတိုင်း · HSK 1–4", hsk_students_only: "သင်တန်းသားများအတွက်သာ", ct_sub0: "အသုံးပြုပုံ မေးမြန်းရန်", ct_intro0: "App အသုံးပြုပုံနဲ့ တခြားမေးချင်တာကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းပါ။", jd_tools_soon: "တရုတ်စာ သင်ရိုး စကားလုံးတွေနဲ့ လေ့ကျင့်တဲ့ tools တွေ မကြာမီ ထည့်မယ်။ ", jd_real_tag: "လက်တွေ့သုံး", jd_rude: "နားလည်ရုံ — ရိုင်းတယ်/ပေါ့ပေါ့ပြောတာမို့ ကိုယ်တိုင် မသုံးပါနဲ့။", jd_tools_sub: "သင်ပြီးသား (ဖွင့်ပြီးသား) သင်ခန်းစာတွေထဲက စကားလုံးတွေနဲ့ပဲ လေ့ကျင့်ပေးတယ်။", jd_rand_studied: "သင်ပြီးသား သင်ခန်းစာတွေထဲက ကျပန်း", jd_test: "Level စာမေးပွဲ", rv_skip_test: "ကျော်မယ်", jd_talk_dlg: "ဥပမာ စကားပြော", jd_title: "တရုတ်စာ သင်ရိုး", jd_new: "အသစ်", jd_card_sub: "ကိုယ်ပိုင်သင်ရိုး · 2025 HSK syllabus · လက်တွေ့ပြောပုံပါ", jd_level: "Level {n}", jd_list_sub: "Jade HSK ရဲ့ ကိုယ်ပိုင်သင်ရိုး — စကားလုံးနဲ့ grammar က 2025 HSK syllabus အတိုင်း၊ ဇာတ်လမ်းနဲ့ ရှင်းပြချက်က ကိုယ်ပိုင်။ လေ့ကျင့်ခန်း ၉၀% ရမှ နောက်သင်ခန်းစာ ပွင့်မယ်။", jd_review: "ပြန်နွှေး", jd_text_n: "课文 {n} ပုဒ် · ဖုန်းအသံနဲ့ နားထောင်", jd_talk: "တကယ်ပြောပုံ", jd_talk_sub: "အစားထိုးပြောပုံ · native တွေ တကယ်ပြောပုံ · slang · အသံထွက်", jd_talk_note: "စာအုပ်ပုံစံနဲ့ လက်တွေ့ပြောပုံ ကွာတာတွေ — နားလည်ထားပြီး အခြေအနေကြည့်သုံးပါ။", jd_swap: "ဘယ်လို အစားထိုးပြောရလဲ", jd_pron: "အသံထွက်", jd_star: "လက်တွေ့သုံး စကားလုံး", jd_star_sub: "Syllabus ထက် ကျော်တဲ့ အသုံးများ စကားလုံး — သိထားရင်ရပြီ၊ လေ့ကျင့်ခန်းမှာ မစစ်ဘူး။", jd_practice_sub: "မှန်တာ ၉၀% နဲ့အထက် ရရင် နောက်သင်ခန်းစာ ပွင့်မယ်။ အဖြေ ရွေးစရာတွေ ရောမွှေထားတယ်။", jd_need90: "နောက်သင်ခန်းစာ ဖွင့်ဖို့ ၉၀% လိုတယ် — ထပ်ကြိုးစားကြည့်ပါ။", jd_next_lesson: "နောက်သင်ခန်းစာ", jd_to_list: "သင်ခန်းစာစာရင်း", jd_ex_listen: "နားထောင်ပြီး အဓိပ္ပာယ်ရွေးပါ", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Pinyin ကို ပိုအသေးစိတ် လေ့လာချင်ရင်", jd_pinyin_more: "Tone၊ ဗျည်း၊ သရ တစ်ခုချင်းကို နှိပ်ပြီး နားထောင်လို့ရတဲ့ Pinyin သင်ခန်းကို Tools ထဲမှာ ထည့်ထားမယ်။",
     l_goals: "ဒီသင်ခန်းစာ ပြီးရင်",
     l_tr: "ဘာသာပြန်",
     l_track: "အသံ {k}",
@@ -169,6 +170,7 @@ window.I18N = {
     l_text: "Texts",
     l_grammar: "Grammar",
     l_practice: "Practice",
+    crs_title: "Courses", crs_sub: "Choose a course to study.", crs_hsk: "HSK 3.0 course", crs_hsk_sub: "Follows the New HSK Course books · HSK 1–4", hsk_students_only: "For our students only", ct_sub0: "Help and questions", ct_intro0: "Ask how to use the app, or anything else, through any of these.", jd_tools_soon: "Practice tools for the Chinese course are coming soon.", jd_real_tag: "Real-life", jd_rude: "Understand it only — rude or too casual to use yourself.", jd_tools_sub: "Practice uses words from the lessons you have opened so far.", jd_rand_studied: "Random from lessons so far", jd_test: "Level test", rv_skip_test: "Skip", jd_talk_dlg: "Example dialogues", jd_title: "Chinese course", jd_new: "New", jd_card_sub: "Our own course · 2025 HSK syllabus · real-life Chinese", jd_level: "Level {n}", jd_list_sub: "Our own course — words and grammar follow the 2025 HSK syllabus; stories and explanations are our own. Score 90% in practice to open the next lesson.", jd_review: "Review", jd_text_n: "{n} dialogues · device voice", jd_talk: "Real talk", jd_talk_sub: "Other ways to say it · how natives really talk · slang · pronunciation", jd_talk_note: "Where textbook Chinese and everyday Chinese differ — understand them and use them when they fit.", jd_swap: "Say it another way", jd_pron: "Pronunciation", jd_star: "Real-life words", jd_star_sub: "Common words beyond the syllabus — good to know, not tested.", jd_practice_sub: "Get 90% or more to open the next lesson. Options are shuffled.", jd_need90: "You need 90% to open the next lesson — try again.", jd_next_lesson: "Next lesson", jd_to_list: "Lesson list", jd_ex_listen: "Listen and choose the meaning", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Want to study pinyin in more detail?", jd_pinyin_more: "A pinyin course where you tap each tone, initial and final to hear it is coming to Tools.",
     l_goals: "After this lesson",
     l_tr: "Translation",
     l_track: "Track {k}",
@@ -307,6 +309,7 @@ window.I18N = {
     l_text: "课文",
     l_grammar: "语法",
     l_practice: "练习",
+    crs_title: "课程", crs_sub: "选择要学习的课程。", crs_hsk: "HSK 3.0 课程", crs_hsk_sub: "按《新HSK教程》· HSK 1–4", hsk_students_only: "仅限本校学员", ct_sub0: "使用帮助", ct_intro0: "关于使用方法或其他问题，可以通过下面的方式咨询。", jd_tools_soon: "汉语课程的练习工具即将推出。", jd_real_tag: "实用", jd_rude: "了解即可——不礼貌或太随便，自己别用。", jd_tools_sub: "练习只用你已经学过（打开过）的课里的词。", jd_rand_studied: "已学课文中随机", jd_test: "等级测试", rv_skip_test: "跳过", jd_talk_dlg: "对话示例", jd_title: "汉语课程", jd_new: "新", jd_card_sub: "自编课程 · 2025 HSK 大纲 · 真实用法", jd_level: "第 {n} 级", jd_list_sub: "自编课程：词汇和语法按 2025 HSK 大纲，课文和讲解是自己写的。练习达到 90% 开启下一课。", jd_review: "复习", jd_text_n: "{n} 篇课文 · 手机朗读", jd_talk: "真实说法", jd_talk_sub: "换个说法 · 地道说法 · 网络用语 · 发音", jd_talk_note: "课本说法和日常说法的区别——理解后按场合使用。", jd_swap: "换个说法", jd_pron: "发音", jd_star: "实用词", jd_star_sub: "大纲以外的常用词——了解即可，不考。", jd_practice_sub: "正确率 90% 以上开启下一课。选项顺序随机。", jd_need90: "需要 90% 才能开启下一课——再试一次。", jd_next_lesson: "下一课", jd_to_list: "课程列表", jd_ex_listen: "听后选择意思", jd_pinyin_tool: "工具 › 拼音", jd_pinyin_more_h: "想更详细地学拼音？", jd_pinyin_more: "工具里将推出拼音课：声调、声母、韵母，点一下就能听。",
     l_goals: "学习目标",
     l_tr: "翻译",
     l_track: "音频 {k}",
@@ -629,7 +632,7 @@ Object.assign(window.I18N.my, {
   pm_title: 'Jade+', pm_on_sub: 'Jade+ သုံးနေပါတယ်', pm_off_sub: 'Free · Redeem code ထည့်ရန်', pm_forever: 'သက်တမ်း မကုန်ပါ', pm_until: '{d} အထိ', pm_free_tx: 'HSK 1 အကုန် + level တိုင်းရဲ့ သင်ခန်းစာ ၁',
   pm_p1: 'HSK 2 ကနေ အကုန် — သင်ခန်းစာတိုင်း ပွင့်', pm_p2: 'ကြိုက်တဲ့ သင်ခန်းစာကို ကြိုက်သလို လေ့လာ (၉၀% မလို)', pm_p3: 'ပြန်လည်စစ်ဆေးမှုကို ကျော်ခွင့်', pm_p4: 'Tools အားလုံး (အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်၊ Quiz…)', pm_p5: 'ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင် (အချိန်၊ သင်ခန်းစာ၊ Quiz)',
   pm_other: 'ဒီအကောင့်ရဲ့ Jade+ code ကို တခြား device မှာ သုံးထားပါတယ်။ Code တစ်ခုကို device တစ်ခုမှာပဲ သုံးလို့ရပါတယ် — ပြောင်းချင်ရင် ဆက်သွယ်ပါ။',
-  pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခု၊ device (ဖုန်း/browser) တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ iPhone မှာ Home screen app ထဲကနေ ထည့်ပါ (Safari ထဲမှာ မထည့်ပါနဲ့)။', pm_refresh: 'Jade+ အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Jade+ code သုံးဖို့ အကောင့် လိုပါတယ်',
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ အဲ့အကောင့်နဲ့ ဝင်ထားတဲ့ device ၂ ခုအထိ Jade+ ရပါတယ်။', pm_refresh: 'Jade+ အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Jade+ code သုံးဖို့ အကောင့် လိုပါတယ်',
   pm_ok: 'Jade+ ဖွင့်ပြီးပါပြီ 🎉', pm_expired: 'ဒီ code ရဲ့ သက်တမ်း ကုန်သွားပါပြီ', pm_checked: 'စစ်ပြီးပါပြီ',
   'pm_e_code-not-found': 'Code မှားနေပါတယ် — ပြန်စစ်ပါ', 'pm_e_code-used': 'ဒီ code ကို တခြားအကောင့်က သုံးပြီးသားပါ', 'pm_e_code-other-device': 'ဒီ code ကို တခြား device မှာ သုံးထားပါတယ်', 'pm_e_not-signed-in': 'အကောင့် ဝင်ပါ', pm_e_network: 'မရပါ — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ'
 });
@@ -641,7 +644,7 @@ Object.assign(window.I18N.en, {
   pm_title: 'Jade+', pm_on_sub: 'Jade+ is on', pm_off_sub: 'Free · enter a redeem code', pm_forever: 'No end date', pm_until: 'Until {d}', pm_free_tx: 'All of HSK 1 + lesson 1 of each level',
   pm_p1: 'Every lesson from HSK 2 up', pm_p2: 'Study any lesson in any order (no 90% rule)', pm_p3: 'Skip the review before a lesson', pm_p4: 'All Tools (dictionary, writing, listening, quiz…)', pm_p5: 'Your own daily goals (time, lessons, quizzes)',
   pm_other: "This account's Jade+ code is used on another device. A code works on one device only — contact us to move it.",
-  pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code works for one account on one device (phone/browser). On iPhone, redeem inside the Home-screen app, not in Safari.', pm_refresh: 'Check Jade+ status again', pm_login: 'You need an account to use a Jade+ code',
+  pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code belongs to one account. Jade+ works on up to 2 devices signed in to that account.', pm_refresh: 'Check Jade+ status again', pm_login: 'You need an account to use a Jade+ code',
   pm_ok: 'Jade+ is on 🎉', pm_expired: 'This code has expired', pm_checked: 'Checked',
   'pm_e_code-not-found': 'Wrong code — please check it', 'pm_e_code-used': 'This code was already used by another account', 'pm_e_code-other-device': 'This code is in use on another device', 'pm_e_not-signed-in': 'Please sign in', pm_e_network: 'Failed — check your connection and try again'
 });
@@ -653,7 +656,7 @@ Object.assign(window.I18N.zh, {
   pm_title: 'Jade+', pm_on_sub: 'Jade+ 已开通', pm_off_sub: '免费版 · 输入兑换码', pm_forever: '永久有效', pm_until: '有效期至 {d}', pm_free_tx: 'HSK 1 全部 + 各等级第 1 课',
   pm_p1: 'HSK 2 起的所有课程', pm_p2: '任意顺序学习（不需要 90%）', pm_p3: '可以跳过课前复习', pm_p4: '全部工具（词典、写字、听力、测验……）', pm_p5: '自定每日目标（时间、课数、测验）',
   pm_other: '这个账号的 Jade+ 兑换码已在另一台设备上使用。一个兑换码只能用于一台设备，需要更换请联系我们。',
-  pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只能用于一个账号、一台设备（手机/浏览器）。iPhone 请在主屏幕应用里兑换，不要在 Safari 里。', pm_refresh: '重新检查Jade+ 状态', pm_login: '使用兑换码需要账号',
+  pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只属于一个账号，该账号最多可在 2 台设备上使用 Jade+。', pm_refresh: '重新检查Jade+ 状态', pm_login: '使用兑换码需要账号',
   pm_ok: 'Jade+ 已开通 🎉', pm_expired: '这个兑换码已过期', pm_checked: '已检查',
   'pm_e_code-not-found': '兑换码不对，请检查', 'pm_e_code-used': '这个兑换码已被其他账号使用', 'pm_e_code-other-device': '这个兑换码已在另一台设备上使用', 'pm_e_not-signed-in': '请先登录', pm_e_network: '失败，请检查网络后再试'
 });
@@ -664,3 +667,22 @@ Object.assign(window.I18N.zh, { rd_title: '兑换码', jp_member: '会员', jp_g
 Object.assign(window.I18N.my, { q_go_next: 'ဆက်သွားမယ်' });
 Object.assign(window.I18N.en, { q_go_next: 'Next' });
 Object.assign(window.I18N.zh, { q_go_next: '下一步' });
+/* Jade+ on 2 devices per account + 7-day free trial */
+Object.assign(window.I18N.my, {
+  dv_full_h: 'Jade+ ကို တခြား device ၂ ခုမှာ သုံးနေပါတယ်', dv_full_tx: 'အကောင့်တစ်ခုကို device {n} ခုအထိ သုံးလို့ရပါတယ်။ ဒီ device မှာ သုံးရင် အကြာဆုံး မသုံးတဲ့ device က Jade+ ကနေ ထွက်သွားပါမယ်။',
+  dv_take: 'ဒီ device မှာ သုံးမယ်', dv_taken: 'ဒီ device မှာ Jade+ ဖွင့်ပြီးပါပြီ', dv_title: 'Device များ ({n}/{m})', dv_this: 'ဒီ device', dv_last: 'နောက်ဆုံးသုံး {d}',
+  dv_rm: 'ဖြုတ်မယ်', dv_rm_q: 'ဒီ device ကို Jade+ ကနေ ဖြုတ်မလား?', dv_removed: 'ဖြုတ်ပြီးပါပြီ', dv_note: 'ဖုန်းပြောင်းရင် device အဟောင်းကို ဒီမှာ ဖြုတ်ပါ၊ ဒါမှမဟုတ် device အသစ်မှာ “ဒီ device မှာ သုံးမယ်” ကို နှိပ်ပါ။',
+  tr_name: 'Free trial', tr_days: '{n} ရက် ကျန်', tr_left: 'Jade+ free trial {n} ရက်ပဲ ကျန်တော့တယ်', tr_ended: 'Jade+ free trial ကုန်သွားပါပြီ', tr_sub: 'ဆက်သုံးချင်ရင် Redeem code ထည့်ပါ — မှတ်တမ်းတွေ မပျက်ပါ'
+});
+Object.assign(window.I18N.en, {
+  dv_full_h: 'Jade+ is in use on 2 other devices', dv_full_tx: 'An account can use Jade+ on up to {n} devices. Using it here signs out the device used longest ago.',
+  dv_take: 'Use on this device', dv_taken: 'Jade+ is on for this device', dv_title: 'Devices ({n}/{m})', dv_this: 'This device', dv_last: 'Last used {d}',
+  dv_rm: 'Remove', dv_rm_q: 'Remove this device from Jade+?', dv_removed: 'Removed', dv_note: 'Changed phones? Remove the old device here, or tap “Use on this device” on the new one.',
+  tr_name: 'Free trial', tr_days: '{n} days left', tr_left: 'Your Jade+ free trial ends in {n} days', tr_ended: 'Your Jade+ free trial has ended', tr_sub: 'Add a redeem code to keep going — your progress stays'
+});
+Object.assign(window.I18N.zh, {
+  dv_full_h: 'Jade+ 正在另外 2 台设备上使用', dv_full_tx: '一个账号最多可在 {n} 台设备上使用 Jade+。在这台设备上使用，最久没用的设备会退出 Jade+。',
+  dv_take: '在这台设备上使用', dv_taken: '这台设备已开通 Jade+', dv_title: '设备（{n}/{m}）', dv_this: '这台设备', dv_last: '最近使用 {d}',
+  dv_rm: '移除', dv_rm_q: '把这台设备从 Jade+ 移除？', dv_removed: '已移除', dv_note: '换了手机？在这里移除旧设备，或者在新设备上点“在这台设备上使用”。',
+  tr_name: '免费试用', tr_days: '还剩 {n} 天', tr_left: 'Jade+ 免费试用还剩 {n} 天', tr_ended: 'Jade+ 免费试用已结束', tr_sub: '输入兑换码继续使用——学习记录不会丢失'
+});
