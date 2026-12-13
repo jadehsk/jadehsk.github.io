@@ -1552,7 +1552,7 @@
      Data: data/jadeN.js (window.JADEN = { plan, lessons, people }) loads when a Jade page opens.
      Scores: S.jadeBest / S.jadeTot keyed by lesson code (L1-01 …). Same 90% rule as the book lessons;
      Jade+ opens every lesson. Not tied to the book's word lists or tools (yet). */
-  const JADE_LEVELS = [1, 2, 3, 4, 5];
+  const JADE_LEVELS = [1, 2, 3, 4, 5, 6];
   const jadeD = lv => window['JADE' + lv];
   // a level page needs that level's data and the levels before it (the first lesson of a level waits on the last level's test)
   function jadeNeed(lv) {
@@ -2099,13 +2099,114 @@
   const grpTitle = g => !g.t ? '' : S.settings.lang === 'zh' ? g.t.zh : `${esc(g.t.zh)} · ${esc(trTx(g.t))}`;
   const spk = (text, inner, cls = '') => `<button class="tl-say ${cls}" data-act="speak" data-text="${esc(text)}">${inner}</button>`;
   const exLine = x => `<div class="tl-ex">${spk(x.zh, I('volume_up'))}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}${trTx(x) ? `<div class="muted">${esc(trTx(x))}</div>` : ''}</div></div>`;
+  // 成语 card: characters one by one, meaning, how Burmese says it, usage pattern, examples, tip, similar/opposite idioms
+  const CY_TAG = { b: '褒义', p: '贬义', n: '中性' };
+  const cyLink = hz => { const j = cyIdx()[hz]; return j != null ? `<a class="chip cylink" href="#/tool/idioms/${j}"><span class="zh">${esc(hz)}</span></a>` : `<span class="chip cylink off2"><span class="zh">${esc(hz)}</span></span>`; };
+  // "how to use": a list of {p: pattern, m: meaning, e: {zh, m}} rows, or an older single string with patterns split by ' · '
+  const cyUse = u => Array.isArray(u) ? u : trTx(u).split(' · ').map(p => ({ p }));
+  const idiomCard = c => `<div class="card tl-card cy">
+      <div class="tl-top">${spk(c.hz, I('volume_up'))}<div style="flex:1;min-width:0"><div class="tl-hz zh">${esc(c.hz)}</div><div class="py">${esc(c.py)}</div>
+        <div class="cy-tags"><span class="cy-lv">${esc(c.lv)}</span><span class="cy-tag ${c.tag}">${S.settings.lang === 'zh' ? CY_TAG[c.tag] : `${CY_TAG[c.tag]} · ${t('cy_' + c.tag)}`}</span></div></div></div>
+      <div class="cy-lb">${t('cy_lit')}</div>
+      <div class="cy-lit">${c.lit.map(x => `<span class="cy-ch"><b class="zh">${esc(x.c)}</b><small>${esc(x.m)}</small></span>`).join('')}</div>
+      ${c.sl ? `<div class="cy-sl"><span class="cy-lb">${t('cy_sl')}</span><span>${esc(trTx(c.sl))}</span></div>` : ''}
+      <div class="tl-mean">${esc(trTx(c.tr))}</div>
+      ${c.my ? `<div class="cy-row"><span class="cy-lb">${t('cy_my')}</span><span>${esc(trTx(c.my))}</span></div>` : ''}
+      ${c.st ? `<div class="cy-st"><div class="cy-st-h">${I('auto_stories')}<b>${t('cy_st_' + c.st.k)}</b></div><p>${esc(trTx(c.st))}</p></div>` : ''}
+      ${c.use ? `<div class="cy-lb">${t('cy_use')}</div><div class="cy-use">${cyUse(c.use).map(u => `<div class="cy-u"><b class="zh">${esc(u.p)}</b>${u.m ? `<span>${esc(u.m)}</span>` : ''}${u.ex ? exLine(u.ex) : ''}</div>`).join('')}</div>` : ''}
+      ${(c.ex || []).map(exLine).join('')}
+      ${c.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div>${esc(trTx(c.tip))}</div></div>` : ''}
+      ${c.syn ? `<div class="cy-rel"><span class="cy-lb">${t('cy_syn')}</span><div class="cy-relc">${c.syn.map(cyLink).join('')}</div></div>` : ''}
+      ${c.ant ? `<div class="cy-rel"><span class="cy-lb">${t('cy_ant')}</span><div class="cy-relc">${c.ant.map(cyLink).join('')}</div></div>` : ''}</div>`;
+  // 成语 index page works like a book's table of contents: guide + group tiles (all / HSK level / topic / pattern);
+  // a group opens its own list page (#/tool/idioms/g-<key>); a card's prev/next follows the group it was opened from
+  let cyG = 'all', cyNum = '', cyIdxM = null;
+  const CY_TH_P = ['quality', 'action', 'wisdom', 'talk', 'look', 'appear'];
+  const CY_TH_O = ['effort', 'time', 'work', 'animal', 'nature', 'color', 'rare', 'life', 'desc'];
+  const CY_PAT = ['yi', 'bu', 'num', 'pair', 'ru', 'axax', 'er', 'other'];
+  const CY_NUM = '一二两三四五六七八九十百千万';
+  const CY_LV = { lv5: 'HSK 5', lv6: 'HSK 6', lv79: 'HSK 7–9', lv0: '' };
+  const cyIdx = () => cyIdxM || (cyIdxM = Object.fromEntries((window.HSK_CHENGYU || []).map((c, i) => [c.hz, i])));
+  function cyNeed(T) {
+    if (window.HSK_CHENGYU) return true;
+    const cur = location.hash;
+    $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    loadScript(T.groups[0].src).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  const cyLvName = lv => lv || t('cy_out');
+  // group key → [title, test]
+  function cyGroup(g) {
+    if (g in CY_LV) return [cyLvName(CY_LV[g]), c => c.lv === CY_LV[g]];
+    if (g.startsWith('th-')) { const v = g.slice(3); return [t('cy_th_' + v), c => c.ths.includes(v)]; }
+    if (g.startsWith('pat-')) { const v = g.slice(4); return [t('cy_pat_' + v), c => c.pats.includes(v)]; }
+    if (g.startsWith('st-')) { const v = g.slice(3); return [t('cy_st_' + v), c => c.st && c.st.k === v]; }
+    return [t('cy_all'), () => true];
+  }
+  // indices in the current group (and digit filter inside “numbers”)
+  const cyList = () => { const f = cyGroup(cyG)[1]; return window.HSK_CHENGYU.map((c, i) => [c, i]).filter(([c]) => f(c) && (cyG !== 'pat-num' || !cyNum || c.hz.includes(cyNum))); };
+  const cyRow = (c, i) => `<a class="card row-link cyrow" href="#/tool/idioms/${i}">
+      <div class="tx"><b class="zh cyhz">${esc(c.hz)}</b><span class="py">${esc(c.py)}</span><span class="cymy">${esc(trTx(c.my) || trTx(c.tr))}</span></div>
+      <span class="cy-dot ${c.tag}"></span>${go_}</a>`;
+  function idiomList(T) {
+    if (!cyNeed(T)) return;
+    const L = window.HSK_CHENGYU;
+    const tile = g => { const [title, f] = cyGroup(g); const k = L.filter(f).length; return k ? `<a class="card cytile" href="#/tool/${T.id}/g-${g}"><span>${esc(title)}</span><b>${n(k)}</b></a>` : ''; };
+    const sec = (title, keys) => `<div class="section-t cysec">${title}</div><div class="cytiles">${keys.map(tile).join('')}</div>`;
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      <a class="card row-link cyguide" href="#/tool/${T.id}/guide"><span class="bubble ${T.tint}">${I('menu_book')}</span><div class="tx"><b>${t('cy_guide')}</b><span class="muted">${t('cy_guide_sub')}</span></div>${go_}</a>
+      <a class="card row-link cyall" href="#/tool/${T.id}/g-all"><span class="bubble ${T.tint}"><b class="zh cybub">成</b></span><div class="tx"><b>${t('cy_all')}</b><span class="muted">${t('cy_all_sub', { n: n(L.length) })}</span></div>${go_}</a>
+      ${sec(t('cy_g_story'), ['st-yy', 'st-ls', 'st-sh'])}
+      ${sec(t('cy_g_people'), CY_TH_P.map(v => 'th-' + v))}
+      ${sec(t('cy_g_other'), CY_TH_O.map(v => 'th-' + v))}
+      ${sec(t('cy_v_pat'), CY_PAT.map(v => 'pat-' + v))}`;
+  }
+  function idiomGroup(T, g) {
+    if (cyG !== g) { cyG = g; cyNum = ''; }
+    const L = window.HSK_CHENGYU, list = cyList();
+    const chip = (v, label, k) => `<button class="chip ${cyNum === v ? 'on' : ''}" data-act="cynum" data-v="${v}">${label} <small class="cycnt">${n(k)}</small></button>`;
+    const digits = g === 'pat-num' ? `<div class="chips cychips cynum">${chip('', t('cy_all'), L.filter(c => c.pats.includes('num')).length)}${[...CY_NUM].filter(d => L.some(c => c.hz.includes(d))).map(d => chip(d, `<span class="zh">${d}</span>`, L.filter(c => c.hz.includes(d)).length)).join('')}</div>` : '';
+    $app.innerHTML = `
+      ${header(esc(cyGroup(g)[0]), '#/tool/' + T.id)}
+      <div class="cy-legend"><span><i class="cy-dot b"></i>${t('cy_b')}</span><span><i class="cy-dot p"></i>${t('cy_p')}</span><span><i class="cy-dot n"></i>${t('cy_n')}</span><span class="cy-legn">${n(list.length)}</span></div>
+      ${digits}
+      ${list.map(([c, i]) => cyRow(c, i)).join('')}`;
+  }
+  function idiomGuide(T) {
+    const G = window.HSK_CHENGYU_GUIDE || [];
+    const gx = x => x.ok === false
+      ? `<div class="cy-gx bad">${I('close')}<div><div class="zh"><s>${esc(x.zh)}</s></div><div class="muted">${esc(x.m)}</div></div></div>`
+      : x.ok === true ? `<div class="cy-gx good">${I('check')}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}</div></div>` : exLine(x);
+    $app.innerHTML = `
+      ${header(t('cy_guide'), '#/tool/' + T.id)}
+      ${G.map(s => `<div class="card tl-card cyg"><div class="cyg-t">${esc(s.t)}</div>${s.p.map(p => `<p>${esc(p)}</p>`).join('')}${s.ex.map(gx).join('')}</div>`).join('')}
+      <a class="btn" style="width:100%;margin-top:14px" href="#/tool/${T.id}">${t('cy_guide_go')}</a>`;
+  }
+  function idiomPage(T, k) {
+    if (!cyNeed(T)) return;
+    if (k === 'guide') return idiomGuide(T);
+    if (k.startsWith('g-')) return idiomGroup(T, k.slice(2));
+    const L = window.HSK_CHENGYU, i = +k, c = L[i];
+    if (!c) return goReplace('/tool/' + T.id);
+    const ord = cyList().map(x => x[1]), p = ord.indexOf(i), prv = ord[p - 1], nxt = ord[p + 1];
+    const nav = (j, icon, label) => j != null && L[j] ? `<button class="btn ghost" style="flex:1" data-act="cygo" data-h="/tool/${T.id}/${j}">${icon === 'chevron_left' ? I(icon) + ' ' : ''}<span class="zh">${esc(label)}</span>${icon === 'chevron_right' ? ' ' + I(icon) : ''}</button>` : '<span style="flex:1"></span>';
+    $app.innerHTML = `
+      ${header(toolName(T), '#/tool/' + T.id)}
+      <div class="cytopinfo muted">${p >= 0 ? `${n(p + 1)} / ${n(ord.length)} · ` : ''}${c.ths.map(v => t('cy_th_' + v)).join(' · ')}</div>
+      ${idiomCard(Object.assign({}, c, { lv: cyLvName(c.lv) }))}
+      ${p >= 0 ? `<div style="display:flex;gap:10px;margin-top:14px">${nav(prv, 'chevron_left', L[prv] ? L[prv].hz : '')}${nav(nxt, 'chevron_right', L[nxt] ? L[nxt].hz : '')}</div>` : ''}`;
+  }
   // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
   let toolTr = true;
   route('/tool/:id', (id) => {
     const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
+    if (T.groups[0].kind === 'idiom') return idiomList(T);
     const body = T.groups.map((g, gi) => {
       const head = `${g.t ? `<div class="section-t">${grpTitle(g)}</div>` : ''}${g.note ? `<div class="tip">${I('lightbulb')}<div>${esc(trTx(g.note))}</div></div>` : ''}`;
       if (g.kind === 'chips') return head + `<div class="tl-chips">${g.items.map(c => spk(c.say, `<b>${esc(c.l)}</b><small class="zh">${esc(c.say)}</small>`, 'tl-chip')).join('')}</div>`;
+      if (g.kind === 'idiom') return head + g.items.map(c => idiomCard(c)).join('');
       if (g.kind === 'poly') return head + g.items.map(c => `<div class="card tl-card"><div class="tl-hz zh">${esc(c.hz)}</div>${c.read.map(r => `
           <div class="tl-read"><div class="tl-rh"><span class="pill">${esc(r.py)}</span> <b>${esc(trTx(r))}</b></div>${exLine(r.ex)}</div>`).join('')}</div>`).join('');
       if (g.kind === 'texts') return head + g.items.map((c, k) => `<a class="card row-link tinted ${T.tint}" href="#/tool/${T.id}/${gi}-${k}"><div class="bubble zh" style="font-size:20px;font-weight:800">${esc(Array.from(c.hz)[0])}</div><div class="tx"><b class="zh">${esc(c.hz)}</b><span>${esc(c.py)}${c.by ? ' · ' + esc(c.by) : ''} · ${esc(trTx(c.tr))}</span></div>${go_}</a>`).join('');
@@ -2121,6 +2222,7 @@
   }, null);
   route('/tool/:id/:k', (id, k) => {
     const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
+    if (T.groups[0].kind === 'idiom') return idiomPage(T, k);
     const [gi, ii] = k.split('-').map(Number), c = T.groups[gi] && T.groups[gi].items[ii]; if (!c) return go('/tool/' + id);
     const all = c.lines.map(l => l.zh).join('');
     $app.innerHTML = `
@@ -2781,6 +2883,9 @@
       case 'wl_guest': startGuest(); break;
       case 'soon_tool': toast(t('coming_soon_toast_tool')); break;
       case 'tooltr': toolTr = !toolTr; render(); break;
+      case 'cynum': cyNum = el.dataset.v; rerenderKeep(); break;
+      // next/prev replace the card in history, so Back returns to the list; similar/opposite links push, so Back returns to the card
+      case 'cygo': goReplace(el.dataset.h); window.scrollTo(0, 0); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
       case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
       case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name'), 'warn'); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }

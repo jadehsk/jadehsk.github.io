@@ -1056,3 +1056,79 @@ html.scrolled .bar::after { opacity: 1; }
 .jadecard { margin: 0 0 6px; }
 .jadecard .tag { margin-left: 4px; vertical-align: 1px; }
 .pattern .patmy { font-family: 'Noto Sans Myanmar', 'Padauk', sans-serif; font-size: 13.5px; font-weight: 600; opacity: .8; margin-top: 4px; }
+
+/* 成语 cards */
+.cy .tl-top { align-items: flex-start; }
+.cy-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cy .tl-hz { white-space: nowrap; }
+.cy-lv { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--soft); color: var(--ink); white-space: nowrap; }
+.cy-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.cy-tag.b { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.cy-tag.p { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+.cy-tag.n { background: var(--soft); color: var(--muted); }
+.cy-lb { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 12px; }
+.cy-lit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cy-ch { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 7px 8px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); }
+.cy-ch b { font-size: 21px; line-height: 1.2; color: var(--hanzi); }
+.cy-ch small { font-size: 12px; line-height: 1.5; text-align: center; color: var(--muted); }
+.cy-row { display: flex; gap: 10px; align-items: baseline; margin-top: 8px; line-height: 1.6; font-size: 14.5px; }
+.cy-row .cy-lb { margin-top: 0; flex-shrink: 0; min-width: 72px; }
+.cy-tip { margin-top: 12px; margin-bottom: 0; }
+
+.cyrow { padding: 12px 16px; margin-top: 8px; }
+.cyrow .tx { display: flex; flex-direction: column; gap: 1px; }
+.cyrow .cyhz { font-size: 21px; color: var(--hanzi); letter-spacing: .5px; }
+.cyrow .py { color: var(--accent); font-size: 13.5px; }
+.cyrow .cymy { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.cy-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; background: var(--muted); opacity: .5; }
+.cy-dot.b { background: var(--good); opacity: 1; }
+.cy-dot.p { background: var(--bad); opacity: 1; }
+.cy-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.cy-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cytabs button { padding: 8px 6px; }
+.cysec { margin-top: 20px; }
+.cytopinfo { font-size: 13px; text-align: center; margin: 2px 0 -4px; }
+
+.cyguide { margin-top: 12px; }
+.cychl { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 14px; }
+.cychips { padding-top: 8px; }
+.cychips .chip { padding: 7px 13px; }
+.cychips .cycnt { font-weight: 600; opacity: .6; margin-left: 2px; }
+.cynum { padding-top: 4px; }
+.cynum .chip .zh { font-size: 16px; }
+.cy-rel { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.cy-rel .cy-lb { margin-top: 0; flex-shrink: 0; min-width: 72px; }
+.cy-relc { display: flex; flex-wrap: wrap; gap: 8px; }
+.cylink { padding: 5px 13px; font-size: 16px; }
+.cylink.off2 { opacity: .6; border-style: dashed; }
+.cyg .cyg-t { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+.cyg p { line-height: 1.8; font-size: 14.5px; margin: 6px 0; }
+.cy-gx { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px dashed var(--line); }
+.cy-gx .msr { font-size: 20px; margin-top: 2px; }
+.cy-gx.good .msr { color: var(--good); }
+.cy-gx.bad .msr { color: var(--bad); }
+.cy-gx.bad s { text-decoration-color: var(--bad); }
+
+.cy-sl { display: flex; gap: 10px; align-items: baseline; margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.cy-sl .cy-lb { margin-top: 0; flex-shrink: 0; min-width: 72px; }
+.cy-sl + .tl-mean { margin-top: 6px; }
+
+.cyall { margin-top: 10px; }
+.cybub { font-size: 24px; }
+.cytiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.cytile { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; }
+.cytile b { font-size: 13px; color: var(--muted); font-weight: 700; flex: none; }
+.cy-legend .cy-legn { margin-left: auto; font-weight: 700; }
+
+.cy-use { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.cy-u { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--soft); }
+.cy-u b { font-size: 15px; font-weight: 600; }
+.cy-u span { font-size: 14px; line-height: 1.6; }
+.cy-u .tl-ex { margin-top: 6px; padding-top: 8px; }
+.cy-u .tl-ex .zh { font-size: 16px; }
+
+.cy-st { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border-left: 3px solid var(--accent); }
+.cy-st-h { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--accent); }
+.cy-st-h .msr { font-size: 18px; }
+.cy-st-h span { color: var(--muted); margin-left: auto; font-size: 12px; }
+.cy-st p { margin: 6px 0 0; font-size: 14px; line-height: 1.75; }
