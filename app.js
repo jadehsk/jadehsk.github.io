@@ -1,4 +1,4 @@
-/* Jade HSK (formerly HSK မြန်မာ) — HSK app (vanilla JS, no build step) */
+/* Jade Chinese (formerly Jade HSK, HSK မြန်မာ) — HSK app (vanilla JS, no build step) */
 (function () {
   'use strict';
 
@@ -278,7 +278,12 @@
   const pickedVoice = () => zhVoices.find(v => v.voiceURI === S.settings.voice) || zhVoices[0] || null;
   let warnedVoice = false;
   function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  // what the voice should read: 101 = yāo líng yāo; 哪国 sounds like 美国 (něi guó ≈ měi guó) in many voices, so a short pause keeps it nǎ
+  const DIG = '零幺二三四五六七八九';
+  const sayable = s => String(s).replace(/＿+|_{2,}/g, '，').replace(/哪国/g, '哪、国')
+    .replace(/\d{3,}(?![\d百千万块元年个岁分天人公斤米多%])/g, m => m.length >= 7 || /^(12306|10086|1(01|10|14|19|20))$/.test(m) ? [...m].map(c => DIG[+c]).join('') : m);
   function tts(text, rate, retry) {
+    text = sayable(text);
     if (!('speechSynthesis' in window)) { toast(t('no_tts'), 'warn'); return Promise.resolve(); }
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN';
@@ -439,13 +444,16 @@
   /* ---------- shared bits ---------- */
   const BACK_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const header = (title, back = '#/', right = '') =>
-    `<div class="bar"><a class="backbtn" href="${back}" data-back="${back}" aria-label="${t('back')}">${BACK_SVG}</a><h1>${title}</h1>${right || '<span style="width:48px"></span>'}</div>`;
+    `<div class="bar"><a class="backbtn" href="${back}" data-back="${back}" aria-label="${t('back')}">${BACK_SVG}</a><h1>${title}</h1>${right || ''}${fbHere() ? `<button class="iconbtn fbbtn" data-act="fbopen" aria-label="${t('fb_title')}">${I('rate_review')}</button>` : right ? '' : '<span style="width:48px"></span>'}</div>`;
+  // quick feedback button: on every page except the five main tabs, the welcome/sign-in screens and the feedback page itself
+  const fbHere = () => !/^#?\/?(learn|explore|me|welcome|settings\/feedback|settings\/account|admin)?$/.test((location.hash || '').split('?')[0]);
   const pyHtml = w => S.settings.showPinyin ? `<div class="pyl">${esc(w.py)}</div>` : '';
   // clipboard: async API first, then the old textarea + execCommand way (works where the API is refused)
   function copyOld(v) { const ta = document.createElement('textarea'); ta.value = v; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
   const copyText = v => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(v).catch(() => copyOld(v) ? 0 : Promise.reject()) : (copyOld(v) ? Promise.resolve() : Promise.reject());
-  const brand = () => `<div class="brand" role="img" aria-label="Jade HSK"><img class="logo" src="icons/logo-mark.svg" alt="" width="48" height="48"><span class="bdiv"></span><span class="bword"><span class="bj">Jade<i class="jp">+</i></span><span class="bh">HSK</span></span></div>`;
+  const LOGO_WORD = `<svg class="bword" viewBox="0 0 663 152" aria-hidden="true"><g class="wd"><g transform="translate(0,2) scale(0.07378)"><path d="M938 681Q935 684 934 687Q933 691 935 695Q936 699 944 707Q952 716 966 730Q981 744 990 754Q1000 765 1007 774Q1014 783 1024 799Q1035 815 1040 826Q1046 837 1048 844Q1051 850 1051 854Q1051 858 1049 863Q1047 869 1047 871Q1048 873 1056 875Q1064 877 1076 883Q1089 889 1100 893Q1112 897 1125 899Q1138 900 1150 899Q1161 898 1169 895Q1177 892 1182 889Q1188 885 1193 880Q1198 874 1203 866Q1208 857 1213 844Q1218 831 1218 825Q1219 819 1218 808Q1218 797 1212 782Q1207 768 1202 758Q1197 749 1189 740Q1181 731 1172 724Q1163 716 1152 709Q1141 703 1120 693Q1098 684 1078 680Q1059 675 1044 674Q1029 674 1016 671Q1002 668 995 668Q988 668 970 672Q951 675 946 677Q941 679 938 681Z"/><path d="M1114 75Q1103 65 1096 60Q1090 54 1076 47Q1062 40 1038 30Q1013 20 985 15Q957 10 942 11Q926 11 907 16Q888 21 864 33Q841 46 833 49Q825 52 808 61Q790 71 767 81Q744 92 678 118Q612 145 572 158Q532 172 476 187Q421 203 404 206Q387 210 360 214Q333 218 308 219Q283 220 266 218Q249 217 232 214Q214 211 192 202Q171 193 167 193Q163 193 160 195Q158 197 156 199Q154 202 153 208Q151 213 151 218Q151 224 152 232Q153 241 158 252Q162 264 173 280Q183 297 192 308Q202 319 217 330Q232 342 242 348Q253 355 269 362Q285 368 305 373Q325 378 339 378Q353 379 386 374Q419 370 451 361Q483 353 502 347Q522 341 538 337Q554 333 559 333Q564 333 568 337Q572 341 578 359Q585 377 587 400Q588 424 588 462Q588 501 587 520Q586 540 584 544Q581 548 570 554Q559 560 515 575Q471 591 426 604Q380 617 366 620Q352 623 348 624Q343 624 324 624Q305 624 296 622Q287 619 284 620Q281 620 278 622Q274 624 272 626Q269 629 268 633Q266 637 266 640Q266 644 268 652Q270 661 276 672Q281 682 287 690Q294 698 304 708Q315 719 321 723Q326 727 334 732Q342 736 352 741Q362 745 372 749Q383 752 394 753Q406 755 420 753Q433 752 458 744Q482 736 528 718Q573 701 576 701Q579 701 581 702Q583 703 585 707Q587 710 587 721Q587 732 587 740Q586 748 586 794Q586 841 585 852Q584 862 584 884Q584 905 582 922Q580 938 580 948Q580 958 579 962Q578 966 575 969Q573 972 560 976Q547 981 532 983Q518 986 508 989Q497 991 486 993Q476 994 414 1008Q351 1023 339 1025Q327 1027 320 1029Q312 1031 265 1039Q218 1048 210 1048Q201 1048 188 1050Q175 1052 161 1053Q147 1053 134 1053Q122 1052 100 1050Q78 1047 58 1039Q37 1031 34 1030Q30 1029 26 1030Q23 1031 19 1034Q15 1037 13 1043Q10 1048 10 1057Q10 1066 12 1076Q14 1086 21 1100Q27 1115 33 1125Q39 1135 44 1142Q49 1149 62 1164Q75 1179 90 1191Q104 1203 118 1211Q132 1220 151 1227Q170 1234 179 1235Q188 1237 201 1237Q214 1237 230 1233Q245 1230 332 1200Q420 1169 446 1162Q471 1154 524 1142Q578 1129 588 1127Q598 1126 610 1123Q623 1120 682 1113Q741 1105 758 1104Q776 1103 792 1103Q807 1103 818 1102Q828 1101 872 1101Q915 1101 926 1102Q936 1103 952 1103Q969 1103 988 1106Q1006 1109 1020 1110Q1035 1111 1064 1116Q1094 1120 1136 1130Q1178 1140 1230 1157Q1281 1174 1296 1176Q1312 1179 1320 1178Q1329 1178 1340 1175Q1351 1173 1360 1168Q1369 1163 1376 1157Q1384 1151 1388 1144Q1392 1137 1396 1127Q1400 1117 1400 1100Q1401 1084 1400 1078Q1399 1072 1396 1065Q1394 1058 1387 1046Q1380 1034 1363 1014Q1346 995 1332 984Q1318 973 1294 960Q1269 947 1246 938Q1223 929 1216 928Q1210 926 1198 926Q1187 926 1169 923Q1151 920 1076 920Q1000 920 980 923Q961 926 942 926Q924 926 908 927Q893 928 877 931Q861 934 840 935Q818 937 810 939Q801 941 789 943Q777 944 772 943Q767 941 765 938Q763 935 762 921Q761 907 762 896Q763 885 763 846Q763 806 764 796Q765 785 766 720Q767 655 768 650Q770 644 773 641Q776 638 780 637Q784 635 829 623Q874 610 902 605Q929 600 948 599Q966 598 978 594Q990 590 998 585Q1006 580 1011 574Q1016 567 1019 558Q1022 550 1022 540Q1023 531 1022 526Q1020 521 1017 512Q1014 504 1011 500Q1009 495 1004 490Q1000 485 996 481Q992 477 982 471Q973 464 963 458Q953 453 946 450Q940 448 921 444Q902 440 890 441Q877 441 870 443Q864 445 826 461Q787 477 784 477Q780 478 777 477Q775 477 774 475Q772 473 772 470Q771 468 771 457Q771 446 772 430Q773 413 777 386Q782 360 781 354Q780 349 778 344Q775 338 770 333Q766 328 759 323Q753 318 736 308Q719 298 718 296Q716 294 716 292Q716 289 720 286Q723 283 746 276Q768 268 802 259Q835 250 882 238Q930 226 952 222Q973 218 1010 214Q1046 209 1070 209Q1095 208 1104 205Q1113 203 1119 200Q1125 197 1130 193Q1136 189 1141 182Q1146 176 1150 164Q1154 153 1154 148Q1154 142 1151 130Q1148 119 1143 110Q1138 102 1132 94Q1125 85 1114 75Z"/></g><path d="M167.6 88.7Q159.6 88.7 152.7 85.6Q145.7 82.4 140.4 77Q135.1 71.5 132.1 64.3Q129.1 57.1 129.1 49Q129.1 40.4 132.2 32.8Q135.2 25.3 140.6 19.5Q146.1 13.8 153.3 10.5Q160.6 7.2 169 7.2Q182.7 7.2 197.5 10.5Q197.8 10.5 198 12.9Q198.2 15.2 198.3 18.4Q198.4 21.6 198.5 24.4Q198.6 27.2 198.6 28.2Q198.6 30 195.7 30Q194.9 30 194 29.5Q193.5 27.3 192.3 25Q191 22.7 188.5 19.8Q185.9 16.9 181 15Q176 13.2 169.5 13.2Q161.6 13.2 155.9 17.7Q150.3 22.2 147.4 29.8Q144.4 37.3 144.4 46.5Q144.4 56.6 147.7 64.9Q151 73.1 157.5 78Q163.9 82.9 172.8 82.9Q183.5 82.9 189.9 76.1Q191.9 74.1 192.9 71.5Q193.9 68.9 194.5 66.9Q195.1 64.9 195.6 64.9Q199.8 64.9 200.3 66Q200.3 66.7 199.8 69.4Q199.2 72.1 198.5 75.3Q197.8 78.6 197 81Q196.2 83.4 195.7 83.6Q185.2 88.7 167.6 88.7ZM214.1 88.4Q213.6 87.9 213.6 86.7Q213.6 84.4 214.1 84.4Q215.1 84.4 216.9 84Q218.7 83.6 220.3 83Q221.9 82.3 222.1 81.7Q222.6 79.8 222.8 77.2Q223.1 74.7 223.1 71.5V24.8Q223.1 17.8 222.1 14.6Q221.9 13.9 220.3 13.3Q218.8 12.7 217.1 12.3Q215.3 11.8 214.4 11.8Q213.9 11.8 213.9 10Q213.9 8.1 214.1 7.8L220.9 8.2Q226.9 8.6 230.2 8.6L245.7 7.8Q246.1 8.9 246.1 9.8Q246.1 11.8 245.6 11.8Q244.9 11.8 243.1 12.3Q241.2 12.8 239.6 13.4Q238 14 237.7 14.6Q237.2 16.6 237 19.2Q236.8 21.8 236.8 25.3V43L237 43.3Q242.9 43.4 247 43.5Q251.2 43.6 253.5 43.6Q256 43.6 260 43.5Q264 43.4 269.5 43.3Q269.7 43.1 269.7 42.8V24.8Q269.7 17.8 268.7 14.6Q268.5 13.9 267 13.3Q265.5 12.7 263.7 12.3Q261.9 11.8 261 11.8Q260.5 11.8 260.5 10Q260.5 8.1 260.7 7.8L267.5 8.2Q273.6 8.6 276.8 8.6L292.3 7.8Q292.7 8.9 292.7 9.8Q292.7 11.8 292.2 11.8Q291.5 11.8 289.7 12.3Q287.9 12.8 286.2 13.4Q284.6 14 284.3 14.6Q283.9 16.6 283.6 19.2Q283.4 21.8 283.4 25.3V70.8Q283.4 77.5 284.5 81.7Q284.7 82.2 286.2 82.9Q287.7 83.5 289.5 83.9Q291.2 84.4 292 84.4Q292.5 84.4 292.5 86.7Q292.5 87.4 292.2 88.4L276.8 87.6Q272.6 87.6 268.1 87.9Q263.6 88.1 260.7 88.4Q260.2 87.9 260.2 86.7Q260.2 84.4 260.7 84.4Q261.7 84.4 263.5 84Q265.3 83.6 266.9 83Q268.5 82.3 268.7 81.7Q269.2 79.8 269.5 77.2Q269.7 74.7 269.7 71.5V50.7L269.5 50.2Q263.8 50.1 259.8 50Q255.8 50 253.5 50Q236.8 50.1 236.8 50.6V70.8Q236.8 77.5 237.8 81.7Q238.1 82.2 239.6 82.9Q241.1 83.5 242.9 83.9Q244.6 84.4 245.4 84.4Q245.8 84.4 245.8 86.7Q245.8 87.4 245.6 88.4L230.2 87.6Q226 87.6 221.5 87.9Q217 88.1 214.1 88.4ZM306.8 88.4Q306.4 87.9 306.4 86.7Q306.4 84.4 306.8 84.4Q307.8 84.4 309.6 84Q311.4 83.6 313 83Q314.6 82.3 314.8 81.7Q315.3 79.8 315.6 77.2Q315.8 74.7 315.8 71.5V24.8Q315.8 17.8 314.8 14.6Q314.6 13.9 313.1 13.3Q311.6 12.7 309.8 12.3Q308.1 11.8 307.1 11.8Q306.6 11.8 306.6 10Q306.6 8.1 306.8 7.8L313.6 8.2Q316.7 8.3 319 8.5Q321.4 8.7 323 8.6L338.5 7.8Q338.8 8.9 338.8 9.8Q338.8 11.8 338.3 11.8Q337.6 11.8 335.8 12.3Q334 12.8 332.3 13.4Q330.7 14 330.5 14.6Q330 16.6 329.7 19.2Q329.5 21.8 329.5 25.3V70.8Q329.5 77.5 330.6 81.7Q330.8 82.2 332.3 82.9Q333.8 83.5 335.6 83.9Q337.4 84.4 338.1 84.4Q338.6 84.4 338.6 86.7Q338.6 87.4 338.3 88.4L323 87.6Q318.7 87.4 314.2 87.8Q309.8 88.1 306.8 88.4ZM423.6 88.6Q421.7 88.6 419.7 85.8L371.5 21.9V70.9Q371.5 77.9 372.5 80.9Q372.9 81.8 374.9 82.6Q376.9 83.4 379.2 83.9Q381.4 84.4 382.4 84.4Q382.7 84.4 382.8 86.1Q382.9 87.8 382.6 88.4L367.5 87.6Q365.3 87.6 362.3 87.8Q359.4 88 356.8 88.1Q354.2 88.2 353.1 88.4Q352.6 87.9 352.6 86.3Q352.6 84.4 353.1 84.4Q354.5 84.4 356.6 83.9Q358.7 83.5 360.5 82.7Q362.4 81.9 363 80.7Q364.2 78.3 364.2 70.6V23.1Q364.2 16.7 362.9 14.3Q362.6 13.6 360.7 13.2Q358.8 12.7 356.7 12.3Q354.5 12 353.3 12Q352.8 12 352.8 10.1Q352.7 8.3 353.2 7.8Q359.6 8.1 363.2 8.3Q366.8 8.4 367.6 8.4Q369.7 8.4 372.4 8.3Q375.1 8.1 378.5 7.8Q381.2 12.7 387.1 20.8Q393 28.9 401.2 39.5Q409.3 50.1 418.2 62.6Q418.3 61.8 418.4 60.6Q418.5 59.3 418.5 57.6V24.7Q418.5 18.1 417.3 15Q416.9 14 415.1 13.3Q413.3 12.6 411.2 12.2Q409.1 11.8 407.8 11.8Q407.3 11.8 407.3 10.1Q407.2 8.3 407.6 7.8Q414 8.3 417.8 8.5Q421.6 8.7 422.8 8.7Q424.4 8.7 426.5 8.6Q428.5 8.4 430.9 8.2Q435.9 7.8 437.1 7.8Q437.4 8.6 437.4 9.8Q437.4 11.8 436.9 11.8Q435.8 11.8 433.7 12.3Q431.7 12.7 429.7 13.4Q427.8 14.1 427.1 15.2Q425.7 18.6 425.7 25.3V71.2Q425.7 73.3 425.9 77.6Q426 81.8 426.2 88.1Q425.7 88.6 423.6 88.6ZM451.1 88.4Q450.8 88 450.8 86.4Q450.8 84.4 451.1 84.4Q452.2 84.4 454 84Q455.7 83.6 457.4 83Q459 82.4 459.3 81.7Q460.1 79.3 460.1 70.7V24.9Q460.1 17.5 459.3 15Q459 14 457.5 13.3Q456 12.7 454.1 12.3Q452.2 12 451 12Q450.5 12 450.5 10.1Q450.5 8.4 451 8Q455 8.2 459 8.4Q463 8.6 467.1 8.6Q469.8 8.6 474.5 8.4Q479.2 8.2 485.9 8Q499.3 7.6 506.2 7.6Q506.5 9.4 507 12Q507.5 14.5 508.2 17.6L509.8 24.8Q509.1 25.4 507.2 25.4Q505.9 25.4 505.5 24.5Q501.5 13.8 490 13.8H483.7Q474.6 13.8 474.5 15.3Q473.8 18.7 473.8 25.2V44.2Q473.8 44.9 479.1 44.9H485.9Q492.8 44.9 494.3 44.3Q495.6 43.7 496.3 40Q496.7 38.5 497 37Q497.2 36.2 499 36.2Q500.7 36.2 501.3 36.8V59.7Q500.8 60.1 499 60.1Q497.4 60.1 497 59.2Q496.6 57.5 496.2 56.3Q495.8 55.2 495.6 54.3Q495 53 494.9 52.8Q494.7 52.6 493.6 51.9Q492 50.9 482.5 50.9Q473.8 50.9 473.8 51.9V70.7Q473.8 77.3 474.9 80.5Q475.4 82.1 483.1 82.1H487.6Q497.2 82.1 502 79.5Q503.9 78.6 506.4 75.3Q508.8 72 510.1 67.9Q510.4 67.2 511.8 67.2Q514.5 67.2 515.2 67.9L511.3 78.7Q510.6 80.6 509.8 83.6Q508.9 86.5 508.7 88.4Q503.8 88.4 488.7 88Q481.1 87.8 475.7 87.8Q470.4 87.8 467.2 87.9ZM554.7 89.2Q547.1 89.2 532.4 85.8Q531.6 82.9 531 78.9Q530.3 74.8 529.9 71.2Q529.5 67.5 529.5 66.2Q529.7 65.2 531.4 65.2Q534.6 65.2 534.9 66.2Q535.4 68.4 536.6 71Q537.8 73.6 540 76.5Q542.1 79.5 545.6 81.4Q549.2 83.3 553.7 83.3Q559.4 83.3 563.1 79.9Q566.9 76.5 566.9 69.7Q566.9 64.9 564 62.1Q561.2 59.4 557.9 57.1Q557.1 56.6 555.3 55.5Q553.4 54.5 551.7 53.3Q549.9 52.2 549 51.7Q546.7 50.2 545.1 49.2Q543.6 48.3 542.3 47.3Q541 46.2 539 44.6Q535.2 41.5 533 37.5Q530.9 33.5 530.9 28.7Q530.9 22.6 534.5 17.7Q538.1 12.8 543.8 10Q549.4 7.1 555.7 7.1Q559.1 7.1 561.7 7.5Q564.2 7.8 565.6 8.2Q566.9 8.6 568.8 9Q570.8 9.5 575 10.5Q576.5 18.6 576.5 29.1Q576.3 30.2 575 30.2Q571.7 30.2 571.5 29.1Q571 25.4 568.8 21.7Q566.6 18 563.2 15.5Q559.7 12.9 555.4 12.9Q549.8 12.9 546.8 16.1Q543.9 19.2 543.9 24.5Q543.9 27.9 545.1 29.8Q546.3 31.7 548.2 33.9Q549.6 35.3 552.6 37.5Q555.6 39.7 559.4 42Q563.1 44.4 566.6 46.5Q573.3 50.3 576.9 54.9Q580.6 59.4 580.6 66.9Q580.6 73.3 576.9 78.4Q573.3 83.5 567.4 86.4Q561.6 89.2 554.7 89.2ZM595.4 88.4Q595.1 88 595.1 86.4Q595.1 84.4 595.4 84.4Q596.5 84.4 598.3 84Q600 83.6 601.7 83Q603.3 82.4 603.6 81.7Q604.4 79.3 604.4 70.7V24.9Q604.4 17.5 603.6 15Q603.3 14 601.8 13.3Q600.3 12.7 598.4 12.3Q596.5 12 595.3 12Q594.8 12 594.8 10.1Q594.8 8.4 595.3 8Q599.3 8.2 603.3 8.4Q607.3 8.6 611.4 8.6Q614.1 8.6 618.8 8.4Q623.5 8.2 630.2 8Q643.6 7.6 650.5 7.6Q650.8 9.4 651.3 12Q651.7 14.5 652.5 17.6L654 24.8Q653.4 25.4 651.5 25.4Q650.2 25.4 649.8 24.5Q645.8 13.8 634.3 13.8H628Q618.9 13.8 618.8 15.3Q618.1 18.7 618.1 25.2V44.2Q618.1 44.9 623.4 44.9H630.2Q637.1 44.9 638.5 44.3Q639.9 43.7 640.6 40Q641 38.5 641.3 37Q641.5 36.2 643.3 36.2Q645 36.2 645.6 36.8V59.7Q645.1 60.1 643.3 60.1Q641.7 60.1 641.3 59.2Q640.8 57.5 640.5 56.3Q640.1 55.2 639.9 54.3Q639.3 53 639.2 52.8Q639 52.6 637.9 51.9Q636.2 50.9 626.8 50.9Q618.1 50.9 618.1 51.9V70.7Q618.1 77.3 619.2 80.5Q619.7 82.1 627.4 82.1H631.9Q641.5 82.1 646.3 79.5Q648.2 78.6 650.7 75.3Q653.1 72 654.4 67.9Q654.7 67.2 656.1 67.2Q658.8 67.2 659.5 67.9L655.6 78.7Q654.9 80.6 654 83.6Q653.2 86.5 653 88.4Q648.1 88.4 633 88Q625.3 87.8 620 87.8Q614.7 87.8 611.5 87.9Z"/></g><g class="wg"><path d="M167.6 145.2H177.2V149H162.9V120.5H167.6ZM206.8 124.3V132.6H216.6V136.5H206.8V145.2H217.9V149H202.1V120.5H217.9V124.3ZM261.8 143.2H249.9L247.8 149H242.9L253.1 120.5H258.6L268.8 149H263.8ZM260.5 139.4 255.9 126.1 251.2 139.4ZM309 149 302.4 137.6H298.9V149H294.2V120.5H304Q307.3 120.5 309.6 121.7Q311.9 122.8 313 124.7Q314.1 126.7 314.1 129Q314.1 131.8 312.5 134.1Q310.9 136.4 307.5 137.2L314.6 149ZM298.9 133.9H304Q306.7 133.9 308 132.6Q309.3 131.2 309.3 129Q309.3 126.8 308 125.6Q306.7 124.3 304 124.3H298.9ZM364.5 149H359.8L345.8 127.7V149H341.1V120.5H345.8L359.8 141.7V120.5H364.5ZM396.3 120.5V149H391.7V120.5ZM446.9 149H442.2L428.2 127.7V149H423.5V120.5H428.2L442.2 141.7V120.5H446.9ZM494.7 128.7Q493.6 126.6 491.6 125.5Q489.6 124.4 487 124.4Q484.2 124.4 482 125.7Q479.8 126.9 478.5 129.3Q477.3 131.6 477.3 134.7Q477.3 137.8 478.5 140.1Q479.8 142.5 482 143.8Q484.2 145 487 145Q490.9 145 493.2 142.9Q495.6 140.8 496.2 137.1H485.5V133.4H501.2V137Q500.7 140.3 498.8 143.1Q496.9 145.9 493.8 147.6Q490.8 149.2 487 149.2Q483 149.2 479.7 147.4Q476.4 145.5 474.4 142.2Q472.5 138.9 472.5 134.7Q472.5 130.5 474.4 127.2Q476.4 123.9 479.7 122Q483.1 120.1 487 120.1Q491.6 120.1 495.1 122.4Q498.7 124.6 500.3 128.7Z"/><rect x="0.0" y="133" width="133.9" height="2.6"/><rect x="528.7" y="133" width="133.9" height="2.6"/></g></svg>`;
+  const brand = () => `<div class="brand" role="img" aria-label="Jade Chinese"><span class="bwrap"><img class="blogo" src="icons/logo-horizontal.png" alt="Jade Chinese"><i class="jp">+</i></span></div>`;
 
   /* ================= HOME ================= */
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
@@ -484,9 +492,9 @@
   }
   const lsKey = (lv, nn) => lv === 1 ? nn : lv + '-' + nn;
   /* lesson progress = the lesson's practice score (best / number of exercises, S.lessonBest / S.lessonTot).
-     The next lesson opens at 90% or more. When a lesson (2+) opens for the first time, a 15-question review of the
+     The next lesson opens at 80% or more. When a lesson (2+) opens for the first time, a 15-question review of the
      earlier lessons comes first (S.lrev); wrong answers are asked again at the end until they are all right. */
-  const PASS = 0.9;
+  const PASS = 0.8;
   const bookNo = x => x.no || x.n;
   const lessonObj = (lv, no) => ((LV[lv] || {}).lessons || []).find(x => bookNo(x) === no);
   function lessonState(lv, no) {
@@ -497,13 +505,13 @@
   }
   const lessonDone = (lv, no) => lessonState(lv, no).passed;
   /* Free vs Jade+ (redeem code, see cloud.js). Free: all of HSK 1, lesson 1 of every other level, no Tools.
-     Jade+: every lesson open (no 90% rule), the review can be skipped, Tools, own daily goals. */
+     Jade+: every lesson open (no 80% rule), the review can be skipped, Tools, own daily goals. */
   const PREM = () => !GUEST && !!window.HSKCloud && HSKCloud.premium().active;
   /* TEST PHASE (user 2026-12-11): JADE_LIVE (cloud.js) = false → every lock open and Jade+ hidden.
      Rules: project doc claude/access-rules.md. PREM() = Jade+ (look/status), ACC() = open or not. */
   const OPEN_ALL = !window.JADE_LIVE, JPLUS = !!window.JADE_LIVE;
   const ACC = () => OPEN_ALL || PREM();
-  // why a lesson is closed: '' open · 'prem' needs Jade+ · 'score' previous lesson under 90%
+  // why a lesson is closed: '' open · 'prem' needs Jade+ · 'score' previous lesson under 80%
   const lessonLock = (lv, no) => {
     if (ACC() || no <= 1) return '';
     if (lv >= 2) return 'prem';
@@ -1550,7 +1558,7 @@
 
   /* ================= Jade 课程 — the app's own curriculum (Level 1–9, 2025 syllabus) =================
      Data: data/jadeN.js (window.JADEN = { plan, lessons, people }) loads when a Jade page opens.
-     Scores: S.jadeBest / S.jadeTot keyed by lesson code (L1-01 …). Same 90% rule as the book lessons;
+     Scores: S.jadeBest / S.jadeTot keyed by lesson code (L1-01 …). Same 80% rule as the book lessons;
      Jade+ opens every lesson. Not tied to the book's word lists or tools (yet). */
   const JADE_LEVELS = [1, 2, 3, 4, 5, 6];
   const jadeD = lv => window['JADE' + lv];
@@ -1570,7 +1578,7 @@
     const r = best == null ? 0 : tot ? Math.min(1, best / tot) : 1;
     return { pct: Math.round(r * 100), passed: r >= PASS, started: best != null };
   }
-  // a lesson opens when the one before it (in plan order) is passed with 90%+, or with Jade+
+  // a lesson opens when the one before it (in plan order) is passed with 80%+, or with Jade+
   function jLocked(D, code) {
     if (ACC()) return false;
     const P = D.plan.filter(p => jLesson(D, p.code)), i = P.findIndex(p => p.code === code);
@@ -1604,7 +1612,7 @@
           ${open ? I('chevron_right') : I('lock')}</a>`;
       }).join('')}</div>`;
   }, 'learn');
-  const JPARTS = [['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['talk', 'forum', '说', 'peach'], ['practice', 'edit_note', '练', 'mint']];
+  const JPARTS = [['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['talk', 'forum', '说', 'peach'], ['hanzi', 'draw', '写', 'rose'], ['practice', 'edit_note', '练', 'mint'], ['book', 'auto_stories', '书', 'lav']];
   let jx = null, jxShowPy = true, jxShowTr = true;
   function jadeLesson(lv, code, part) {
     lv = +lv; if (!JADE_LEVELS.includes(lv)) return goReplace('/learn');
@@ -1614,7 +1622,7 @@
     lastCourse('jade'); if (!(S.jadeSeen || {})[code]) { S.jadeSeen = Object.assign({}, S.jadeSeen, { [code]: 1 }); save(); }
     if (jLocked(D, code)) { toast(t('l_locked'), 'lock'); return goReplace('/jade/' + lv); }
     const base = '#/jade/' + lv + '/' + code;
-    const has = k => k === 'vocab' ? L.words.length : k === 'grammar' ? L.grammar.length : k === 'talk' ? ((L.real && L.real.length) || L.swap.length || (L.talk && L.talk.length)) : k === 'text' ? L.texts.length : true;
+    const has = k => k === 'vocab' ? L.words.length : k === 'grammar' ? L.grammar.length : k === 'talk' ? ((L.real && L.real.length) || L.swap.length || (L.talk && L.talk.length)) : k === 'text' ? L.texts.length : k === 'hanzi' ? (L.hanzi && L.hanzi.length) : k === 'book' ? !!L.book : true;
     if (jx && jx.code !== code) jx = null;
     const title = L.test ? t('jd_test') : L.review ? t('jd_review') : t('lesson_n', { n: +code.slice(3) });
     if (!part) {
@@ -1624,7 +1632,9 @@
         text: t('jd_text_n', { n: L.texts.length }),
         grammar: L.grammar.map(g => g.t.split(' — ')[0]).join(' · '),
         talk: t('jd_talk_sub'),
-        practice: t('l_practice_n', { n: L.exercises.length }) + (best != null ? ' · ' + t('l_best', { n: best }) : '')
+        hanzi: (L.hanzi || []).map(h => h.ch).join(' '),
+        practice: t('l_practice_n', { n: L.exercises.length }) + (best != null ? ' · ' + t('l_best', { n: best }) : ''),
+        book: t('l_book_sub')
       };
       const intro = L.intro ? `<div class="card mt">${WM('拼')}<p class="muted" style="margin:0;font-size:14px;line-height:1.7">${esc(L.intro.more)}</p>${jPinyinBtn()}</div>` : '';
       $app.innerHTML = `${header(t('jd_title') + ' · ' + title, '#/jade/' + lv)}
@@ -1667,7 +1677,7 @@
         ${G.explain.map(p => `<p class="gx">${esc(p)}</p>`).join('')}
         <div class="gex">${G.ex.map(e => `<div class="exl" data-act="speak" data-text="${esc(e.zh)}">${I('volume_up')}<div>${pyL(e.py)}<div class="zh dzh">${esc(e.zh)}</div>${trL(e.my)}</div></div>`).join('')}</div>
         ${G.cmp ? `<div class="tip">${I('compare_arrows')}<span>${esc(G.cmp)}</span></div>` : ''}
-        ${G.err.map(e => `<div class="tip warn">${I('error')}<span><s class="zh">${esc(e.wrong)}</s> → <b class="zh">${esc(e.right)}</b> — ${esc(e.my)}</span></div>`).join('')}</div>`).join('')
+        ${G.err.map(e => `<div class="tip warn errbox">${I('error')}<div><div class="errl no"><i>✗ ${t('jd_wrong')}</i><s class="zh">${esc(e.wrong)}</s></div><div class="errl ok"><i>✓ ${t('jd_right')}</i><b class="zh">${esc(e.right)}</b></div><p>${esc(e.my)}</p></div></div>`).join('')}</div>`).join('')
         + `<a class="btn block mt" href="${base}/talk">${t('next')} ${I('arrow_forward')}</a>`;
     } else if (part === 'talk') {
       const P = D.people || {};
@@ -1676,19 +1686,47 @@
           ${T.note ? `<p class="scene">${esc(T.note)}</p>` : ''}
           ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
-            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}</div>`).join('');
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.img ? `<img class="talkimg" src="${esc(T.img)}" alt="" loading="lazy">` : ''}</div>`).join('');
       body = toggles + (L.swap.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 8px">${I('swap_horiz')} ${t('jd_swap')}</div>
           ${L.swap.map(s => `<div class="exl" data-act="speak" data-text="${esc(s.b.split(' / ')[0])}">${I('volume_up')}<div><div class="zh dzh">${esc(s.a)} → ${esc(s.b)}</div>${s.my ? `<div class="dtr">${esc(s.my)}</div>` : ''}</div></div>`).join('')}</div>` : '')
         + (L.real ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">${I('forum')} ${t('jd_talk')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_talk_note')}</p>
           ${L.real.map(r => `<div class="exl" data-act="speak" data-text="${esc(r.zh.replace(/[（(][^）)]*[）)]/g, ''))}">${I('volume_up')}<div><b class="zh dzh">${esc(r.zh)}</b><div class="dtr">${esc(r.my)}</div></div></div>`).join('')}</div>` : '')
         + (talkDlg ? `<div class="section-t" style="margin:18px 4px 0">${I('chat')} ${t('jd_talk_dlg')}</div>${talkDlg}` : '')
         + (L.tip ? `<div class="tip mt">${I('record_voice_over')}<span><b>${t('jd_pron')}:</b> ${esc(L.tip)}</span></div>` : '')
-        + `<a class="btn block mt" href="${base}/practice">${t('l_practice')} ${I('arrow_forward')}</a>`;
+        + `<a class="btn block mt" href="${base}/${has('hanzi') ? 'hanzi' : 'practice'}">${t(has('hanzi') ? 'l_hanzi' : 'l_practice')} ${I('arrow_forward')}</a>`;
+    } else if (part === 'book') {
+      const P = D.people || {}, B = L.book;
+      const bk = ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl" data-act="speak" data-text="${esc(ln.zh)}">
+            <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div><div class="dtr">${esc(ln.my)}</div></div></div>`; };
+      body = `<p class="muted vintro">${t('l_book_intro')}</p><div class="ltoggles"><button class="chip ${jxShowPy ? 'on' : ''}" data-act="jpy">Pinyin</button></div>`
+        + B.texts.map(T => `<div class="card dlg mt"><div class="dlg-h"><b class="zh">${esc(T.t)}</b><span class="muted">${esc(T.my || '')}</span></div>${T.lines.map(bk).join('')}</div>`).join('')
+        + (B.talks.length ? `<div class="section-t" style="margin:18px 4px 0">${I('forum')} 真实口语 · ${t('jd_talk')}</div>` + B.talks.map(T => `<div class="card dlg mt"><div class="dlg-h"><b>${esc(T.t)}</b></div>${T.lines.map(bk).join('')}${T.note ? `<p class="scene">${esc(T.note)}</p>` : ''}</div>`).join('') : '')
+        + (B.read ? `<div class="section-t" style="margin:18px 4px 0">${I('menu_book')} ${t('l_book_read')}</div><div class="card mt" data-act="speak" data-text="${esc(B.read.zh)}">${pyL(B.read.py)}<div class="zh dzh" style="font-size:18px;line-height:1.8">${esc(B.read.zh)}</div><div class="dtr" style="margin-top:8px">${esc(B.read.my)}</div></div>` : '')
+        + (B.ans && B.ans.length ? `<div class="section-t" style="margin:18px 4px 0">${I('task_alt')} ${t('l_book_ans')}</div><div class="card mt bkans">${B.ans.map(a => `<div class="bka"><b>${esc(a.t)}</b>${a.v.split(/\s{2,}/).map(x => `<div>${esc(x)}</div>`).join('')}</div>`).join('')}</div>` : '')
+        + `<a class="btn ghost block mt" href="${base}">${t('back')}</a>`;
+    } else if (part === 'hanzi') {
+      body = `<p class="muted vintro">${t('l_hanzi_sub')}</p>
+        <div class="hzgrid">${L.hanzi.map(h => `<a class="card hzcard" href="${base}/hanzi/${encodeURIComponent(h.ch)}">${hzDone[code + h.ch] ? I('check_circle', 'fill') : ''}<span class="vpy">${esc(h.py)}</span><span class="hzbox zh">${esc(h.ch)}</span><span class="hzw">${h.w === h.ch ? '' : `<b class="zh">${esc(h.w)}</b> `}${esc(h.my)}</span></a>`).join('')}</div>
+        <a class="btn ghost block mt" href="${base}/hanzi/all">${I('draw')} ${t('l_hanzi_all')}</a>
+        <a class="btn block mt" href="${base}/practice">${t('l_practice')} ${I('arrow_forward')}</a>`;
     } else body = jxHtml(L, base);
     $app.innerHTML = top + body;
   }
   route('/jade/:lv/:code', (lv, code) => jadeLesson(lv, code, null), 'learn');
   route('/jade/:lv/:code/:part', (lv, code, part) => jadeLesson(lv, code, part), 'learn');
+  // write one character of the lesson (or all of them, one after another) with the writing tool
+  const hzDone = {};
+  route('/jade/:lv/:code/hanzi/:ch', (lv, code, ch) => {
+    lv = +lv; if (!JADE_LEVELS.includes(lv)) return goReplace('/learn');
+    if (!jadeNeed(lv)) return;
+    const D = jadeD(lv), L = jLesson(D, code); ch = decodeURIComponent(ch);
+    if (!L || !L.hanzi || jLocked(D, code)) return goReplace('/jade/' + lv);
+    const list = ch === 'all' ? L.hanzi : L.hanzi.filter(h => h.ch === ch); if (!list.length) return goReplace(`/jade/${lv}/${code}/hanzi`);
+    writePage({ chars: list.map(h => h.ch), title: ch === 'all' ? t('lesson_n', { n: +code.slice(3) }) : `<span class="zh">${esc(ch)}</span>`,
+      sub: i => `${list[i].w === list[i].ch ? '' : `<span class="zh">${esc(list[i].w)}</span> · `}${esc(list[i].py)} · ${esc(list[i].my)}`,
+      back: `/jade/${lv}/${code}/hanzi`, onChar: i => { hzDone[code + list[i].ch] = 1; } });
+  }, null);
   function jxHtml(L, base) {
     const E = L.exercises;
     if (!jx) {
@@ -1764,23 +1802,27 @@
   }
   function markJ() { document.querySelectorAll('[data-act=jplay]').forEach(b => { const on = (b.dataset.src === 'talk' ? 't' : 'j') + b.dataset.i === playing; b.classList.toggle('on', on); b.innerHTML = I(on ? 'stop_circle' : 'play_circle', 'fill') + `<span>${t(on ? 'l_stop' : 'l_play')}</span>`; }); }
 
+  let wjLv = 1, wjCode = ''; // writing tool, Chinese course: level + lesson picked under "by lesson"
   route('/write', (q) => {
     if (q && q.sc) setScope(q.sc);
     const learned = WORDS.filter(w => card(w.id));
-    const list = writeTab === 'lesson' && SC !== 'jade' ? (LESSONS.find(x => x.n === writeLesson) || LESSONS[0]).ids.map(id => BY_ID[id]) : [];
+    const J = SC === 'jade', jlv = J && JADE_LEVELS.includes(wjLv) && JW[wjLv] ? wjLv : 1;
+    const jls = J && jadeD(jlv) ? jadeD(jlv).lessons.filter(L => !L.review && L.words.length) : [], jl = jls.find(L => L.code === wjCode) || jls[0];
+    const list = writeTab !== 'lesson' ? [] : J ? (jl ? JW[jlv].filter(w => w.jcode === jl.code) : []) : (LESSONS.find(x => x.n === writeLesson) || LESSONS[0]).ids.map(id => BY_ID[id]);
     $app.innerHTML = `
       ${header(t('write') + scTitle(), scBack())}
       <div class="card"><b>${t('w_how')}</b><div class="muted" style="font-size:14px">${t('w_how_tx')}</div></div>
-      ${SC === 'jade' ? '' : `<div class="seg mt" style="display:flex">
+      <div class="seg mt" style="display:flex">
         <button style="flex:1" class="${writeTab === 'random' ? 'on' : ''}" data-act="wtab" data-v="random">${I('shuffle')} ${t('w_tab_random')}</button>
-        <button style="flex:1" class="${writeTab === 'lesson' ? 'on' : ''}" data-act="wtab" data-v="lesson">${I('menu_book')} ${t('w_tab_lesson')}</button></div>`}
-      ${writeTab === 'random' || SC === 'jade' ? `
+        <button style="flex:1" class="${writeTab === 'lesson' ? 'on' : ''}" data-act="wtab" data-v="lesson">${I('menu_book')} ${t('w_tab_lesson')}</button></div>
+      ${writeTab === 'random' ? `
         <div class="grid2 mt">
           <button class="card tile tinted rose" data-act="write-random" data-pool="all" style="text-align:left;border:1px solid var(--line)">${WM('写')}<div class="bubble">${I('casino')}</div><b>${SC === 'jade' ? t('jd_rand_studied') : t('w_rand_all', { lv: SCALL() ? '1–' + Math.max(...Object.keys(LV)) : String(SC) })}</b><span class="sub">${t('n_words', { n: WORDS.length })}</span></button>
           <button class="card tile tinted mint" data-act="write-random" data-pool="learned" style="text-align:left;border:1px solid var(--line)" ${learned.length ? '' : 'disabled'}>${WM('学')}<div class="bubble">${I('task_alt')}</div><b>${t('w_rand_learned')}</b><span class="sub">${t('n_words', { n: learned.length })}</span></button>
         </div>` : `
         <div class="section-t">${t('w_pick_lesson')}</div>
-        ${lessonChips('wrlesson', writeLesson)}
+        ${J ? `<div class="pills" role="radiogroup">${JADE_LEVELS.filter(l => JW[l]).map(l => `<button class="pill-opt ${l === jlv ? 'on' : ''}" role="radio" aria-checked="${l === jlv}" data-act="wjlv" data-v="${l}">Level ${l}</button>`).join('')}</div>
+        <div class="mt">${dropdown('wjles', jls.map(L => [L.code, `${L.code} · ${L.zh}`, false, S.settings.lang === 'zh' ? '' : L.cando]), jl && jl.code, t('pick_lesson'))}</div>` : lessonChips('wrlesson', writeLesson)}
         <div class="card mt" style="padding:4px 14px"><div class="words">
           ${list.map(w => `<a class="wrow" href="#/write/${w.id}"><span class="hz">${esc(w.hz)}</span><span class="mid"><span class="py">${esc(w.py)}</span><div class="mm">${esc(w.my)}</div></span><span class="go">${I('draw')}</span></a>`).join('')}
         </div></div>`}`;
@@ -1788,7 +1830,11 @@
 
   route('/write/:id', (id) => {
     const w = BY_ID[id]; if (!w) return go('/write');
-    const chars = Array.from(w.hz).filter(ch => /[一-鿿]/.test(ch));
+    writePage({ chars: Array.from(w.hz).filter(ch => /[一-鿿]/.test(ch)), title: `<span class="zh">${esc(w.hz)}</span>`, sub: () => `${esc(w.py)} · ${esc(w.my)}`, back: `/word/${w.id}` });
+  }, null);
+  // stroke order → guided writing → free writing, for each character of W.chars; then back to W.back
+  function writePage(W) {
+    const chars = W.chars;
     const st = { ci: 0, round: 0 }; // 0 watch, 1-2 guided, 3 free
     const size = Math.max(220, Math.min(320, window.innerWidth - 72));
     const ctl = writeCtl = { alive: true, names: [] };
@@ -1796,9 +1842,9 @@
       const rounds = ['r_watch', 'r_g1', 'r_g2', 'r_free'];
       const nextLabel = st.round < 3 ? t('next_step') : st.ci + 1 < chars.length ? t('next_char') : t('finish');
       $app.innerHTML = `
-        ${header(`${t('write')} · <span class="zh">${esc(w.hz)}</span>`, `#/word/${w.id}`)}
+        ${header(`${t('write')} · ${W.title}`, `#${W.back}`)}
         <div class="card center">
-          <div class="muted" style="font-size:13px">${esc(w.py)} · ${esc(w.my)}</div>
+          <div class="muted" style="font-size:13px">${W.sub(st.ci)}</div>
           <div class="charbar">${chars.map((ch, i) => `<span class="${i === st.ci ? 'on' : i < st.ci ? 'done' : ''}">${ch}</span>`).join('')}</div>
           <div class="tag" style="display:inline-block;margin-top:6px">${t(rounds[st.round])}</div>
           <div class="writer-box">${miziSvg(size)}</div>
@@ -1864,12 +1910,14 @@
       ctl.alive = false; ctl.gen = (ctl.gen || 0) + 1; stopAudio();
       if (writer) { try { writer.pauseAnimation(); } catch (e) { /* ignore */ } }
       if (st.round < 3) st.round++;
-      else if (st.ci + 1 < chars.length) { st.ci++; st.round = 0; }
-      else { toast(t('w_good'), 'ok'); return go(`/word/${w.id}`); }
+      else {
+        if (W.onChar) W.onChar(st.ci);
+        if (st.ci + 1 < chars.length) { st.ci++; st.round = 0; } else { toast(t('w_good'), 'ok'); return go(W.back); }
+      }
       ctl.alive = true; draw();
     };
     draw();
-  }, null);
+  }
 
   /* ================= EXPLORE ================= */
   // Tools page: short rows, two side by side (icon + name only)
@@ -2104,6 +2152,26 @@
   const cyLink = hz => { const j = cyIdx()[hz]; return j != null ? `<a class="chip cylink" href="#/tool/idioms/${j}"><span class="zh">${esc(hz)}</span></a>` : `<span class="chip cylink off2"><span class="zh">${esc(hz)}</span></span>`; };
   // "how to use": a list of {p: pattern, m: meaning, e: {zh, m}} rows, or an older single string with patterns split by ' · '
   const cyUse = u => Array.isArray(u) ? u : trTx(u).split(' · ').map(p => ({ p }));
+  // story (last on the card): Chinese paragraphs; pinyin and translation stay hidden until their button is pressed
+  let cyShowPy = false, cyShowTr = false, cyTok = 0;
+  const cyStory = st => `<div class="cy-st ${cyShowPy ? '' : 'nopy'} ${cyShowTr ? '' : 'notr'}" id="cyst">
+      <div class="cy-st-h">${I('auto_stories')}<b>${t('cy_st_' + st.k)}</b><button class="trackbtn" data-act="cyplay">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button></div>
+      <div class="ltoggles"><button class="chip ${cyShowPy ? 'on' : ''}" data-act="cypy">Pinyin</button>${S.settings.lang === 'zh' ? '' : `<button class="chip ${cyShowTr ? 'on' : ''}" data-act="cytr">${t('l_tr')}</button>`}</div>
+      ${st.p.map(x => `<div class="cy-sp" data-act="speak" data-text="${esc(x.zh)}"><div class="dpy">${esc(x.py)}</div><div class="zh">${esc(x.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="dtr">${esc(trTx(x))}</div>`}</div>`).join('')}</div>`;
+  // read the whole story paragraph by paragraph; stops when the card is left or the button is pressed again
+  async function cyPlay() {
+    const box = document.getElementById('cyst'); if (!box) return;
+    const btn = box.querySelector('[data-act=cyplay]'), ps = [...box.querySelectorAll('.cy-sp')];
+    const mark = on => { btn.classList.toggle('on', on); btn.innerHTML = I(on ? 'stop_circle' : 'play_circle', 'fill') + `<span>${t(on ? 'l_stop' : 'l_play')}</span>`; };
+    const hi = k => ps.forEach((el, j) => el.classList.toggle('hi', j === k));
+    if (playing === 'cyst' && btn.classList.contains('on')) { playing = null; stopAudio(); mark(false); hi(-1); return; }
+    const tok = ++cyTok, on = () => tok === cyTok && playing === 'cyst' && box.isConnected;
+    stopAudio(); playing = 'cyst'; mark(true);
+    for (let k = 0; k < ps.length && on(); k++) { hi(k); await tts(ps[k].dataset.text); }
+    if (on()) { playing = null; mark(false); hi(-1); }
+  }
+  function cyStop() { if (playing === 'cyst') { playing = null; stopAudio(); } }
+  window.addEventListener('hashchange', cyStop);
   const idiomCard = c => `<div class="card tl-card cy">
       <div class="tl-top">${spk(c.hz, I('volume_up'))}<div style="flex:1;min-width:0"><div class="tl-hz zh">${esc(c.hz)}</div><div class="py">${esc(c.py)}</div>
         <div class="cy-tags"><span class="cy-lv">${esc(c.lv)}</span><span class="cy-tag ${c.tag}">${S.settings.lang === 'zh' ? CY_TAG[c.tag] : `${CY_TAG[c.tag]} · ${t('cy_' + c.tag)}`}</span></div></div></div>
@@ -2112,12 +2180,12 @@
       ${c.sl ? `<div class="cy-sl"><span class="cy-lb">${t('cy_sl')}</span><span>${esc(trTx(c.sl))}</span></div>` : ''}
       <div class="tl-mean">${esc(trTx(c.tr))}</div>
       ${c.my ? `<div class="cy-row"><span class="cy-lb">${t('cy_my')}</span><span>${esc(trTx(c.my))}</span></div>` : ''}
-      ${c.st ? `<div class="cy-st"><div class="cy-st-h">${I('auto_stories')}<b>${t('cy_st_' + c.st.k)}</b></div><p>${esc(trTx(c.st))}</p></div>` : ''}
       ${c.use ? `<div class="cy-lb">${t('cy_use')}</div><div class="cy-use">${cyUse(c.use).map(u => `<div class="cy-u"><b class="zh">${esc(u.p)}</b>${u.m ? `<span>${esc(u.m)}</span>` : ''}${u.ex ? exLine(u.ex) : ''}</div>`).join('')}</div>` : ''}
       ${(c.ex || []).map(exLine).join('')}
       ${c.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div>${esc(trTx(c.tip))}</div></div>` : ''}
       ${c.syn ? `<div class="cy-rel"><span class="cy-lb">${t('cy_syn')}</span><div class="cy-relc">${c.syn.map(cyLink).join('')}</div></div>` : ''}
-      ${c.ant ? `<div class="cy-rel"><span class="cy-lb">${t('cy_ant')}</span><div class="cy-relc">${c.ant.map(cyLink).join('')}</div></div>` : ''}</div>`;
+      ${c.ant ? `<div class="cy-rel"><span class="cy-lb">${t('cy_ant')}</span><div class="cy-relc">${c.ant.map(cyLink).join('')}</div></div>` : ''}
+      ${c.st && c.st.p ? cyStory(c.st) : ''}</div>`;
   // 成语 index page works like a book's table of contents: guide + group tiles (all / HSK level / topic / pattern);
   // a group opens its own list page (#/tool/idioms/g-<key>); a card's prev/next follows the group it was opened from
   let cyG = 'all', cyNum = '', cyIdxM = null;
@@ -2397,7 +2465,7 @@
       <p><b>နေ့စဉ်:</b> ပင်မ စာမျက်နှာက <b>ပန်းတိုင်</b> ကို နှိပ်ပြီး ပြန်နွှေးစရာ ကတ်တွေကို အရင်လုပ်ပါ — မေ့ခါနီး စကားလုံးတွေကို အချိန်မှန်မှာ ပြန်ပြပေးပါတယ်။ တစ်နေ့ ၁၅–၃၀ မိနစ်၊ တစ်ပတ် သင်ခန်းစာ ၂ ခန်းနှုန်းဆိုရင် HSK 1 ကို ၂ လခန့်နဲ့ ပြီးနိုင်ပါတယ်။</p>
       <p><b>Tools:</b> အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်လေ့ကျင့်ခန်း၊ Quiz တွေကို သင်ခန်းစာနဲ့ တွဲသုံးပါ။ စာလုပ်ချိန် မမေ့အောင် ပရိုဖိုင် → ⚙️ → <b>စာလုပ်ချိန် သတိပေးချက်</b> ထည့်ထားနိုင်ပါတယ်။</p>` },
     { id: 'install', icon: 'install_mobile', tint: 'sky', title: 'ဖုန်း Home screen ပေါ် တင်နည်း', body: `
-      <p>Jade HSK က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
+      <p>Jade Chinese က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
       <p><b>iPhone / iPad</b></p>
       <ol><li><b>Safari</b> နဲ့ <b>jadehsk.github.io</b> ကို ဖွင့်ပါ။</li><li>အောက်ခြေက <b>Share</b> ခလုတ် (လေးထောင့်ကွက်ထဲက အပေါ်မြား) ကို နှိပ်ပါ။</li><li><b>Add to Home Screen</b> → <b>Add</b> ကို နှိပ်ပါ။</li></ol>
       <p><b>Android</b></p>
@@ -2475,14 +2543,56 @@
     const tx = document.getElementById('fbtx');
     if (tx) { const ct = document.getElementById('fbcount'); try { tx.value = sessionStorage.getItem('hskmm.fbdraft') || ''; } catch (e) { /* ignore */ } ct.textContent = tx.value.length + ' / 2000'; tx.addEventListener('input', () => { ct.textContent = tx.value.length + ' / 2000'; try { sessionStorage.setItem('hskmm.fbdraft', tx.value); } catch (e) { /* ignore */ } }); }
   }, 'me');
+  // quick feedback: a sheet over the current page (nothing is lost: quiz, reading position …); the place is attached automatically
+  let fbPlace = null;
+  function fbWhere() {
+    const tx = el => (el && (el.innerText || el.textContent) || '').replace(/\s+/g, ' ').trim();
+    const h1 = document.querySelector('.bar h1'), path = (location.hash || '#/').slice(1);
+    const el = /^\/(tool|study|word|write|quiz|listen|placement)|\/practice$/.test(path.split('?')[0]) && document.querySelector('#app .cy .tl-hz, #app .q-prompt, #app .pq, #app .fillq, #app .ls-tq, #app .hz');
+    const no = /\/practice$/.test(path) ? (tx(document.querySelector('#app .card .row .muted')).match(/^\S+\/\S+/) || [''])[0] : ''; // question number
+    const it = [no, el ? Array.from(tx(el)).slice(0, 80).join('') : ''].filter(Boolean).join(' ');
+    return { name: tx(h1) + (it ? ' › ' + it : ''), path };
+  }
+  function fbOpen() {
+    closePick(); fbPlace = fbWhere(); fbCat = 'bug';
+    const signed = !GUEST && window.HSKCloud && HSKCloud.status().signedIn;
+    const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+    bg.innerHTML = `<div class="sheet fbsheet" role="dialog" aria-modal="true" aria-label="${t('fb_title')}"><div class="sheet-grab"></div>
+      <div class="sheet-t fbst">${t('fb_quick')}<button class="iconbtn" data-act="fbclose" aria-label="${t('back')}">${I('close')}</button></div>
+      <div class="sheet-list">${signed ? `
+        <div class="fbplace">${I('location_on')}<div><b>${esc(fbPlace.name)}</b><small>${t('fb_auto')}</small></div></div>
+        <div class="fbcats">${FB_CATS.map(([k, ic]) => `<button class="chip ${fbCat === k ? 'on' : ''}" data-act="fbcat" data-k="${k}">${I(ic)} ${t('fb_c_' + k)}</button>`).join('')}</div>
+        <textarea class="search fbtx" id="fbq" maxlength="1600" rows="4" placeholder="${t('fb_quick_ph')}"></textarea>
+        <button class="btn block" data-act="fbsend" data-box="fbq">${I('send')} ${t('fb_send')}</button>
+        <p class="muted" style="font-size:12.5px;margin:0 2px">${t('fb_note')}</p>` : `
+        <div class="set-row"><div class="tx"><b>${t('fb_login')}</b><span>${t('fb_login_sub')}</span></div></div>
+        <a class="btn block" href="#/settings/account">${I('login')} ${t('pf_guest_go')}</a>`}</div></div>`;
+    bg.addEventListener('click', ev => { if (ev.target === bg) closePick(); });
+    bg.addEventListener('keydown', ev => { if (ev.key === 'Escape') closePick(); });
+    document.body.appendChild(bg);
+    // keep the sheet above the on-screen keyboard
+    const vv = window.visualViewport;
+    if (vv) { const fit = () => { if (!bg.isConnected) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; } bg.style.top = vv.offsetTop + 'px'; bg.style.height = vv.height + 'px'; bg.style.bottom = 'auto'; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    const q = document.getElementById('fbq');
+    if (q) {
+      const key = 'hskmm.fbq'; // unsent text stays for this page, so closing the sheet by mistake loses nothing
+      try { const d = JSON.parse(sessionStorage.getItem(key) || 'null'); if (d && d.p === fbPlace.path) q.value = d.v; } catch (e) { /* ignore */ }
+      q.addEventListener('input', () => { try { sessionStorage.setItem(key, JSON.stringify({ p: fbPlace.path, v: q.value })); } catch (e) { /* ignore */ } });
+    }
+    requestAnimationFrame(() => bg.classList.add('open'));
+    if (q) q.focus({ preventScroll: true });
+  }
   function sendFeedback(btn) {
-    const tx = document.getElementById('fbtx'), text = (tx && tx.value || '').trim();
+    const quick = btn.dataset.box === 'fbq', tx = document.getElementById(quick ? 'fbq' : 'fbtx'), text = (tx && tx.value || '').trim();
     if (text.length < 5) { toast(t('fb_short'), 'warn'); return; }
     let last = 0; try { last = +localStorage.getItem('hskmm.fblast') || 0; } catch (e) { /* ignore */ }
-    if (Date.now() - last < 60000) { toast(t('fb_wait'), 'warn'); return; }
+    if (Date.now() - last < 15000) { toast(t('fb_wait'), 'warn'); return; }
     btn.disabled = true;
-    HSKCloud.feedback({ cat: fbCat, text, ver: DATA.version, ua: navigator.userAgent, lang: S.settings.lang })
-      .then(() => { try { localStorage.setItem('hskmm.fblast', Date.now()); sessionStorage.removeItem('hskmm.fbdraft'); } catch (e) { /* ignore */ } toast(t('fb_ok'), 'ok'); tx.value = ''; document.getElementById('fbcount').textContent = '0 / 2000'; btn.disabled = false; })
+    const full = quick && fbPlace ? `📍 ${fbPlace.name}\n#${fbPlace.path}\n\n${text}` : text;
+    // without a connection Firestore never answers, so give up after 20 s
+    const slow = new Promise((_, no) => setTimeout(no, 20000));
+    Promise.race([HSKCloud.feedback({ cat: fbCat, text: full, ver: DATA.version, ua: navigator.userAgent, lang: S.settings.lang }), slow])
+      .then(() => { try { localStorage.setItem('hskmm.fblast', Date.now()); sessionStorage.removeItem(quick ? 'hskmm.fbq' : 'hskmm.fbdraft'); } catch (e) { /* ignore */ } toast(t('fb_ok'), 'ok'); if (quick) { if (tx.isConnected) closePick(); return; } tx.value = ''; document.getElementById('fbcount').textContent = '0 / 2000'; btn.disabled = false; })
       .catch(() => { toast(t('fb_fail'), 'warn'); btn.disabled = false; });
   }
 
@@ -2492,7 +2602,7 @@
     ['viber', 'call', 'lav', v => 'viber://chat?number=' + encodeURIComponent(v.replace(/\s/g, ''))],
     ['facebook', 'thumb_up', 'sky', v => /^https?:/.test(v) ? v : 'https://facebook.com/' + v],
     ['phone', 'phone', 'mint', v => 'tel:' + v.replace(/\s/g, '')],
-    ['email', 'mail', 'peach', v => 'mailto:' + v + '?subject=' + encodeURIComponent('Jade HSK')],
+    ['email', 'mail', 'peach', v => 'mailto:' + v + '?subject=' + encodeURIComponent('Jade Chinese')],
     ['wechat', 'forum', 'mint', null],
     ['tiktok', 'music_note', 'rose', v => 'https://www.tiktok.com/@' + v.replace(/^@/, '')],
     ['douyin', 'music_note', 'butter', null],
@@ -2670,8 +2780,7 @@
       <div class="welcome">
         <div class="seg wl-lang">${['my', 'zh', 'en'].map(l => `<button class="${s.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}">${window.I18N[l].langName}</button>`).join('')}</div>
         <div class="wl-hero">
-          <img class="wl-logo" src="icons/logo-mark.svg" alt="" width="104" height="104">
-          <div class="brand wl-brand" role="img" aria-label="Jade HSK"><span class="bword"><span class="bj">Jade</span><span class="bh">HSK</span></span></div>
+          <img class="wl-sq" src="icons/logo-square.png" alt="Jade Chinese">
           <h1>${t('wl_title')}</h1>
           <p class="muted">${t('wl_sub')}</p>
         </div>
@@ -2769,7 +2878,7 @@
   });
   function doAct(act, el, e) {
     switch (act) {
-      case 'speak': e.stopPropagation(); speak(el.dataset.text); break;
+      case 'speak': e.stopPropagation(); if (el.classList.contains('cy-sp') && playing === 'cyst') { const b = document.querySelector('#cyst [data-act=cyplay]'); if (b) cyPlay(); } speak(el.dataset.text); break;
       case 'pickopen': openPick(el.dataset.pick); break;
       case 'picksel': { const P = PICKS[el.dataset.pick]; closePick(); if (P) doAct(P.act, { dataset: { v: String(P.opts[+el.dataset.i][0]) } }, e); break; }
       case 'soon': toast(t('coming_soon_toast')); break;
@@ -2801,6 +2910,8 @@
       case 'rmrep': S.settings.remind = Object.assign(rmCfg(), { rep: +el.dataset.n }); save(); render(); break;
       case 'rmadd': S.settings.remind = rmCfg(); save(); break;
       case 'fbcat': fbCat = el.dataset.k; document.querySelectorAll('[data-act=fbcat]').forEach(b => b.classList.toggle('on', b.dataset.k === fbCat)); break;
+      case 'fbopen': fbOpen(); break;
+      case 'fbclose': closePick(); break;
       case 'fbsend': sendFeedback(el); break;
       case 'copy': { const v = el.dataset.text; copyText(v).then(() => toast(t('ct_copied'), 'ok'), () => toast(v)); break; }
       case 'ai_soon': toast(t('ai_soon'), 'soon'); break;
@@ -2870,6 +2981,8 @@
       case 'jpy': jxShowPy = !jxShowPy; rerenderKeep(); break;
       case 'jtr': jxShowTr = !jxShowTr; rerenderKeep(); break;
       case 'jplay': e.stopPropagation(); jPlay(+el.dataset.i, el); break;
+      case 'wjlv': wjLv = +el.dataset.v; wjCode = ''; render(); break;
+      case 'wjles': wjCode = el.dataset.v; render(); break;
       case 'wrlesson': writeLesson = +el.dataset.v; render(); break;
       case 'qlesson': quizLesson = +el.dataset.v; render(); break;
       case 'wlesson': goReplace('/hsk/' + SC + '/words?f=lesson&l=' + el.dataset.v); break;
@@ -2885,7 +2998,10 @@
       case 'tooltr': toolTr = !toolTr; render(); break;
       case 'cynum': cyNum = el.dataset.v; rerenderKeep(); break;
       // next/prev replace the card in history, so Back returns to the list; similar/opposite links push, so Back returns to the card
-      case 'cygo': goReplace(el.dataset.h); window.scrollTo(0, 0); break;
+      case 'cyplay': e.stopPropagation(); cyPlay(); break;
+      case 'cypy': cyShowPy = !cyShowPy; el.classList.toggle('on', cyShowPy); document.getElementById('cyst').classList.toggle('nopy', !cyShowPy); break;
+      case 'cytr': cyShowTr = !cyShowTr; el.classList.toggle('on', cyShowTr); document.getElementById('cyst').classList.toggle('notr', !cyShowTr); break;
+      case 'cygo': cyStop(); goReplace(el.dataset.h); window.scrollTo(0, 0); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
       case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
       case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name'), 'warn'); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }

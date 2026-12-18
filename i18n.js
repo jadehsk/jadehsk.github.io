@@ -31,7 +31,7 @@ window.I18N = {
     l_text: "ဖတ်စာ",
     l_grammar: "သဒ္ဒါ",
     l_practice: "လေ့ကျင့်ခန်း",
-    crs_title: "သင်ရိုးများ", crs_sub: "သင်ယူချင်တဲ့ သင်ရိုးကို ရွေးပါ။", crs_hsk: "HSK 3.0 သင်ရိုး", crs_hsk_sub: "《新HSK教程》 စာအုပ်အတိုင်း · HSK 1–4", hsk_students_only: "သင်တန်းသားများအတွက်သာ", ct_sub0: "အသုံးပြုပုံ မေးမြန်းရန်", ct_intro0: "App အသုံးပြုပုံနဲ့ တခြားမေးချင်တာကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းပါ။", jd_tools_soon: "တရုတ်စာ သင်ရိုး စကားလုံးတွေနဲ့ လေ့ကျင့်တဲ့ tools တွေ မကြာမီ ထည့်မယ်။ ", jd_real_tag: "လက်တွေ့သုံး", jd_rude: "နားလည်ရုံ — ရိုင်းတယ်/ပေါ့ပေါ့ပြောတာမို့ ကိုယ်တိုင် မသုံးပါနဲ့။", jd_tools_sub: "သင်ပြီးသား (ဖွင့်ပြီးသား) သင်ခန်းစာတွေထဲက စကားလုံးတွေနဲ့ပဲ လေ့ကျင့်ပေးတယ်။", jd_rand_studied: "သင်ပြီးသား သင်ခန်းစာတွေထဲက ကျပန်း", jd_test: "Level စာမေးပွဲ", rv_skip_test: "ကျော်မယ်", jd_talk_dlg: "ဥပမာ စကားပြော", jd_title: "တရုတ်စာ သင်ရိုး", jd_new: "အသစ်", jd_card_sub: "ကိုယ်ပိုင်သင်ရိုး · 2025 HSK syllabus · လက်တွေ့ပြောပုံပါ", jd_level: "Level {n}", jd_list_sub: "Jade HSK ရဲ့ ကိုယ်ပိုင်သင်ရိုး — စကားလုံးနဲ့ grammar က 2025 HSK syllabus အတိုင်း၊ ဇာတ်လမ်းနဲ့ ရှင်းပြချက်က ကိုယ်ပိုင်။ လေ့ကျင့်ခန်း ၉၀% ရမှ နောက်သင်ခန်းစာ ပွင့်မယ်။", jd_review: "ပြန်နွှေး", jd_text_n: "课文 {n} ပုဒ် · ဖုန်းအသံနဲ့ နားထောင်", jd_talk: "တကယ်ပြောပုံ", jd_talk_sub: "အစားထိုးပြောပုံ · native တွေ တကယ်ပြောပုံ · slang · အသံထွက်", jd_talk_note: "စာအုပ်ပုံစံနဲ့ လက်တွေ့ပြောပုံ ကွာတာတွေ — နားလည်ထားပြီး အခြေအနေကြည့်သုံးပါ။", jd_swap: "ဘယ်လို အစားထိုးပြောရလဲ", jd_pron: "အသံထွက်", jd_star: "လက်တွေ့သုံး စကားလုံး", jd_star_sub: "Syllabus ထက် ကျော်တဲ့ အသုံးများ စကားလုံး — သိထားရင်ရပြီ၊ လေ့ကျင့်ခန်းမှာ မစစ်ဘူး။", jd_practice_sub: "မှန်တာ ၉၀% နဲ့အထက် ရရင် နောက်သင်ခန်းစာ ပွင့်မယ်။ အဖြေ ရွေးစရာတွေ ရောမွှေထားတယ်။", jd_need90: "နောက်သင်ခန်းစာ ဖွင့်ဖို့ ၉၀% လိုတယ် — ထပ်ကြိုးစားကြည့်ပါ။", jd_next_lesson: "နောက်သင်ခန်းစာ", jd_to_list: "သင်ခန်းစာစာရင်း", jd_ex_listen: "နားထောင်ပြီး အဓိပ္ပာယ်ရွေးပါ", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Pinyin ကို ပိုအသေးစိတ် လေ့လာချင်ရင်", jd_pinyin_more: "Tone၊ ဗျည်း၊ သရ တစ်ခုချင်းကို နှိပ်ပြီး နားထောင်လို့ရတဲ့ Pinyin သင်ခန်းကို Tools ထဲမှာ ထည့်ထားမယ်။",
+    crs_title: "သင်ရိုးများ", crs_sub: "သင်ယူချင်တဲ့ သင်ရိုးကို ရွေးပါ။", crs_hsk: "HSK 3.0 သင်ရိုး", crs_hsk_sub: "《新HSK教程》 စာအုပ်အတိုင်း · HSK 1–4", hsk_students_only: "သင်တန်းသားများအတွက်သာ", ct_sub0: "အသုံးပြုပုံ မေးမြန်းရန်", ct_intro0: "App အသုံးပြုပုံနဲ့ တခြားမေးချင်တာကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းပါ။", jd_tools_soon: "တရုတ်စာ သင်ရိုး စကားလုံးတွေနဲ့ လေ့ကျင့်တဲ့ tools တွေ မကြာမီ ထည့်မယ်။ ", jd_real_tag: "လက်တွေ့သုံး", jd_rude: "နားလည်ရုံ — ရိုင်းတယ်/ပေါ့ပေါ့ပြောတာမို့ ကိုယ်တိုင် မသုံးပါနဲ့။", jd_tools_sub: "သင်ပြီးသား (ဖွင့်ပြီးသား) သင်ခန်းစာတွေထဲက စကားလုံးတွေနဲ့ပဲ လေ့ကျင့်ပေးတယ်။", jd_rand_studied: "သင်ပြီးသား သင်ခန်းစာတွေထဲက ကျပန်း", jd_test: "Level စာမေးပွဲ", rv_skip_test: "ကျော်မယ်", jd_talk_dlg: "ဥပမာ စကားပြော", jd_title: "တရုတ်စာ သင်ရိုး", jd_new: "အသစ်", jd_card_sub: "ကိုယ်ပိုင်သင်ရိုး · 2025 HSK syllabus · လက်တွေ့ပြောပုံပါ", jd_level: "Level {n}", jd_list_sub: "Jade Chinese ရဲ့ ကိုယ်ပိုင်သင်ရိုး — စကားလုံးနဲ့ grammar က 2025 HSK syllabus အတိုင်း၊ ဇာတ်လမ်းနဲ့ ရှင်းပြချက်က ကိုယ်ပိုင်။ လေ့ကျင့်ခန်း ၈၀% ရမှ နောက်သင်ခန်းစာ ပွင့်မယ်။", jd_review: "ပြန်နွှေး", jd_text_n: "课文 {n} ပုဒ် · ဖုန်းအသံနဲ့ နားထောင်", jd_talk: "တကယ်ပြောပုံ", jd_talk_sub: "အစားထိုးပြောပုံ · native တွေ တကယ်ပြောပုံ · slang · အသံထွက်", jd_talk_note: "စာအုပ်ပုံစံနဲ့ လက်တွေ့ပြောပုံ ကွာတာတွေ — နားလည်ထားပြီး အခြေအနေကြည့်သုံးပါ။", jd_swap: "ဘယ်လို အစားထိုးပြောရလဲ", jd_pron: "အသံထွက်", jd_star: "လက်တွေ့သုံး စကားလုံး", jd_star_sub: "Syllabus ထက် ကျော်တဲ့ အသုံးများ စကားလုံး — သိထားရင်ရပြီ၊ လေ့ကျင့်ခန်းမှာ မစစ်ဘူး။", jd_practice_sub: "မှန်တာ ၈၀% နဲ့အထက် ရရင် နောက်သင်ခန်းစာ ပွင့်မယ်။ အဖြေ ရွေးစရာတွေ ရောမွှေထားတယ်။", jd_need90: "နောက်သင်ခန်းစာ ဖွင့်ဖို့ ၈၀% လိုတယ် — ထပ်ကြိုးစားကြည့်ပါ။", jd_next_lesson: "နောက်သင်ခန်းစာ", jd_to_list: "သင်ခန်းစာစာရင်း", jd_ex_listen: "နားထောင်ပြီး အဓိပ္ပာယ်ရွေးပါ", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Pinyin ကို ပိုအသေးစိတ် လေ့လာချင်ရင်", jd_pinyin_more: "Tone၊ ဗျည်း၊ သရ တစ်ခုချင်းကို နှိပ်ပြီး နားထောင်လို့ရတဲ့ Pinyin သင်ခန်းကို Tools ထဲမှာ ထည့်ထားမယ်။",
     l_goals: "ဒီသင်ခန်းစာ ပြီးရင်",
     l_tr: "ဘာသာပြန်",
     l_track: "အသံ {k}",
@@ -137,7 +137,7 @@ window.I18N = {
     exported: 'ဖိုင် ထုတ်ပြီးပါပြီ', imported: 'မှတ်တမ်း ပြန်ထည့်ပြီးပါပြီ', bad_file: 'ဖိုင် မှားနေပါတယ်', deleted: 'ဖျက်ပြီးပါပြီ',
     saved_on: 'သိမ်းလိုက်ပါပြီ', saved_off: 'သိမ်းထားခြင်းမှ ဖယ်လိုက်ပါပြီ',
     no_tts: 'ဤ browser တွင် အသံဖတ်စနစ် မရှိပါ', no_zh_voice: 'ဤစက်တွင် တရုတ်အသံ မတွေ့ပါ',
-    footer: 'Jade HSK · data {v} · HSK 2025 syllabus',
+    footer: 'Jade Chinese · data {v} · HSK 2025 syllabus',
   },
   en: {
     ld_loading: 'Loading…', ld_fail: 'Could not load — connect to the internet and try again', ld_retry: 'Try again', off_title: 'Save for offline use', off_sub: 'Keep a level\'s lessons and words on this device. Levels you have opened are saved automatically. Videos and audio still need the internet.', off_saved: 'Saved', off_done: 'HSK {lv} saved for offline use',
@@ -170,7 +170,7 @@ window.I18N = {
     l_text: "Texts",
     l_grammar: "Grammar",
     l_practice: "Practice",
-    crs_title: "Courses", crs_sub: "Choose a course to study.", crs_hsk: "HSK 3.0 course", crs_hsk_sub: "Follows the New HSK Course books · HSK 1–4", hsk_students_only: "For our students only", ct_sub0: "Help and questions", ct_intro0: "Ask how to use the app, or anything else, through any of these.", jd_tools_soon: "Practice tools for the Chinese course are coming soon.", jd_real_tag: "Real-life", jd_rude: "Understand it only — rude or too casual to use yourself.", jd_tools_sub: "Practice uses words from the lessons you have opened so far.", jd_rand_studied: "Random from lessons so far", jd_test: "Level test", rv_skip_test: "Skip", jd_talk_dlg: "Example dialogues", jd_title: "Chinese course", jd_new: "New", jd_card_sub: "Our own course · 2025 HSK syllabus · real-life Chinese", jd_level: "Level {n}", jd_list_sub: "Our own course — words and grammar follow the 2025 HSK syllabus; stories and explanations are our own. Score 90% in practice to open the next lesson.", jd_review: "Review", jd_text_n: "{n} dialogues · device voice", jd_talk: "Real talk", jd_talk_sub: "Other ways to say it · how natives really talk · slang · pronunciation", jd_talk_note: "Where textbook Chinese and everyday Chinese differ — understand them and use them when they fit.", jd_swap: "Say it another way", jd_pron: "Pronunciation", jd_star: "Real-life words", jd_star_sub: "Common words beyond the syllabus — good to know, not tested.", jd_practice_sub: "Get 90% or more to open the next lesson. Options are shuffled.", jd_need90: "You need 90% to open the next lesson — try again.", jd_next_lesson: "Next lesson", jd_to_list: "Lesson list", jd_ex_listen: "Listen and choose the meaning", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Want to study pinyin in more detail?", jd_pinyin_more: "A pinyin course where you tap each tone, initial and final to hear it is coming to Tools.",
+    crs_title: "Courses", crs_sub: "Choose a course to study.", crs_hsk: "HSK 3.0 course", crs_hsk_sub: "Follows the New HSK Course books · HSK 1–4", hsk_students_only: "For our students only", ct_sub0: "Help and questions", ct_intro0: "Ask how to use the app, or anything else, through any of these.", jd_tools_soon: "Practice tools for the Chinese course are coming soon.", jd_real_tag: "Real-life", jd_rude: "Understand it only — rude or too casual to use yourself.", jd_tools_sub: "Practice uses words from the lessons you have opened so far.", jd_rand_studied: "Random from lessons so far", jd_test: "Level test", rv_skip_test: "Skip", jd_talk_dlg: "Example dialogues", jd_title: "Chinese course", jd_new: "New", jd_card_sub: "Our own course · 2025 HSK syllabus · real-life Chinese", jd_level: "Level {n}", jd_list_sub: "Our own course — words and grammar follow the 2025 HSK syllabus; stories and explanations are our own. Score 80% in practice to open the next lesson.", jd_review: "Review", jd_text_n: "{n} dialogues · device voice", jd_talk: "Real talk", jd_talk_sub: "Other ways to say it · how natives really talk · slang · pronunciation", jd_talk_note: "Where textbook Chinese and everyday Chinese differ — understand them and use them when they fit.", jd_swap: "Say it another way", jd_pron: "Pronunciation", jd_star: "Real-life words", jd_star_sub: "Common words beyond the syllabus — good to know, not tested.", jd_practice_sub: "Get 80% or more to open the next lesson. Options are shuffled.", jd_need90: "You need 80% to open the next lesson — try again.", jd_next_lesson: "Next lesson", jd_to_list: "Lesson list", jd_ex_listen: "Listen and choose the meaning", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Want to study pinyin in more detail?", jd_pinyin_more: "A pinyin course where you tap each tone, initial and final to hear it is coming to Tools.",
     l_goals: "After this lesson",
     l_tr: "Translation",
     l_track: "Track {k}",
@@ -276,7 +276,7 @@ window.I18N = {
     exported: 'File exported', imported: 'Progress imported', bad_file: 'That file is not valid', deleted: 'Deleted',
     saved_on: 'Saved', saved_off: 'Removed from saved',
     no_tts: 'This browser cannot speak', no_zh_voice: 'No Chinese voice on this device',
-    footer: 'Jade HSK · data {v} · HSK 2025 syllabus',
+    footer: 'Jade Chinese · data {v} · HSK 2025 syllabus',
   },
   zh: {
     ld_loading: '加载中…', ld_fail: '加载失败，请联网后再试', ld_retry: '重试', off_title: '离线保存', off_sub: '把某一级的课文和词语保存在本机。打开过的级别会自动保存。视频和音频仍需联网。', off_saved: '已保存', off_done: 'HSK {lv} 已离线保存',
@@ -309,7 +309,7 @@ window.I18N = {
     l_text: "课文",
     l_grammar: "语法",
     l_practice: "练习",
-    crs_title: "课程", crs_sub: "选择要学习的课程。", crs_hsk: "HSK 3.0 课程", crs_hsk_sub: "按《新HSK教程》· HSK 1–4", hsk_students_only: "仅限本校学员", ct_sub0: "使用帮助", ct_intro0: "关于使用方法或其他问题，可以通过下面的方式咨询。", jd_tools_soon: "汉语课程的练习工具即将推出。", jd_real_tag: "实用", jd_rude: "了解即可——不礼貌或太随便，自己别用。", jd_tools_sub: "练习只用你已经学过（打开过）的课里的词。", jd_rand_studied: "已学课文中随机", jd_test: "等级测试", rv_skip_test: "跳过", jd_talk_dlg: "对话示例", jd_title: "汉语课程", jd_new: "新", jd_card_sub: "自编课程 · 2025 HSK 大纲 · 真实用法", jd_level: "第 {n} 级", jd_list_sub: "自编课程：词汇和语法按 2025 HSK 大纲，课文和讲解是自己写的。练习达到 90% 开启下一课。", jd_review: "复习", jd_text_n: "{n} 篇课文 · 手机朗读", jd_talk: "真实说法", jd_talk_sub: "换个说法 · 地道说法 · 网络用语 · 发音", jd_talk_note: "课本说法和日常说法的区别——理解后按场合使用。", jd_swap: "换个说法", jd_pron: "发音", jd_star: "实用词", jd_star_sub: "大纲以外的常用词——了解即可，不考。", jd_practice_sub: "正确率 90% 以上开启下一课。选项顺序随机。", jd_need90: "需要 90% 才能开启下一课——再试一次。", jd_next_lesson: "下一课", jd_to_list: "课程列表", jd_ex_listen: "听后选择意思", jd_pinyin_tool: "工具 › 拼音", jd_pinyin_more_h: "想更详细地学拼音？", jd_pinyin_more: "工具里将推出拼音课：声调、声母、韵母，点一下就能听。",
+    crs_title: "课程", crs_sub: "选择要学习的课程。", crs_hsk: "HSK 3.0 课程", crs_hsk_sub: "按《新HSK教程》· HSK 1–4", hsk_students_only: "仅限本校学员", ct_sub0: "使用帮助", ct_intro0: "关于使用方法或其他问题，可以通过下面的方式咨询。", jd_tools_soon: "汉语课程的练习工具即将推出。", jd_real_tag: "实用", jd_rude: "了解即可——不礼貌或太随便，自己别用。", jd_tools_sub: "练习只用你已经学过（打开过）的课里的词。", jd_rand_studied: "已学课文中随机", jd_test: "等级测试", rv_skip_test: "跳过", jd_talk_dlg: "对话示例", jd_title: "汉语课程", jd_new: "新", jd_card_sub: "自编课程 · 2025 HSK 大纲 · 真实用法", jd_level: "第 {n} 级", jd_list_sub: "自编课程：词汇和语法按 2025 HSK 大纲，课文和讲解是自己写的。练习达到 80% 开启下一课。", jd_review: "复习", jd_text_n: "{n} 篇课文 · 手机朗读", jd_talk: "真实说法", jd_talk_sub: "换个说法 · 地道说法 · 网络用语 · 发音", jd_talk_note: "课本说法和日常说法的区别——理解后按场合使用。", jd_swap: "换个说法", jd_pron: "发音", jd_star: "实用词", jd_star_sub: "大纲以外的常用词——了解即可，不考。", jd_practice_sub: "正确率 80% 以上开启下一课。选项顺序随机。", jd_need90: "需要 80% 才能开启下一课——再试一次。", jd_next_lesson: "下一课", jd_to_list: "课程列表", jd_ex_listen: "听后选择意思", jd_pinyin_tool: "工具 › 拼音", jd_pinyin_more_h: "想更详细地学拼音？", jd_pinyin_more: "工具里将推出拼音课：声调、声母、韵母，点一下就能听。",
     l_goals: "学习目标",
     l_tr: "翻译",
     l_track: "音频 {k}",
@@ -415,7 +415,7 @@ window.I18N = {
     exported: '已导出', imported: '已导入学习记录', bad_file: '文件无效', deleted: '已删除',
     saved_on: '已收藏', saved_off: '已取消收藏',
     no_tts: '此浏览器不支持朗读', no_zh_voice: '本机没有中文语音',
-    footer: 'Jade HSK · 数据 {v} · 2025 HSK 大纲',
+    footer: 'Jade Chinese · 数据 {v} · 2025 HSK 大纲',
   },
 };
 
@@ -562,13 +562,13 @@ Object.assign(window.I18N.my, {
   rm_how: 'ဘယ်လို အလုပ်လုပ်လဲ',
   rm_n1: 'ခလုတ်နှိပ်ရင် ဖုန်းရဲ့ calendar app က "Add / ထည့်မယ်" ကို မေးလိမ့်မယ်။ ထည့်လိုက်ရင် နေ့တိုင်း notification နဲ့ အသံ လာမယ်။',
   rm_n2: 'Android မှာ ဖိုင် download ဖြစ်သွားရင် အဲ့ဖိုင်ကို နှိပ်ပြီး calendar နဲ့ ဖွင့်ပါ။',
-  rm_n3: 'အချိန်ပြောင်းချင်ရင် calendar ထဲက "Jade HSK" event အဟောင်းတွေကို အရင်ဖျက်ပြီးမှ အသစ်ထည့်ပါ။',
+  rm_n3: 'အချိန်ပြောင်းချင်ရင် calendar ထဲက "Jade HSK" (သို့) "Jade Chinese" event အဟောင်းတွေကို အရင်ဖျက်ပြီးမှ အသစ်ထည့်ပါ။',
   rm_n4: 'Calendar က စာလုပ်ပြီးမပြီး မသိနိုင်လို့ ထပ်သတိပေးချက်တွေက စာလုပ်ပြီးရင်လည်း လာနိုင်တယ် — ကျော်လိုက်ရုံပါပဲ။',
-  fb_title: 'Feedback ပေးမယ်', fb_sub: 'အမှား၊ အကြံပြုချက်၊ လိုချင်တာ ရေးပို့ပါ', fb_intro: 'App ကို ပိုကောင်းအောင် ဘာပြင်သင့်လဲ၊ ဘာအမှားတွေ့လဲ ရေးပို့ပေးပါ။ တိုက်ရိုက် ဖတ်ပါတယ်။',
+  fb_title: 'Feedback ပေးမယ်', fb_quick: 'ဒီမှာ အမှားတွေ့လား', fb_quick_ph: 'ဘာမှားနေလဲ၊ ဘယ်လိုပြင်သင့်လဲ ရေးပေးပါ…', fb_auto: 'ဒီနေရာကို အလိုအလျောက် တွဲပို့ပေးမယ်', fb_sub: 'အမှား၊ အကြံပြုချက်၊ လိုချင်တာ ရေးပို့ပါ', fb_intro: 'App ကို ပိုကောင်းအောင် ဘာပြင်သင့်လဲ၊ ဘာအမှားတွေ့လဲ ရေးပို့ပေးပါ။ တိုက်ရိုက် ဖတ်ပါတယ်။',
   fb_cat: 'အမျိုးအစား', fb_c_bug: 'အမှား', fb_c_idea: 'အကြံ', fb_c_content: 'သင်ခန်းစာ', fb_c_other: 'တခြား', fb_msg: 'စာ',
   fb_ph: 'ဥပမာ — HSK 2 သင်ခန်းစာ ၅ မှာ pinyin မှားနေတယ်…', fb_send: 'ပို့မယ်', fb_note: 'သင့်နာမည်၊ email နဲ့ app version ပါ ပါသွားမယ်။ တရုတ် network မှာ VPN လိုတယ်။',
   fb_login: 'Login ဝင်ထားမှ feedback ပို့လို့ရပါတယ်', fb_login_sub: 'ပြန်ဖြေချင်ရင် ဆက်သွယ်လို့ရအောင်ပါ', fb_short: 'နည်းနည်း ပိုရေးပေးပါ', fb_wait: 'ခဏနေမှ ထပ်ပို့ပါ', fb_ok: 'ပို့ပြီးပါပြီ — ကျေးဇူးတင်ပါတယ်', fb_fail: 'မပို့နိုင်ဘူး — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ',
-  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Jade+၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade HSK ကို ဆက်သွယ်ပါ', ct_intro: 'Jade+ / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
+  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Jade+၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade Chinese ကို ဆက်သွယ်ပါ', ct_intro: 'Jade+ / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'ဖုန်း', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: '抖音 Douyin', ct_copy: 'ကူးမယ်', ct_copied: 'ကူးပြီးပါပြီ'
 });
 Object.assign(window.I18N.en, {
@@ -578,13 +578,13 @@ Object.assign(window.I18N.en, {
   rm_how: 'How it works',
   rm_n1: 'Tap the button and your calendar app asks to add the events. After that you get a notification with sound every day.',
   rm_n2: 'On Android, if a file downloads, tap it and open it with your calendar.',
-  rm_n3: 'To change the time, delete the old "Jade HSK" events in your calendar first, then add the new ones.',
+  rm_n3: 'To change the time, delete the old "Jade HSK" or "Jade Chinese" events in your calendar first, then add the new ones.',
   rm_n4: 'The calendar cannot see whether you already studied, so follow-ups may still come — just dismiss them.',
-  fb_title: 'Send feedback', fb_sub: 'Bugs, ideas, requests', fb_intro: 'Tell us what to fix or improve. Every message is read.',
+  fb_title: 'Send feedback', fb_quick: 'Found a mistake here?', fb_quick_ph: 'What is wrong, or what should it be?', fb_auto: 'This place is attached automatically', fb_sub: 'Bugs, ideas, requests', fb_intro: 'Tell us what to fix or improve. Every message is read.',
   fb_cat: 'Type', fb_c_bug: 'Bug', fb_c_idea: 'Idea', fb_c_content: 'Lessons', fb_c_other: 'Other', fb_msg: 'Message',
   fb_ph: 'e.g. HSK 2, lesson 5: wrong pinyin…', fb_send: 'Send', fb_note: 'Your name, email and the app version are included. In China you need a VPN.',
   fb_login: 'Sign in to send feedback', fb_login_sub: 'So we can reply to you', fb_short: 'Please write a little more', fb_wait: 'Please wait a minute before sending again', fb_ok: 'Sent — thank you!', fb_fail: 'Could not send — check your connection and try again',
-  ct_title: 'Contact', ct_sub: 'Jade+, subscription, help', ct_head: 'Contact Jade HSK', ct_intro: 'Ask about Jade+ / subscriptions or how to use the app through any of these.',
+  ct_title: 'Contact', ct_sub: 'Jade+, subscription, help', ct_head: 'Contact Jade Chinese', ct_intro: 'Ask about Jade+ / subscriptions or how to use the app through any of these.',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'Phone', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: 'Douyin', ct_copy: 'Copy', ct_copied: 'Copied'
 });
 Object.assign(window.I18N.zh, {
@@ -594,13 +594,13 @@ Object.assign(window.I18N.zh, {
   rm_how: '说明',
   rm_n1: '点按钮后，手机日历会问你是否添加。添加后每天都会有通知和提示音。',
   rm_n2: '安卓手机如果下载了文件，点开它并用日历打开。',
-  rm_n3: '想改时间，先在日历里删掉旧的“Jade HSK”日程，再添加新的。',
+  rm_n3: '想改时间，先在日历里删掉旧的“Jade HSK”或“Jade Chinese”日程，再添加新的。',
   rm_n4: '日历不知道你学没学，所以学完后可能还会提醒，忽略就行。',
-  fb_title: '意见反馈', fb_sub: '错误、建议、需求', fb_intro: '告诉我们哪里要改、哪里可以更好。每条都会认真看。',
+  fb_title: '意见反馈', fb_quick: '这里有错误吗？', fb_quick_ph: '哪里不对？应该怎么改？', fb_auto: '会自动附上这个位置', fb_sub: '错误、建议、需求', fb_intro: '告诉我们哪里要改、哪里可以更好。每条都会认真看。',
   fb_cat: '类型', fb_c_bug: '错误', fb_c_idea: '建议', fb_c_content: '课程', fb_c_other: '其他', fb_msg: '内容',
   fb_ph: '例如：HSK 2 第 5 课拼音错了……', fb_send: '发送', fb_note: '会附上你的名字、邮箱和版本号。在中国需要 VPN。',
   fb_login: '登录后才能发送反馈', fb_login_sub: '方便我们回复你', fb_short: '请再多写一点', fb_wait: '请稍等一分钟再发', fb_ok: '已发送，谢谢！', fb_fail: '发送失败，请检查网络后再试',
-  ct_title: '联系我们', ct_sub: 'Jade+、订阅、使用帮助', ct_head: '联系 Jade HSK', ct_intro: '关于 Jade+ / 订阅和使用方法，可以通过下面的方式咨询。',
+  ct_title: '联系我们', ct_sub: 'Jade+、订阅、使用帮助', ct_head: '联系 Jade Chinese', ct_intro: '关于 Jade+ / 订阅和使用方法，可以通过下面的方式咨询。',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: '电话', ct_email: '邮箱', ct_wechat: '微信', ct_tiktok: 'TikTok', ct_douyin: '抖音', ct_copy: '复制', ct_copied: '已复制'
 });
 /* Edit profile, guest lock, AI tab */
@@ -615,11 +615,11 @@ Object.assign(window.I18N.zh, { ed_title: '修改名字和头像', ed_save: '保
   nav_ai: 'AI', ai_soon: 'AI 老师——即将推出' });
 /* Home reshuffle, lesson gating/review, guide */
 Object.assign(window.I18N.my, { home_due: 'ပြန်နွှေးရန် {n} ခု — နှိပ်ပြီး စပါ', home_no_due: 'ပြန်နွှေးစရာ မရှိ — စကားလုံးအသစ် လေ့လာမယ်', home_pt_sub: 'ဘယ် level က စရမလဲ စစ်ကြည့်', guide_title: 'အသုံးပြုနည်း လမ်းညွှန်', guide_sub: 'App ကို ဘယ်လိုသုံးမလဲ — အစကနေ အဆင့်လိုက်',
-  l_locked: 'ယခင် သင်ခန်းစာရဲ့ လေ့ကျင့်ခန်းမှာ ၉၀% နဲ့အထက် ရမှ ပွင့်ပါမယ်', rv_title: 'ပြန်လည်စစ်ဆေးမှု', rv_head: 'သင်ခန်းစာ {n} မစခင် ပြန်နွှေးကြရအောင်', rv_tx: 'အရင်သင်ခဲ့တဲ့ သင်ခန်းစာတွေကနေ မေးခွန်း {n} ခု မေးပါမယ်။ မှားတဲ့ မေးခွန်းတွေကို အဆုံးမှာ မှန်တဲ့အထိ ပြန်ဖြေရပါမယ်။ ဒီသင်ခန်းစာအတွက် တစ်ကြိမ်ပဲ မေးမှာပါ။', rv_go: 'စမယ်', rv_next: 'သင်ခန်းစာ စမယ်' });
+  l_locked: 'ယခင် သင်ခန်းစာရဲ့ လေ့ကျင့်ခန်းမှာ ၈၀% နဲ့အထက် ရမှ ပွင့်ပါမယ်', rv_title: 'ပြန်လည်စစ်ဆေးမှု', rv_head: 'သင်ခန်းစာ {n} မစခင် ပြန်နွှေးကြရအောင်', rv_tx: 'အရင်သင်ခဲ့တဲ့ သင်ခန်းစာတွေကနေ မေးခွန်း {n} ခု မေးပါမယ်။ မှားတဲ့ မေးခွန်းတွေကို အဆုံးမှာ မှန်တဲ့အထိ ပြန်ဖြေရပါမယ်။ ဒီသင်ခန်းစာအတွက် တစ်ကြိမ်ပဲ မေးမှာပါ။', rv_go: 'စမယ်', rv_next: 'သင်ခန်းစာ စမယ်' });
 Object.assign(window.I18N.en, { home_due: '{n} cards to review — tap to start', home_no_due: 'Nothing to review — learn new words', home_pt_sub: 'Find your starting level', guide_title: 'How to use this app', guide_sub: 'Step-by-step guide (in Burmese)',
-  l_locked: 'Score 90% or more in the previous lesson\'s practice first', rv_title: 'Review', rv_head: 'Quick review before lesson {n}', rv_tx: '{n} questions from the earlier lessons. Questions you miss come back at the end until you get them right. Asked only once for this lesson.', rv_go: 'Start', rv_next: 'Start the lesson' });
+  l_locked: 'Score 80% or more in the previous lesson\'s practice first', rv_title: 'Review', rv_head: 'Quick review before lesson {n}', rv_tx: '{n} questions from the earlier lessons. Questions you miss come back at the end until you get them right. Asked only once for this lesson.', rv_go: 'Start', rv_next: 'Start the lesson' });
 Object.assign(window.I18N.zh, { home_due: '{n} 张卡片待复习——点这里开始', home_no_due: '没有要复习的——学习新词', home_pt_sub: '看看从哪个等级开始', guide_title: '使用指南', guide_sub: '一步一步教你用（缅甸语）',
-  l_locked: '上一课的练习达到 90% 以上才能打开', rv_title: '复习', rv_head: '开始第 {n} 课前先复习一下', rv_tx: '从前面的课里出 {n} 道题。答错的题会在最后再出，直到答对为止。这一课只考一次。', rv_go: '开始', rv_next: '开始学习这一课' });
+  l_locked: '上一课的练习达到 80% 以上才能打开', rv_title: '复习', rv_head: '开始第 {n} 课前先复习一下', rv_tx: '从前面的课里出 {n} 道题。答错的题会在最后再出，直到答对为止。这一课只考一次。', rv_go: '开始', rv_next: '开始学习这一课' });
 Object.assign(window.I18N.my, { rv_fix: 'အမှားပြင်', rv_fix_tx: 'မှားခဲ့တဲ့ မေးခွန်းတွေကို မှန်အောင် ပြန်ဖြေပါ', q_lesson_all: 'ဒီသင်ခန်းစာ စကားလုံးတွေနဲ့ မေးခွန်းပုံစံ ၆ မျိုးလုံး ရောမေးပါမယ်' });
 Object.assign(window.I18N.en, { rv_fix: 'Fix mistakes', rv_fix_tx: 'Answer the ones you missed until they are right', q_lesson_all: 'All 6 question types, mixed, with this lesson\'s words' });
 Object.assign(window.I18N.zh, { rv_fix: '改错', rv_fix_tx: '把答错的题再做一遍，直到答对', q_lesson_all: '用本课词语，6 种题型混合出题' });
@@ -630,7 +630,7 @@ Object.assign(window.I18N.my, {
   g_words: 'စကားလုံး', g_min: 'မိနစ်', g_les: 'သင်ခန်းစာ', g_quiz: 'Quiz', g_min_u: ' မိနစ်', g_off: 'မထား',
   g_min_t: 'နေ့စဉ် စာလုပ်ချိန်', g_min_sub: 'သင်ခန်းစာ၊ ကတ်၊ quiz လုပ်နေတဲ့ အချိန်ကို တွက်တယ်', g_les_t: 'နေ့စဉ် သင်ခန်းစာ', g_les_sub: 'လေ့ကျင့်ခန်း ပြီးတဲ့ သင်ခန်းစာ အရေအတွက်', g_quiz_t: 'နေ့စဉ် Quiz', g_quiz_sub: 'ပြီးတဲ့ Quiz အကြိမ်ရေ',
   pm_title: 'Jade+', pm_on_sub: 'Jade+ သုံးနေပါတယ်', pm_off_sub: 'Free · Redeem code ထည့်ရန်', pm_forever: 'သက်တမ်း မကုန်ပါ', pm_until: '{d} အထိ', pm_free_tx: 'HSK 1 အကုန် + level တိုင်းရဲ့ သင်ခန်းစာ ၁',
-  pm_p1: 'HSK 2 ကနေ အကုန် — သင်ခန်းစာတိုင်း ပွင့်', pm_p2: 'ကြိုက်တဲ့ သင်ခန်းစာကို ကြိုက်သလို လေ့လာ (၉၀% မလို)', pm_p3: 'ပြန်လည်စစ်ဆေးမှုကို ကျော်ခွင့်', pm_p4: 'Tools အားလုံး (အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်၊ Quiz…)', pm_p5: 'ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင် (အချိန်၊ သင်ခန်းစာ၊ Quiz)',
+  pm_p1: 'HSK 2 ကနေ အကုန် — သင်ခန်းစာတိုင်း ပွင့်', pm_p2: 'ကြိုက်တဲ့ သင်ခန်းစာကို ကြိုက်သလို လေ့လာ (၈၀% မလို)', pm_p3: 'ပြန်လည်စစ်ဆေးမှုကို ကျော်ခွင့်', pm_p4: 'Tools အားလုံး (အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်၊ Quiz…)', pm_p5: 'ကိုယ်ပိုင် နေ့စဉ်ပန်းတိုင် (အချိန်၊ သင်ခန်းစာ၊ Quiz)',
   pm_other: 'ဒီအကောင့်ရဲ့ Jade+ code ကို တခြား device မှာ သုံးထားပါတယ်။ Code တစ်ခုကို device တစ်ခုမှာပဲ သုံးလို့ရပါတယ် — ပြောင်းချင်ရင် ဆက်သွယ်ပါ။',
   pm_redeem: 'Redeem code', pm_redeem_btn: 'အသုံးပြုမယ်', pm_note: 'Code တစ်ခုကို အကောင့်တစ်ခုမှာပဲ သုံးလို့ရပါတယ်။ အဲ့အကောင့်နဲ့ ဝင်ထားတဲ့ device ၂ ခုအထိ Jade+ ရပါတယ်။', pm_refresh: 'Jade+ အခြေအနေ ပြန်စစ်မယ်', pm_login: 'Jade+ code သုံးဖို့ အကောင့် လိုပါတယ်',
   pm_ok: 'Jade+ ဖွင့်ပြီးပါပြီ 🎉', pm_expired: 'ဒီ code ရဲ့ သက်တမ်း ကုန်သွားပါပြီ', pm_checked: 'စစ်ပြီးပါပြီ',
@@ -642,7 +642,7 @@ Object.assign(window.I18N.en, {
   g_words: 'Words', g_min: 'Minutes', g_les: 'Lessons', g_quiz: 'Quiz', g_min_u: ' min', g_off: 'Off',
   g_min_t: 'Daily study time', g_min_sub: 'Time spent in lessons, flashcards and quizzes', g_les_t: 'Daily lessons', g_les_sub: 'Lessons with the practice finished', g_quiz_t: 'Daily quizzes', g_quiz_sub: 'Quizzes finished',
   pm_title: 'Jade+', pm_on_sub: 'Jade+ is on', pm_off_sub: 'Free · enter a redeem code', pm_forever: 'No end date', pm_until: 'Until {d}', pm_free_tx: 'All of HSK 1 + lesson 1 of each level',
-  pm_p1: 'Every lesson from HSK 2 up', pm_p2: 'Study any lesson in any order (no 90% rule)', pm_p3: 'Skip the review before a lesson', pm_p4: 'All Tools (dictionary, writing, listening, quiz…)', pm_p5: 'Your own daily goals (time, lessons, quizzes)',
+  pm_p1: 'Every lesson from HSK 2 up', pm_p2: 'Study any lesson in any order (no 80% rule)', pm_p3: 'Skip the review before a lesson', pm_p4: 'All Tools (dictionary, writing, listening, quiz…)', pm_p5: 'Your own daily goals (time, lessons, quizzes)',
   pm_other: "This account's Jade+ code is used on another device. A code works on one device only — contact us to move it.",
   pm_redeem: 'Redeem code', pm_redeem_btn: 'Redeem', pm_note: 'A code belongs to one account. Jade+ works on up to 2 devices signed in to that account.', pm_refresh: 'Check Jade+ status again', pm_login: 'You need an account to use a Jade+ code',
   pm_ok: 'Jade+ is on 🎉', pm_expired: 'This code has expired', pm_checked: 'Checked',
@@ -654,7 +654,7 @@ Object.assign(window.I18N.zh, {
   g_words: '词语', g_min: '分钟', g_les: '课', g_quiz: '测验', g_min_u: ' 分钟', g_off: '不设',
   g_min_t: '每日学习时间', g_min_sub: '上课、卡片、测验的时间', g_les_t: '每日课数', g_les_sub: '完成练习的课数', g_quiz_t: '每日测验', g_quiz_sub: '完成的测验次数',
   pm_title: 'Jade+', pm_on_sub: 'Jade+ 已开通', pm_off_sub: '免费版 · 输入兑换码', pm_forever: '永久有效', pm_until: '有效期至 {d}', pm_free_tx: 'HSK 1 全部 + 各等级第 1 课',
-  pm_p1: 'HSK 2 起的所有课程', pm_p2: '任意顺序学习（不需要 90%）', pm_p3: '可以跳过课前复习', pm_p4: '全部工具（词典、写字、听力、测验……）', pm_p5: '自定每日目标（时间、课数、测验）',
+  pm_p1: 'HSK 2 起的所有课程', pm_p2: '任意顺序学习（不需要 80%）', pm_p3: '可以跳过课前复习', pm_p4: '全部工具（词典、写字、听力、测验……）', pm_p5: '自定每日目标（时间、课数、测验）',
   pm_other: '这个账号的 Jade+ 兑换码已在另一台设备上使用。一个兑换码只能用于一台设备，需要更换请联系我们。',
   pm_redeem: '兑换码', pm_redeem_btn: '兑换', pm_note: '一个兑换码只属于一个账号，该账号最多可在 2 台设备上使用 Jade+。', pm_refresh: '重新检查Jade+ 状态', pm_login: '使用兑换码需要账号',
   pm_ok: 'Jade+ 已开通 🎉', pm_expired: '这个兑换码已过期', pm_checked: '已检查',
@@ -686,3 +686,11 @@ Object.assign(window.I18N.zh, {
   dv_rm: '移除', dv_rm_q: '把这台设备从 Jade+ 移除？', dv_removed: '已移除', dv_note: '换了手机？在这里移除旧设备，或者在新设备上点“在这台设备上使用”。',
   tr_name: '免费试用', tr_days: '还剩 {n} 天', tr_left: 'Jade+ 免费试用还剩 {n} 天', tr_ended: 'Jade+ 免费试用已结束', tr_sub: '输入兑换码继续使用——学习记录不会丢失'
 });
+/* 汉字 part of a Chinese-course lesson + labelled mistakes */
+Object.assign(window.I18N.my, { l_hanzi: '汉字 ရေးလေ့ကျင့်', l_hanzi_sub: 'ဒီသင်ခန်းစာအတွက် ရေးတတ်ရမယ့် စာလုံးတွေ။ စာလုံးကို နှိပ်ပြီး စုတ်ချက်အစဉ် ကြည့်ပါ၊ ပြီးရင် လိုက်ရေးပါ။', l_hanzi_all: 'အကုန် တစ်ဆက်တည်း ရေးမယ်', jd_wrong: 'အမှား', jd_right: 'အမှန်' });
+Object.assign(window.I18N.en, { l_hanzi: 'Write characters', l_hanzi_sub: 'Characters to write in this lesson. Tap one to watch the stroke order, then write it.', l_hanzi_all: 'Write all of them', jd_wrong: 'Wrong', jd_right: 'Right' });
+Object.assign(window.I18N.zh, { l_hanzi: '汉字书写', l_hanzi_sub: '本课要会写的汉字。点一个字看笔顺，然后跟着写。', l_hanzi_all: '全部连着写', jd_wrong: '错', jd_right: '对' });
+
+Object.assign(window.I18N.my, { l_book: 'စာအုပ် ဘာသာပြန်နဲ့ အဖြေ', l_book_sub: 'ဖတ်စာအုပ်ထဲက 课文၊ 真实口语၊ ဖတ်စာ၊ အဖြေ', l_book_intro: 'ဖတ်စာအုပ် (Chinese Course 1) ထဲက ဒီသင်ခန်းစာရဲ့ 课文၊ 真实口语 နဲ့ လေ့ကျင့်ခန်းထဲက ဖတ်စာကို မြန်မာလို ဘာသာပြန်ထားတယ်။ အောက်ဆုံးမှာ လေ့ကျင့်ခန်း အဖြေ ပါတယ်။ အရင် ကိုယ်တိုင် ဖတ်ပြီး လုပ်ပြီးမှ ဒီမှာ တိုက်စစ်ပါ။', l_book_read: 'ဖတ်စာ (练习)', l_book_ans: 'လေ့ကျင့်ခန်း အဖြေ' });
+Object.assign(window.I18N.en, { l_book: 'Book translations & answers', l_book_sub: 'Coursebook texts, real talk, reading, answers', l_book_intro: 'Burmese translations of this lesson\'s texts, real-talk dialogues and the reading passage in the coursebook (Chinese Course 1). Read on your own first, then check here.', l_book_read: 'Reading (练习)', l_book_ans: 'Answer key' });
+Object.assign(window.I18N.zh, { l_book: '课本翻译与答案', l_book_sub: '课本中的课文、真实口语、阅读、答案', l_book_intro: '课本（Chinese Course 1）本课课文、真实口语和练习阅读的缅甸语翻译。请先自己读，再来这里核对。', l_book_read: '阅读（练习）', l_book_ans: '练习答案' });

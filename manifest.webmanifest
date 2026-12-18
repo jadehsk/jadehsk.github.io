@@ -1,7 +1,7 @@
 {
-  "name": "Jade HSK",
-  "short_name": "Jade HSK",
-  "description": "Jade HSK — မြန်မာလို ရှင်းပြထားတဲ့ HSK တရုတ်စာ လေ့လာရေး app",
+  "name": "Jade Chinese",
+  "short_name": "Jade Chinese",
+  "description": "Jade Chinese — မြန်မာလို ရှင်းပြထားတဲ့ HSK တရုတ်စာ လေ့လာရေး app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
