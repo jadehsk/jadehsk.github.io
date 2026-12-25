@@ -277,7 +277,7 @@
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (location.hash.startsWith('#/settings/learning')) render(); }; }
   const pickedVoice = () => zhVoices.find(v => v.voiceURI === S.settings.voice) || zhVoices[0] || null;
   let warnedVoice = false;
-  function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } pySndStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   // what the voice should read: 101 = yāo líng yāo; 哪国 sounds like 美国 (něi guó ≈ měi guó) in many voices, so a short pause keeps it nǎ
   const DIG = '零幺二三四五六七八九';
   const sayable = s => String(s).replace(/＿+|_{2,}/g, '，').replace(/哪国/g, '哪、国')
@@ -385,6 +385,7 @@
       if (m) {
         stopWriter();
         stopAudio();
+        rkLeave();
         if (GUEST && !OPEN_ALL && guestBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = guestLockHtml(); window.scrollTo(0, 0); return; }
         if (!GUEST && !ACC() && premBlocked(path, q)) { $nav.classList.add('hide'); $app.innerHTML = premLockHtml(); window.scrollTo(0, 0); return; }
         $nav.classList.toggle('hide', !r.nav || !['/', '/learn', '/explore', '/me'].includes(path));
@@ -453,7 +454,7 @@
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
   const copyText = v => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(v).catch(() => copyOld(v) ? 0 : Promise.reject()) : (copyOld(v) ? Promise.resolve() : Promise.reject());
   const LOGO_WORD = `<svg class="bword" viewBox="0 0 663 152" aria-hidden="true"><g class="wd"><g transform="translate(0,2) scale(0.07378)"><path d="M938 681Q935 684 934 687Q933 691 935 695Q936 699 944 707Q952 716 966 730Q981 744 990 754Q1000 765 1007 774Q1014 783 1024 799Q1035 815 1040 826Q1046 837 1048 844Q1051 850 1051 854Q1051 858 1049 863Q1047 869 1047 871Q1048 873 1056 875Q1064 877 1076 883Q1089 889 1100 893Q1112 897 1125 899Q1138 900 1150 899Q1161 898 1169 895Q1177 892 1182 889Q1188 885 1193 880Q1198 874 1203 866Q1208 857 1213 844Q1218 831 1218 825Q1219 819 1218 808Q1218 797 1212 782Q1207 768 1202 758Q1197 749 1189 740Q1181 731 1172 724Q1163 716 1152 709Q1141 703 1120 693Q1098 684 1078 680Q1059 675 1044 674Q1029 674 1016 671Q1002 668 995 668Q988 668 970 672Q951 675 946 677Q941 679 938 681Z"/><path d="M1114 75Q1103 65 1096 60Q1090 54 1076 47Q1062 40 1038 30Q1013 20 985 15Q957 10 942 11Q926 11 907 16Q888 21 864 33Q841 46 833 49Q825 52 808 61Q790 71 767 81Q744 92 678 118Q612 145 572 158Q532 172 476 187Q421 203 404 206Q387 210 360 214Q333 218 308 219Q283 220 266 218Q249 217 232 214Q214 211 192 202Q171 193 167 193Q163 193 160 195Q158 197 156 199Q154 202 153 208Q151 213 151 218Q151 224 152 232Q153 241 158 252Q162 264 173 280Q183 297 192 308Q202 319 217 330Q232 342 242 348Q253 355 269 362Q285 368 305 373Q325 378 339 378Q353 379 386 374Q419 370 451 361Q483 353 502 347Q522 341 538 337Q554 333 559 333Q564 333 568 337Q572 341 578 359Q585 377 587 400Q588 424 588 462Q588 501 587 520Q586 540 584 544Q581 548 570 554Q559 560 515 575Q471 591 426 604Q380 617 366 620Q352 623 348 624Q343 624 324 624Q305 624 296 622Q287 619 284 620Q281 620 278 622Q274 624 272 626Q269 629 268 633Q266 637 266 640Q266 644 268 652Q270 661 276 672Q281 682 287 690Q294 698 304 708Q315 719 321 723Q326 727 334 732Q342 736 352 741Q362 745 372 749Q383 752 394 753Q406 755 420 753Q433 752 458 744Q482 736 528 718Q573 701 576 701Q579 701 581 702Q583 703 585 707Q587 710 587 721Q587 732 587 740Q586 748 586 794Q586 841 585 852Q584 862 584 884Q584 905 582 922Q580 938 580 948Q580 958 579 962Q578 966 575 969Q573 972 560 976Q547 981 532 983Q518 986 508 989Q497 991 486 993Q476 994 414 1008Q351 1023 339 1025Q327 1027 320 1029Q312 1031 265 1039Q218 1048 210 1048Q201 1048 188 1050Q175 1052 161 1053Q147 1053 134 1053Q122 1052 100 1050Q78 1047 58 1039Q37 1031 34 1030Q30 1029 26 1030Q23 1031 19 1034Q15 1037 13 1043Q10 1048 10 1057Q10 1066 12 1076Q14 1086 21 1100Q27 1115 33 1125Q39 1135 44 1142Q49 1149 62 1164Q75 1179 90 1191Q104 1203 118 1211Q132 1220 151 1227Q170 1234 179 1235Q188 1237 201 1237Q214 1237 230 1233Q245 1230 332 1200Q420 1169 446 1162Q471 1154 524 1142Q578 1129 588 1127Q598 1126 610 1123Q623 1120 682 1113Q741 1105 758 1104Q776 1103 792 1103Q807 1103 818 1102Q828 1101 872 1101Q915 1101 926 1102Q936 1103 952 1103Q969 1103 988 1106Q1006 1109 1020 1110Q1035 1111 1064 1116Q1094 1120 1136 1130Q1178 1140 1230 1157Q1281 1174 1296 1176Q1312 1179 1320 1178Q1329 1178 1340 1175Q1351 1173 1360 1168Q1369 1163 1376 1157Q1384 1151 1388 1144Q1392 1137 1396 1127Q1400 1117 1400 1100Q1401 1084 1400 1078Q1399 1072 1396 1065Q1394 1058 1387 1046Q1380 1034 1363 1014Q1346 995 1332 984Q1318 973 1294 960Q1269 947 1246 938Q1223 929 1216 928Q1210 926 1198 926Q1187 926 1169 923Q1151 920 1076 920Q1000 920 980 923Q961 926 942 926Q924 926 908 927Q893 928 877 931Q861 934 840 935Q818 937 810 939Q801 941 789 943Q777 944 772 943Q767 941 765 938Q763 935 762 921Q761 907 762 896Q763 885 763 846Q763 806 764 796Q765 785 766 720Q767 655 768 650Q770 644 773 641Q776 638 780 637Q784 635 829 623Q874 610 902 605Q929 600 948 599Q966 598 978 594Q990 590 998 585Q1006 580 1011 574Q1016 567 1019 558Q1022 550 1022 540Q1023 531 1022 526Q1020 521 1017 512Q1014 504 1011 500Q1009 495 1004 490Q1000 485 996 481Q992 477 982 471Q973 464 963 458Q953 453 946 450Q940 448 921 444Q902 440 890 441Q877 441 870 443Q864 445 826 461Q787 477 784 477Q780 478 777 477Q775 477 774 475Q772 473 772 470Q771 468 771 457Q771 446 772 430Q773 413 777 386Q782 360 781 354Q780 349 778 344Q775 338 770 333Q766 328 759 323Q753 318 736 308Q719 298 718 296Q716 294 716 292Q716 289 720 286Q723 283 746 276Q768 268 802 259Q835 250 882 238Q930 226 952 222Q973 218 1010 214Q1046 209 1070 209Q1095 208 1104 205Q1113 203 1119 200Q1125 197 1130 193Q1136 189 1141 182Q1146 176 1150 164Q1154 153 1154 148Q1154 142 1151 130Q1148 119 1143 110Q1138 102 1132 94Q1125 85 1114 75Z"/></g><path d="M167.6 88.7Q159.6 88.7 152.7 85.6Q145.7 82.4 140.4 77Q135.1 71.5 132.1 64.3Q129.1 57.1 129.1 49Q129.1 40.4 132.2 32.8Q135.2 25.3 140.6 19.5Q146.1 13.8 153.3 10.5Q160.6 7.2 169 7.2Q182.7 7.2 197.5 10.5Q197.8 10.5 198 12.9Q198.2 15.2 198.3 18.4Q198.4 21.6 198.5 24.4Q198.6 27.2 198.6 28.2Q198.6 30 195.7 30Q194.9 30 194 29.5Q193.5 27.3 192.3 25Q191 22.7 188.5 19.8Q185.9 16.9 181 15Q176 13.2 169.5 13.2Q161.6 13.2 155.9 17.7Q150.3 22.2 147.4 29.8Q144.4 37.3 144.4 46.5Q144.4 56.6 147.7 64.9Q151 73.1 157.5 78Q163.9 82.9 172.8 82.9Q183.5 82.9 189.9 76.1Q191.9 74.1 192.9 71.5Q193.9 68.9 194.5 66.9Q195.1 64.9 195.6 64.9Q199.8 64.9 200.3 66Q200.3 66.7 199.8 69.4Q199.2 72.1 198.5 75.3Q197.8 78.6 197 81Q196.2 83.4 195.7 83.6Q185.2 88.7 167.6 88.7ZM214.1 88.4Q213.6 87.9 213.6 86.7Q213.6 84.4 214.1 84.4Q215.1 84.4 216.9 84Q218.7 83.6 220.3 83Q221.9 82.3 222.1 81.7Q222.6 79.8 222.8 77.2Q223.1 74.7 223.1 71.5V24.8Q223.1 17.8 222.1 14.6Q221.9 13.9 220.3 13.3Q218.8 12.7 217.1 12.3Q215.3 11.8 214.4 11.8Q213.9 11.8 213.9 10Q213.9 8.1 214.1 7.8L220.9 8.2Q226.9 8.6 230.2 8.6L245.7 7.8Q246.1 8.9 246.1 9.8Q246.1 11.8 245.6 11.8Q244.9 11.8 243.1 12.3Q241.2 12.8 239.6 13.4Q238 14 237.7 14.6Q237.2 16.6 237 19.2Q236.8 21.8 236.8 25.3V43L237 43.3Q242.9 43.4 247 43.5Q251.2 43.6 253.5 43.6Q256 43.6 260 43.5Q264 43.4 269.5 43.3Q269.7 43.1 269.7 42.8V24.8Q269.7 17.8 268.7 14.6Q268.5 13.9 267 13.3Q265.5 12.7 263.7 12.3Q261.9 11.8 261 11.8Q260.5 11.8 260.5 10Q260.5 8.1 260.7 7.8L267.5 8.2Q273.6 8.6 276.8 8.6L292.3 7.8Q292.7 8.9 292.7 9.8Q292.7 11.8 292.2 11.8Q291.5 11.8 289.7 12.3Q287.9 12.8 286.2 13.4Q284.6 14 284.3 14.6Q283.9 16.6 283.6 19.2Q283.4 21.8 283.4 25.3V70.8Q283.4 77.5 284.5 81.7Q284.7 82.2 286.2 82.9Q287.7 83.5 289.5 83.9Q291.2 84.4 292 84.4Q292.5 84.4 292.5 86.7Q292.5 87.4 292.2 88.4L276.8 87.6Q272.6 87.6 268.1 87.9Q263.6 88.1 260.7 88.4Q260.2 87.9 260.2 86.7Q260.2 84.4 260.7 84.4Q261.7 84.4 263.5 84Q265.3 83.6 266.9 83Q268.5 82.3 268.7 81.7Q269.2 79.8 269.5 77.2Q269.7 74.7 269.7 71.5V50.7L269.5 50.2Q263.8 50.1 259.8 50Q255.8 50 253.5 50Q236.8 50.1 236.8 50.6V70.8Q236.8 77.5 237.8 81.7Q238.1 82.2 239.6 82.9Q241.1 83.5 242.9 83.9Q244.6 84.4 245.4 84.4Q245.8 84.4 245.8 86.7Q245.8 87.4 245.6 88.4L230.2 87.6Q226 87.6 221.5 87.9Q217 88.1 214.1 88.4ZM306.8 88.4Q306.4 87.9 306.4 86.7Q306.4 84.4 306.8 84.4Q307.8 84.4 309.6 84Q311.4 83.6 313 83Q314.6 82.3 314.8 81.7Q315.3 79.8 315.6 77.2Q315.8 74.7 315.8 71.5V24.8Q315.8 17.8 314.8 14.6Q314.6 13.9 313.1 13.3Q311.6 12.7 309.8 12.3Q308.1 11.8 307.1 11.8Q306.6 11.8 306.6 10Q306.6 8.1 306.8 7.8L313.6 8.2Q316.7 8.3 319 8.5Q321.4 8.7 323 8.6L338.5 7.8Q338.8 8.9 338.8 9.8Q338.8 11.8 338.3 11.8Q337.6 11.8 335.8 12.3Q334 12.8 332.3 13.4Q330.7 14 330.5 14.6Q330 16.6 329.7 19.2Q329.5 21.8 329.5 25.3V70.8Q329.5 77.5 330.6 81.7Q330.8 82.2 332.3 82.9Q333.8 83.5 335.6 83.9Q337.4 84.4 338.1 84.4Q338.6 84.4 338.6 86.7Q338.6 87.4 338.3 88.4L323 87.6Q318.7 87.4 314.2 87.8Q309.8 88.1 306.8 88.4ZM423.6 88.6Q421.7 88.6 419.7 85.8L371.5 21.9V70.9Q371.5 77.9 372.5 80.9Q372.9 81.8 374.9 82.6Q376.9 83.4 379.2 83.9Q381.4 84.4 382.4 84.4Q382.7 84.4 382.8 86.1Q382.9 87.8 382.6 88.4L367.5 87.6Q365.3 87.6 362.3 87.8Q359.4 88 356.8 88.1Q354.2 88.2 353.1 88.4Q352.6 87.9 352.6 86.3Q352.6 84.4 353.1 84.4Q354.5 84.4 356.6 83.9Q358.7 83.5 360.5 82.7Q362.4 81.9 363 80.7Q364.2 78.3 364.2 70.6V23.1Q364.2 16.7 362.9 14.3Q362.6 13.6 360.7 13.2Q358.8 12.7 356.7 12.3Q354.5 12 353.3 12Q352.8 12 352.8 10.1Q352.7 8.3 353.2 7.8Q359.6 8.1 363.2 8.3Q366.8 8.4 367.6 8.4Q369.7 8.4 372.4 8.3Q375.1 8.1 378.5 7.8Q381.2 12.7 387.1 20.8Q393 28.9 401.2 39.5Q409.3 50.1 418.2 62.6Q418.3 61.8 418.4 60.6Q418.5 59.3 418.5 57.6V24.7Q418.5 18.1 417.3 15Q416.9 14 415.1 13.3Q413.3 12.6 411.2 12.2Q409.1 11.8 407.8 11.8Q407.3 11.8 407.3 10.1Q407.2 8.3 407.6 7.8Q414 8.3 417.8 8.5Q421.6 8.7 422.8 8.7Q424.4 8.7 426.5 8.6Q428.5 8.4 430.9 8.2Q435.9 7.8 437.1 7.8Q437.4 8.6 437.4 9.8Q437.4 11.8 436.9 11.8Q435.8 11.8 433.7 12.3Q431.7 12.7 429.7 13.4Q427.8 14.1 427.1 15.2Q425.7 18.6 425.7 25.3V71.2Q425.7 73.3 425.9 77.6Q426 81.8 426.2 88.1Q425.7 88.6 423.6 88.6ZM451.1 88.4Q450.8 88 450.8 86.4Q450.8 84.4 451.1 84.4Q452.2 84.4 454 84Q455.7 83.6 457.4 83Q459 82.4 459.3 81.7Q460.1 79.3 460.1 70.7V24.9Q460.1 17.5 459.3 15Q459 14 457.5 13.3Q456 12.7 454.1 12.3Q452.2 12 451 12Q450.5 12 450.5 10.1Q450.5 8.4 451 8Q455 8.2 459 8.4Q463 8.6 467.1 8.6Q469.8 8.6 474.5 8.4Q479.2 8.2 485.9 8Q499.3 7.6 506.2 7.6Q506.5 9.4 507 12Q507.5 14.5 508.2 17.6L509.8 24.8Q509.1 25.4 507.2 25.4Q505.9 25.4 505.5 24.5Q501.5 13.8 490 13.8H483.7Q474.6 13.8 474.5 15.3Q473.8 18.7 473.8 25.2V44.2Q473.8 44.9 479.1 44.9H485.9Q492.8 44.9 494.3 44.3Q495.6 43.7 496.3 40Q496.7 38.5 497 37Q497.2 36.2 499 36.2Q500.7 36.2 501.3 36.8V59.7Q500.8 60.1 499 60.1Q497.4 60.1 497 59.2Q496.6 57.5 496.2 56.3Q495.8 55.2 495.6 54.3Q495 53 494.9 52.8Q494.7 52.6 493.6 51.9Q492 50.9 482.5 50.9Q473.8 50.9 473.8 51.9V70.7Q473.8 77.3 474.9 80.5Q475.4 82.1 483.1 82.1H487.6Q497.2 82.1 502 79.5Q503.9 78.6 506.4 75.3Q508.8 72 510.1 67.9Q510.4 67.2 511.8 67.2Q514.5 67.2 515.2 67.9L511.3 78.7Q510.6 80.6 509.8 83.6Q508.9 86.5 508.7 88.4Q503.8 88.4 488.7 88Q481.1 87.8 475.7 87.8Q470.4 87.8 467.2 87.9ZM554.7 89.2Q547.1 89.2 532.4 85.8Q531.6 82.9 531 78.9Q530.3 74.8 529.9 71.2Q529.5 67.5 529.5 66.2Q529.7 65.2 531.4 65.2Q534.6 65.2 534.9 66.2Q535.4 68.4 536.6 71Q537.8 73.6 540 76.5Q542.1 79.5 545.6 81.4Q549.2 83.3 553.7 83.3Q559.4 83.3 563.1 79.9Q566.9 76.5 566.9 69.7Q566.9 64.9 564 62.1Q561.2 59.4 557.9 57.1Q557.1 56.6 555.3 55.5Q553.4 54.5 551.7 53.3Q549.9 52.2 549 51.7Q546.7 50.2 545.1 49.2Q543.6 48.3 542.3 47.3Q541 46.2 539 44.6Q535.2 41.5 533 37.5Q530.9 33.5 530.9 28.7Q530.9 22.6 534.5 17.7Q538.1 12.8 543.8 10Q549.4 7.1 555.7 7.1Q559.1 7.1 561.7 7.5Q564.2 7.8 565.6 8.2Q566.9 8.6 568.8 9Q570.8 9.5 575 10.5Q576.5 18.6 576.5 29.1Q576.3 30.2 575 30.2Q571.7 30.2 571.5 29.1Q571 25.4 568.8 21.7Q566.6 18 563.2 15.5Q559.7 12.9 555.4 12.9Q549.8 12.9 546.8 16.1Q543.9 19.2 543.9 24.5Q543.9 27.9 545.1 29.8Q546.3 31.7 548.2 33.9Q549.6 35.3 552.6 37.5Q555.6 39.7 559.4 42Q563.1 44.4 566.6 46.5Q573.3 50.3 576.9 54.9Q580.6 59.4 580.6 66.9Q580.6 73.3 576.9 78.4Q573.3 83.5 567.4 86.4Q561.6 89.2 554.7 89.2ZM595.4 88.4Q595.1 88 595.1 86.4Q595.1 84.4 595.4 84.4Q596.5 84.4 598.3 84Q600 83.6 601.7 83Q603.3 82.4 603.6 81.7Q604.4 79.3 604.4 70.7V24.9Q604.4 17.5 603.6 15Q603.3 14 601.8 13.3Q600.3 12.7 598.4 12.3Q596.5 12 595.3 12Q594.8 12 594.8 10.1Q594.8 8.4 595.3 8Q599.3 8.2 603.3 8.4Q607.3 8.6 611.4 8.6Q614.1 8.6 618.8 8.4Q623.5 8.2 630.2 8Q643.6 7.6 650.5 7.6Q650.8 9.4 651.3 12Q651.7 14.5 652.5 17.6L654 24.8Q653.4 25.4 651.5 25.4Q650.2 25.4 649.8 24.5Q645.8 13.8 634.3 13.8H628Q618.9 13.8 618.8 15.3Q618.1 18.7 618.1 25.2V44.2Q618.1 44.9 623.4 44.9H630.2Q637.1 44.9 638.5 44.3Q639.9 43.7 640.6 40Q641 38.5 641.3 37Q641.5 36.2 643.3 36.2Q645 36.2 645.6 36.8V59.7Q645.1 60.1 643.3 60.1Q641.7 60.1 641.3 59.2Q640.8 57.5 640.5 56.3Q640.1 55.2 639.9 54.3Q639.3 53 639.2 52.8Q639 52.6 637.9 51.9Q636.2 50.9 626.8 50.9Q618.1 50.9 618.1 51.9V70.7Q618.1 77.3 619.2 80.5Q619.7 82.1 627.4 82.1H631.9Q641.5 82.1 646.3 79.5Q648.2 78.6 650.7 75.3Q653.1 72 654.4 67.9Q654.7 67.2 656.1 67.2Q658.8 67.2 659.5 67.9L655.6 78.7Q654.9 80.6 654 83.6Q653.2 86.5 653 88.4Q648.1 88.4 633 88Q625.3 87.8 620 87.8Q614.7 87.8 611.5 87.9Z"/></g><g class="wg"><path d="M167.6 145.2H177.2V149H162.9V120.5H167.6ZM206.8 124.3V132.6H216.6V136.5H206.8V145.2H217.9V149H202.1V120.5H217.9V124.3ZM261.8 143.2H249.9L247.8 149H242.9L253.1 120.5H258.6L268.8 149H263.8ZM260.5 139.4 255.9 126.1 251.2 139.4ZM309 149 302.4 137.6H298.9V149H294.2V120.5H304Q307.3 120.5 309.6 121.7Q311.9 122.8 313 124.7Q314.1 126.7 314.1 129Q314.1 131.8 312.5 134.1Q310.9 136.4 307.5 137.2L314.6 149ZM298.9 133.9H304Q306.7 133.9 308 132.6Q309.3 131.2 309.3 129Q309.3 126.8 308 125.6Q306.7 124.3 304 124.3H298.9ZM364.5 149H359.8L345.8 127.7V149H341.1V120.5H345.8L359.8 141.7V120.5H364.5ZM396.3 120.5V149H391.7V120.5ZM446.9 149H442.2L428.2 127.7V149H423.5V120.5H428.2L442.2 141.7V120.5H446.9ZM494.7 128.7Q493.6 126.6 491.6 125.5Q489.6 124.4 487 124.4Q484.2 124.4 482 125.7Q479.8 126.9 478.5 129.3Q477.3 131.6 477.3 134.7Q477.3 137.8 478.5 140.1Q479.8 142.5 482 143.8Q484.2 145 487 145Q490.9 145 493.2 142.9Q495.6 140.8 496.2 137.1H485.5V133.4H501.2V137Q500.7 140.3 498.8 143.1Q496.9 145.9 493.8 147.6Q490.8 149.2 487 149.2Q483 149.2 479.7 147.4Q476.4 145.5 474.4 142.2Q472.5 138.9 472.5 134.7Q472.5 130.5 474.4 127.2Q476.4 123.9 479.7 122Q483.1 120.1 487 120.1Q491.6 120.1 495.1 122.4Q498.7 124.6 500.3 128.7Z"/><rect x="0.0" y="133" width="133.9" height="2.6"/><rect x="528.7" y="133" width="133.9" height="2.6"/></g></svg>`;
-  const brand = () => `<div class="brand" role="img" aria-label="Jade Chinese"><span class="bwrap"><img class="blogo" src="icons/logo-horizontal.png" alt="Jade Chinese"><i class="jp">+</i></span></div>`;
+  const brand = () => `<div class="brand" role="img" aria-label="Jade Chinese"><span class="bwrap"><img class="blogo lg-l" src="icons/logo-horizontal.png" alt="Jade Chinese"><img class="blogo lg-d" src="icons/logo-horizontal-dark.png" alt="Jade Chinese"><i class="jp">+</i></span></div>`;
 
   /* ================= HOME ================= */
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
@@ -1614,6 +1615,20 @@
   }, 'learn');
   const JPARTS = [['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['talk', 'forum', '说', 'peach'], ['hanzi', 'draw', '写', 'rose'], ['practice', 'edit_note', '练', 'mint'], ['book', 'auto_stories', '书', 'lav']];
   let jx = null, jxShowPy = true, jxShowTr = true;
+  const jErr = (e, my) => `<div class="tip warn errbox">${I('error')}<div><div class="errl no"><i>✗ ${t('jd_wrong')}</i><s class="zh">${esc(e.wrong)}</s></div><div class="errl ok"><i>✓ ${t('jd_right')}</i><b class="zh">${esc(e.right)}</b></div><p>${my}</p></div></div>`;
+  /* Level 1 grammar = the printed coursebook's own explanations (jade-src/book1.json, made by tools/mkbook.py): blocks
+     p / html (tables) / ex / err / snd / q (try it). p, html, snd, my hold our own markup, so they are not escaped. */
+  function jGramBook(G, i) {
+    const tr = S.settings.lang !== 'zh' && jxShowTr;
+    const blk = b => b.p ? `<p class="gx">${b.p}</p>`
+      : b.html ? `<div class="jscr">${b.html}</div>`
+      : b.ex ? `<div class="gex">${b.ex.map(e => `<div class="exl" data-act="speak" data-text="${esc(e.zh)}">${I('volume_up')}<div>${jxShowPy && e.py ? `<div class="dpy">${esc(e.py)}</div>` : ''}<div class="zh dzh">${esc(e.zh)}</div>${tr && e.my ? `<div class="dtr">${esc(e.my)}</div>` : ''}</div></div>`).join('')}</div>`
+      : b.err ? b.err.map(e => jErr(e, e.my)).join('')
+      : b.snd ? `<div class="tip">${I('record_voice_over')}<span>${b.snd}</span></div>`
+      : b.q ? `<div class="jtry"><div class="jtryh">${I('edit')} <b>${t('jd_try')}</b></div><p>${b.q}</p><ol>${b.it.map(x => `<li>${x}</li>`).join('')}</ol>
+          <details><summary>${t('jd_try_ans')}</summary>${b.ans.length === 1 ? `<div class="zh">${esc(b.ans[0])}</div>` : `<ol>${b.ans.map(a => `<li class="zh">${esc(a)}</li>`).join('')}</ol>`}</details></div>` : '';
+    return `<div class="card gram mt jb ${jxShowPy ? '' : 'nopy'}"><div class="gh"><span class="gnum">${n(i + 1)}</span><div><b>${esc(G.t)}</b></div></div>${G.b.map(blk).join('')}</div>`;
+  }
   function jadeLesson(lv, code, part) {
     lv = +lv; if (!JADE_LEVELS.includes(lv)) return goReplace('/learn');
     if (!jadeNeed(lv)) return;
@@ -1640,8 +1655,8 @@
       $app.innerHTML = `${header(t('jd_title') + ' · ' + title, '#/jade/' + lv)}
         <div class="card hero-book lhero jadehero">${WM('学')}
           <div class="zh" style="font-size:30px;font-weight:900">${esc(L.zh)}</div>
-          <div style="opacity:.92">${esc(L.py)}</div></div>
-        <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals"><li>${esc(L.cando)}</li></ul></div>
+          <div style="opacity:.92">${esc(L.py)}</div>${L.mm && S.settings.lang !== 'zh' ? `<div style="opacity:.92;font-size:14.5px;margin-top:4px">${esc(L.mm)}</div>` : ''}</div>
+        <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals">${(L.goals || [L.cando]).map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
         <div class="list mt">${JPARTS.filter(([k]) => has(k)).map(([k, ic, ch, tint]) => `<a class="card row-link tinted ${tint}" href="${base}/${k}">${WM(ch)}<div class="bubble">${I(ic)}</div><div class="tx"><b>${t(k === 'talk' ? 'jd_talk' : 'l_' + k)}</b><span>${esc(sub[k])}</span></div>${go_}</a>`).join('')}</div>
         ${intro}`;
       return;
@@ -1668,40 +1683,40 @@
           <p class="scene">${esc(T.scene)}</p>
           ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
-            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}</div>`).join('')
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.note ? `<div class="jb jbn">${T.note}</div>` : ''}</div>`).join('')
         + `<a class="btn block mt" href="${base}/${has('grammar') ? 'grammar' : 'practice'}">${t('next')} ${I('arrow_forward')}</a>`;
     } else if (part === 'grammar') {
-      body = toggles + L.grammar.map((G, i) => `<div class="card gram mt">
+      body = toggles + L.grammar.map((G, i) => G.b ? jGramBook(G, i) : `<div class="card gram mt">
         <div class="gh"><span class="gnum">${n(i + 1)}</span><div><b>${esc(G.t)}</b></div></div>
         <div class="pattern zh">${esc(G.pattern)}${G.patmy ? `<div class="patmy">${esc(G.patmy)}</div>` : ''}</div>
         ${G.explain.map(p => `<p class="gx">${esc(p)}</p>`).join('')}
         <div class="gex">${G.ex.map(e => `<div class="exl" data-act="speak" data-text="${esc(e.zh)}">${I('volume_up')}<div>${pyL(e.py)}<div class="zh dzh">${esc(e.zh)}</div>${trL(e.my)}</div></div>`).join('')}</div>
         ${G.cmp ? `<div class="tip">${I('compare_arrows')}<span>${esc(G.cmp)}</span></div>` : ''}
-        ${G.err.map(e => `<div class="tip warn errbox">${I('error')}<div><div class="errl no"><i>✗ ${t('jd_wrong')}</i><s class="zh">${esc(e.wrong)}</s></div><div class="errl ok"><i>✓ ${t('jd_right')}</i><b class="zh">${esc(e.right)}</b></div><p>${esc(e.my)}</p></div></div>`).join('')}</div>`).join('')
+        ${G.err.map(e => jErr(e, esc(e.my))).join('')}</div>`).join('')
         + `<a class="btn block mt" href="${base}/talk">${t('next')} ${I('arrow_forward')}</a>`;
     } else if (part === 'talk') {
       const P = D.people || {};
       const talkDlg = (L.talk || []).map((T, i) => `<div class="card dlg mt" data-blk="t${i}">
-          <div class="dlg-h"><b>${esc(T.title)}</b><button class="trackbtn" data-act="jplay" data-i="${i}" data-src="talk">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button></div>
-          ${T.note ? `<p class="scene">${esc(T.note)}</p>` : ''}
+          <div class="dlg-h"><b>${esc(T.title)}</b>${T.lines.length ? `<button class="trackbtn" data-act="jplay" data-i="${i}" data-src="talk">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button>` : ''}</div>
+          ${T.note && !T.html ? `<p class="scene">${esc(T.note)}</p>` : ''}
           ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
-            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.img ? `<img class="talkimg" src="${esc(T.img)}" alt="" loading="lazy">` : ''}</div>`).join('');
+            <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.note && T.html ? `<div class="jb jbn">${T.note}</div>` : ''}${T.img ? `<img class="talkimg" src="${esc(T.img)}" alt="" loading="lazy">` : ''}</div>`).join('');
       body = toggles + (L.swap.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 8px">${I('swap_horiz')} ${t('jd_swap')}</div>
           ${L.swap.map(s => `<div class="exl" data-act="speak" data-text="${esc(s.b.split(' / ')[0])}">${I('volume_up')}<div><div class="zh dzh">${esc(s.a)} → ${esc(s.b)}</div>${s.my ? `<div class="dtr">${esc(s.my)}</div>` : ''}</div></div>`).join('')}</div>` : '')
-        + (L.real ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">${I('forum')} ${t('jd_talk')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_talk_note')}</p>
+        + (L.real && L.real.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">${I('forum')} ${t('jd_talk')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_talk_note')}</p>
           ${L.real.map(r => `<div class="exl" data-act="speak" data-text="${esc(r.zh.replace(/[（(][^）)]*[）)]/g, ''))}">${I('volume_up')}<div><b class="zh dzh">${esc(r.zh)}</b><div class="dtr">${esc(r.my)}</div></div></div>`).join('')}</div>` : '')
-        + (talkDlg ? `<div class="section-t" style="margin:18px 4px 0">${I('chat')} ${t('jd_talk_dlg')}</div>${talkDlg}` : '')
+        + (talkDlg ? `<div class="section-t" style="margin:18px 4px 0">${I('chat')} ${t('jd_talk_dlg')}</div>${L.talkIntro ? `<div class="jb jbn" style="margin:8px 4px 0">${L.talkIntro}</div>` : ''}${talkDlg}` : '')
         + (L.tip ? `<div class="tip mt">${I('record_voice_over')}<span><b>${t('jd_pron')}:</b> ${esc(L.tip)}</span></div>` : '')
         + `<a class="btn block mt" href="${base}/${has('hanzi') ? 'hanzi' : 'practice'}">${t(has('hanzi') ? 'l_hanzi' : 'l_practice')} ${I('arrow_forward')}</a>`;
     } else if (part === 'book') {
-      const P = D.people || {}, B = L.book;
+      const P = D.people || {}, B = Object.assign({ texts: L.texts.map(T => ({ t: T.title.split(' · ')[0], my: T.title.split(' · ')[1], lines: T.lines })), talks: (L.talk || []).filter(T => T.lines.length).map(T => ({ t: T.title, lines: T.lines })) }, L.book);
       const bk = ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl" data-act="speak" data-text="${esc(ln.zh)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
             <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div><div class="dtr">${esc(ln.my)}</div></div></div>`; };
       body = `<p class="muted vintro">${t('l_book_intro')}</p><div class="ltoggles"><button class="chip ${jxShowPy ? 'on' : ''}" data-act="jpy">Pinyin</button></div>`
         + B.texts.map(T => `<div class="card dlg mt"><div class="dlg-h"><b class="zh">${esc(T.t)}</b><span class="muted">${esc(T.my || '')}</span></div>${T.lines.map(bk).join('')}</div>`).join('')
-        + (B.talks.length ? `<div class="section-t" style="margin:18px 4px 0">${I('forum')} 真实口语 · ${t('jd_talk')}</div>` + B.talks.map(T => `<div class="card dlg mt"><div class="dlg-h"><b>${esc(T.t)}</b></div>${T.lines.map(bk).join('')}${T.note ? `<p class="scene">${esc(T.note)}</p>` : ''}</div>`).join('') : '')
+        + (B.talks.length ? `<div class="section-t" style="margin:18px 4px 0">${I('forum')} 真实口语 · ${t('jd_talk')}</div>` + B.talks.map(T => `<div class="card dlg mt"><div class="dlg-h"><b>${esc(T.t)}</b></div>${T.lines.map(bk).join('')}</div>`).join('') : '')
         + (B.read ? `<div class="section-t" style="margin:18px 4px 0">${I('menu_book')} ${t('l_book_read')}</div><div class="card mt" data-act="speak" data-text="${esc(B.read.zh)}">${pyL(B.read.py)}<div class="zh dzh" style="font-size:18px;line-height:1.8">${esc(B.read.zh)}</div><div class="dtr" style="margin-top:8px">${esc(B.read.my)}</div></div>` : '')
         + (B.ans && B.ans.length ? `<div class="section-t" style="margin:18px 4px 0">${I('task_alt')} ${t('l_book_ans')}</div><div class="card mt bkans">${B.ans.map(a => `<div class="bka"><b>${esc(a.t)}</b>${a.v.split(/\s{2,}/).map(x => `<div>${esc(x)}</div>`).join('')}</div>`).join('')}</div>` : '')
         + `<a class="btn ghost block mt" href="${base}">${t('back')}</a>`;
@@ -1833,6 +1848,7 @@
     writePage({ chars: Array.from(w.hz).filter(ch => /[一-鿿]/.test(ch)), title: `<span class="zh">${esc(w.hz)}</span>`, sub: () => `${esc(w.py)} · ${esc(w.my)}`, back: `/word/${w.id}` });
   }, null);
   // stroke order → guided writing → free writing, for each character of W.chars; then back to W.back
+  // optional (笔画 tool): W.data = shapes from our own files, W.names = stroke names, W.say = recorded names instead of the device voice
   function writePage(W) {
     const chars = W.chars;
     const st = { ci: 0, round: 0 }; // 0 watch, 1-2 guided, 3 free
@@ -1855,9 +1871,9 @@
         </div>`;
       const msg = document.getElementById('hwmsg'), sname = document.getElementById('sname');
       const ch = chars[st.ci];
-      Promise.all([loadHW(), charData(ch)]).then(([, data]) => {
+      Promise.all([loadHW(), (W.data || charData)(ch)]).then(([, data]) => {
         if (!ctl.alive || !document.getElementById('hwsvg')) return;
-        ctl.names = SN.namesFor(ch, data.medians);
+        ctl.names = W.names || SN.namesFor(ch, data.medians);
         document.getElementById('strokelist').innerHTML = ctl.names.map((nm, i) => `<span data-i="${i}">${n(i + 1)}. <span class="zh">${nm}</span></span>`).join('');
         stopWriterOnly();
         const css = getComputedStyle(document.documentElement);
@@ -1881,7 +1897,7 @@
         for (let i = 0; i < ctl.names.length; i++) {
           if (!live()) return;
           sname.innerHTML = `${n(i + 1)}/${n(ctl.names.length)} · ${strokeLabel(ctl.names[i])}`; mark(i);
-          if (S.settings.strokeNames) speak(ctl.names[i]);
+          if (S.settings.strokeNames) (W.say || speak)(ctl.names[i]);
           await wr.animateStroke(i);
           if (!live()) return;
           await new Promise(r => setTimeout(r, 450));
@@ -1896,7 +1912,7 @@
         writer.quiz({
           onMistake: () => { msg.textContent = t('w_wrong'); },
           onCorrectStroke: d => {
-            if (S.settings.strokeNames) speak(ctl.names[d.strokeNum]);
+            if (S.settings.strokeNames) (W.say || speak)(ctl.names[d.strokeNum]);
             msg.textContent = t('w_stroke_n', { a: d.strokeNum + 1, b: total });
             hintNext(d.strokeNum + 1);
           },
@@ -1991,7 +2007,7 @@
   }
   function lsTexts() {
     const out = [];
-    if (SC === 'jade') { const keep = new Set(WORDS.map(w => w.jcode)); [].concat(...JADE_LEVELS.map(lv => (window['JADE' + lv] || {}).lessons || [])).filter(L => keep.has(L.code)).forEach((L, i) => L.texts.concat(L.talk || []).forEach(T => out.push({ lv: 1, n: i + 1, T }))); }
+    if (SC === 'jade') { const keep = new Set(WORDS.map(w => w.jcode)); [].concat(...JADE_LEVELS.map(lv => (window['JADE' + lv] || {}).lessons || [])).filter(L => keep.has(L.code)).forEach((L, i) => L.texts.concat((L.talk || []).filter(T => T.lines.length)).forEach(T => out.push({ lv: 1, n: i + 1, T }))); }
     lsLevels().forEach(lv => { const L = window['HSK' + lv + '_LESSONS'] || {}; Object.keys(L).forEach(k => (L[k].texts || []).forEach(T => out.push({ lv, n: +k, T }))); });
     return out;
   }
@@ -2242,15 +2258,16 @@
       ${digits}
       ${list.map(([c, i]) => cyRow(c, i)).join('')}`;
   }
-  function idiomGuide(T) {
-    const G = window.HSK_CHENGYU_GUIDE || [];
+  const idiomGuide = T => guidePage(T, window.HSK_CHENGYU_GUIDE || [], t('cy_guide'), t('cy_guide_go'));
+  // “what is …” reading page shared by 成语, 俗语 and 名言
+  function guidePage(T, G, title, goLabel) {
     const gx = x => x.ok === false
       ? `<div class="cy-gx bad">${I('close')}<div><div class="zh"><s>${esc(x.zh)}</s></div><div class="muted">${esc(x.m)}</div></div></div>`
       : x.ok === true ? `<div class="cy-gx good">${I('check')}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}</div></div>` : exLine(x);
     $app.innerHTML = `
-      ${header(t('cy_guide'), '#/tool/' + T.id)}
+      ${header(title, '#/tool/' + T.id)}
       ${G.map(s => `<div class="card tl-card cyg"><div class="cyg-t">${esc(s.t)}</div>${s.p.map(p => `<p>${esc(p)}</p>`).join('')}${s.ex.map(gx).join('')}</div>`).join('')}
-      <a class="btn" style="width:100%;margin-top:14px" href="#/tool/${T.id}">${t('cy_guide_go')}</a>`;
+      <a class="btn" style="width:100%;margin-top:14px" href="#/tool/${T.id}">${goLabel}</a>`;
   }
   function idiomPage(T, k) {
     if (!cyNeed(T)) return;
@@ -2266,11 +2283,1177 @@
       ${idiomCard(Object.assign({}, c, { lv: cyLvName(c.lv) }))}
       ${p >= 0 ? `<div style="display:flex;gap:10px;margin-top:14px">${nav(prv, 'chevron_left', L[prv] ? L[prv].hz : '')}${nav(nxt, 'chevron_right', L[nxt] ? L[nxt].hz : '')}</div>` : ''}`;
   }
+  /* ---------- 俗语 + 名言: one set of pages for both tools — content in data/suyu.js and data/mingyan.js ----------
+     index (guide + group tiles) → group list (#/tool/<id>/g-<key>) → card (#/tool/<id>/<n>); prev/next follows the group */
+  const SAY = {
+    sayings: { data: () => window.HSK_SUYU, guide: () => window.HSK_SUYU_GUIDE, ch: '俗', sec: [['sy_g_kind', ['k-su', 'k-yan', 'k-guan', 'k-xie', 'k-cy']], ['sy_g_topic', ['th-work', 'th-people', 'th-life', 'th-family', 'th-money', 'th-body', 'th-sky']]] },
+    quotes: { data: () => window.HSK_MINGYAN, guide: () => window.HSK_MINGYAN_GUIDE, ch: '名', sec: [['sy_g_kind', ['k-ming', 'k-ge']], ['sy_g_topic', ['th-study', 'th-effort', 'th-self', 'th-life', 'th-time', 'th-wisdom', 'th-friend', 'th-love', 'th-home', 'th-nature']]] }
+  };
+  const SY_K = { su: '俗语', yan: '谚语', guan: '惯用语', xie: '歇后语', cy: '成语', ming: '名言', ge: '格言' };
+  const syG = { sayings: 'all', quotes: 'all' };
+  // text for the voice: “——” is a pause, the pun note in （） is not read
+  const sySay = z => z.replace(/（.*?）/g, '').replace(/——/g, '，');
+  const syEx = x => `<div class="tl-ex">${spk(sySay(x.zh), I('volume_up'))}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}${x.m ? `<div class="muted">${esc(x.m)}</div>` : ''}</div></div>`;
+  const syBy = () => window.HSK_MINGYAN_BY || {};
+  function syNeed(T) {
+    if (SAY[T.id].data()) return true;
+    const cur = location.hash;
+    $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    loadScript(T.groups[0].src).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  // group key → [title (html), test]
+  function syGroup(g) {
+    if (g === 'mm') return [t('sy_mm'), c => c.mm];
+    if (g.startsWith('k-')) { const v = g.slice(2); return [`<span class="zh">${SY_K[v]}</span>${S.settings.lang === 'zh' ? '' : ' · ' + t('sy_k_' + v)}`, c => c.k === v]; }
+    if (g.startsWith('th-')) { const v = g.slice(3); return [t('sy_th_' + v), c => c.th === v]; }
+    if (g.startsWith('by-')) { const v = g.slice(3), a = syBy()[v]; return [`<span class="zh">${esc(v)}</span>${a && a.m && S.settings.lang === 'my' ? ' · ' + esc(a.m) : ''}`, c => c.by === v]; }
+    return [t('cy_all'), () => true];
+  }
+  // inside a topic the kinds (俗语, 惯用语, 歇后语 …) are spread evenly instead of one kind after another
+  const syList = T => {
+    const g = syG[T.id], f = syGroup(g)[1], L = SAY[T.id].data().map((c, i) => [c, i]).filter(([c]) => f(c));
+    if (g === 'mm') return L.sort((a, b) => a[0].mm.localeCompare(b[0].mm, 'my')); // in Burmese alphabetical order
+    if (!g.startsWith('th-')) return L;
+    const tot = {}, seen = {}; L.forEach(([c]) => { tot[c.k] = (tot[c.k] || 0) + 1; });
+    return L.map(x => { const k = x[0].k; seen[k] = (seen[k] || 0) + 1; return [(seen[k] - .5) / tot[k], x]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  };
+  function syIndex(T) {
+    const D = SAY[T.id], L = D.data();
+    const tile = g => { const [title, f] = syGroup(g), k = L.filter(f).length; return k ? `<a class="card cytile" href="#/tool/${T.id}/g-${encodeURIComponent(g)}"><span>${title}</span><b>${n(k)}</b></a>` : ''; };
+    const sec = (title, keys) => `<div class="section-t cysec">${title}</div><div class="cytiles">${keys.map(tile).join('')}</div>`;
+    // authors with two or more quotes get their own tile; the others are found through the topics
+    const cnt = {}; L.forEach(c => { if (c.by) cnt[c.by] = (cnt[c.by] || 0) + 1; });
+    const by = Object.keys(cnt).filter(k => cnt[k] > 1).sort((a, b) => cnt[b] - cnt[a]);
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      <a class="card row-link cyguide" href="#/tool/${T.id}/guide"><span class="bubble ${T.tint}">${I('menu_book')}</span><div class="tx"><b>${t('sy_guide_' + T.id)}</b><span class="muted">${t('sy_guide_sub')}</span></div>${go_}</a>
+      <a class="card row-link cyall" href="#/tool/${T.id}/g-all"><span class="bubble ${T.tint}"><b class="zh cybub">${D.ch}</b></span><div class="tx"><b>${t('cy_all')}</b><span class="muted">${t('sy_all_sub', { n: n(L.length) })}</span></div>${go_}</a>
+      ${L.some(c => c.mm) ? `<a class="card row-link cyall" href="#/tool/${T.id}/g-mm"><span class="bubble ${T.tint}">${I('translate')}</span><div class="tx"><b>${t('sy_mm')}</b><span class="muted">${t('sy_mm_sub', { n: n(L.filter(c => c.mm).length) })}</span></div>${go_}</a>` : ''}
+      ${D.sec.map(([h, keys]) => sec(t(h), keys)).join('')}
+      ${by.length ? sec(t('sy_g_by'), by.map(v => 'by-' + v)) : ''}`;
+  }
+  function syGroupPage(T, g) {
+    syG[T.id] = g;
+    const list = syList(T); if (!list.length) return goReplace('/tool/' + T.id);
+    $app.innerHTML = `
+      ${header(syGroup(g)[0], '#/tool/' + T.id)}
+      <div class="searchbox sysearch">${I('search')}<input class="search" id="syq" placeholder="${t('sy_find')}" autocomplete="off"></div>
+      ${list.map(([c, i]) => `<a class="card row-link cyrow syrow" href="#/tool/${T.id}/${i}" data-q="${esc([c.zh, pyPlain(c.py)[0], c.tr, c.my, c.mm, c.by].filter(Boolean).join(' ').toLowerCase())}">
+        <div class="tx">${g === 'mm' ? `<b class="symm">${esc(c.mm)}</b>` : ''}<b class="zh cyhz">${esc(c.zh)}</b><span class="cymy">${esc(g === 'mm' ? c.tr : c.mm || c.my || c.tr)}</span>${c.by ? `<span class="sysrc zh">${esc(c.by)}</span>` : c.book ? `<span class="sysrc zh">${esc(c.book)}</span>` : T.id === 'sayings' && !g.startsWith('k-') ? `<span class="sysrc zh">${SY_K[c.k]}</span>` : ''}</div>${go_}</a>`).join('')}
+      <div class="muted center" id="synone" hidden style="padding:24px 0">${t('sy_none')}</div>`;
+    // the rows are only hidden and shown while typing, so Burmese / Chinese input is never interrupted
+    const q = document.getElementById('syq'), rows = [...document.querySelectorAll('.syrow')], none = document.getElementById('synone');
+    q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); let k = 0; rows.forEach(r => { const ok = !v || r.dataset.q.includes(v); r.hidden = !ok; if (ok) k++; }); none.hidden = k > 0; });
+  }
+  function syCard(T, c) {
+    const a = c.by && syBy()[c.by], row = (k, v) => `<div class="cy-row"><span class="cy-lb">${t(k)}</span><span>${v}</span></div>`;
+    return `<div class="card tl-card cy sy">
+      <div class="tl-top">${spk(sySay(c.zh), I('volume_up'))}<div style="flex:1;min-width:0">${c.pt.map(([z, p], i) => `<div class="syl ${c.k === 'xie' && i === c.pt.length - 1 ? 'ans' : ''}"><div class="py">${esc(p)}</div><div class="tl-hz zh">${c.k === 'xie' && i === c.pt.length - 1 ? '<i>——</i>' : ''}${esc(z)}</div></div>`).join('')}
+        <div class="cy-tags"><span class="cy-tag n"><span class="zh">${SY_K[c.k]}</span>${S.settings.lang === 'zh' ? '' : ` · ${t('sy_k_' + c.k)}`}</span>${c.book ? `<span class="cy-tag n zh">${esc(c.book)}</span>` : ''}</div></div></div>
+      <div class="cy-lb">${t('sy_words')}</div>
+      <div class="cy-lit">${c.w.map(x => `<span class="cy-ch"><b class="zh">${esc(x.c)}</b><small>${esc(x.m)}</small></span>`).join('')}</div>
+      ${c.now ? `<div class="cy-lb">${t('sy_now')}</div><div class="cy-use"><div class="cy-u">${syEx(c.now)}</div></div>` : ''}
+      ${c.sl ? `<div class="cy-sl"><span class="cy-lb">${t('cy_sl')}</span><span>${esc(c.sl)}</span></div>` : ''}
+      <div class="tl-mean">${esc(c.tr)}</div>
+      ${c.mm ? `<div class="sy-mm">${I('translate')}<div><small>${t('sy_mm')}</small><b>${esc(c.mm)}</b></div></div>` : ''}
+      ${c.my ? row('cy_my', esc(c.my)) : ''}
+      <div class="cy-lb">${t(c.use ? 'cy_use' : 'sy_when')}</div>
+      <div class="cy-use"><div class="cy-u">${c.use ? `<b class="zh">${esc(c.use)}</b><span>${esc(c.um)}</span>` : `<span>${esc(c.when)}</span>`}${syEx(c.ex)}</div></div>
+      ${c.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div>${esc(c.tip)}</div></div>` : ''}
+      ${a ? `<div class="sy-by"><div><b class="zh">${esc(c.by)}</b> <span class="py">${esc(a.py)}</span>${a.m ? ` · ${esc(a.m)}` : ''}</div><small>${esc(a.era)}</small><p>${esc(a.bio)}</p></div>` : ''}</div>`;
+  }
+  function syPage(T, k) {
+    if (!syNeed(T)) return;
+    if (!k) return syIndex(T);
+    if (k === 'guide') return guidePage(T, SAY[T.id].guide(), t('sy_guide_' + T.id), t('sy_guide_go'));
+    if (k.startsWith('g-')) return syGroupPage(T, decodeURIComponent(k.slice(2)));
+    const L = SAY[T.id].data(), i = +k, c = L[i];
+    if (!c) return goReplace('/tool/' + T.id);
+    let ord = syList(T).map(x => x[1]);
+    if (!ord.includes(i)) { syG[T.id] = 'all'; ord = L.map((_, j) => j); }
+    const p = ord.indexOf(i), nav = (j, dir) => j == null ? '<span style="flex:1"></span>' : `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/${j}">${dir < 0 ? I('chevron_left') + ' ' + t('sy_prev') : t('sy_next') + ' ' + I('chevron_right')}</button>`;
+    $app.innerHTML = `
+      ${header(toolName(T), '#/tool/' + T.id)}
+      <div class="cytopinfo muted">${n(p + 1)} / ${n(ord.length)}${c.th ? ' · ' + t('sy_th_' + c.th) : ''}</div>
+      ${syCard(T, c)}
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(ord[p - 1], -1)}${nav(ord[p + 1], 1)}</div>`;
+  }
+  /* ---------- 拼音 (pinyin course): guide, lesson pages, syllable chart, practice — content in data/pinyin.js ---------- */
+  const PY = () => window.HSK_PINYIN;
+  const pyF = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/[\u4e00-\u9fff]+/g, '<span class="zh">$&</span>');
+  const pySay = z => z.replace(/ \/ /g, '，');
+  const pyPg = P => S.settings.lang === 'zh' ? esc(P.zh) : esc(S.settings.lang === 'en' ? P.e : P.m);
+  const PY_SEC = ['snd', 'rule', 'chg', 'use'];
+  const PY_MARK = { a: 'āáǎà', e: 'ēéěè', i: 'īíǐì', o: 'ōóǒò', u: 'ūúǔù', 'ü': 'ǖǘǚǜ' };
+  // position of the tone mark: a, then o/e, then the last of i/u/ü
+  const pyPos = s => { let k = s.search('a'); if (k < 0) k = s.search(/[oe]/); if (k < 0) k = Math.max(s.lastIndexOf('i'), s.lastIndexOf('u'), s.lastIndexOf('ü')); return k; };
+  const pyTone = (s, tn, at) => { const k = at == null ? pyPos(s) : at; return s.slice(0, k) + PY_MARK[s[k]][tn - 1] + s.slice(k + 1); };
+  const PY_INI = ['b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's', 'y', 'w', ''];
+  const PY_YW = { yi: 'i', ya: 'ia', ye: 'ie', yao: 'iao', you: 'iu', yan: 'ian', yin: 'in', yang: 'iang', ying: 'ing', yong: 'iong', yu: 'ü', yuan: 'üan', yue: 'üe', yun: 'ün', wu: 'u', wa: 'ua', wo: 'uo', wai: 'uai', wan: 'uan', wang: 'uang', wei: 'ui', wen: 'un', weng: 'ueng' };
+  /* recorded syllables (data/pysnd-<initial>.js, one mp3 per initial, base64 so it also works from a local folder).
+     A sound id = syllable + tone: ba1, lv4, ong2. Packs load when first needed. */
+  const PY_IS = { b: 'bo', p: 'po', m: 'mo', f: 'fo', d: 'de', t: 'te', n: 'ne', l: 'le', g: 'ge', k: 'ke', h: 'he', j: 'ji', q: 'qi', x: 'xi', zh: 'zhi', ch: 'chi', sh: 'shi', r: 'ri', z: 'zi', c: 'ci', s: 'si', y: 'yi', w: 'wu' };
+  const PY_FS = { i: 'yi', u: 'wu', 'ü': 'yu', ui: 'wei', iu: 'you', ie: 'ye', 'üe': 'yue', in: 'yin', un: 'wen', 'ün': 'yun', ing: 'ying', ia: 'ya', iao: 'yao', ian: 'yan', iang: 'yang', iong: 'yong', ua: 'wa', uo: 'wo', uai: 'wai', uan: 'wan', uang: 'wang', 'üan': 'yuan' };
+  const pyPlain = s => { let tn = 0; const b = [...s.toLowerCase()].map(c => { for (const v in PY_MARK) { const k = PY_MARK[v].indexOf(c); if (k >= 0) { tn = k + 1; return v; } } return c; }).join(''); return [b, tn]; };
+  const pySylId = s => { const [b, tn] = pyPlain(s); return b.replace('ü', 'v') + (tn || 1); };
+  const pyFinId = s => { const [b, tn] = pyPlain(s); return (PY_FS[b] || b) + (tn || 1); };
+  // a label on a card: b → bō, ai → āi, mā → mā
+  const pyLabId = l => PY_IS[l] ? PY_IS[l] + '1' : pyPlain(l)[1] ? pySylId(l) : pyFinId(l);
+  const pyPack = id => id[0] === '@' ? 'dy' : (/^ong/.test(id) ? '' : (id.match(/^(?:[zcs]h|[bpmfdtnlgkhjqxrzcs])/) || [''])[0]) || '0';
+  let pyCtx = null, pyRun = null; const pyBuf = {};
+  function pySndStop() { const R = pyRun; pyRun = null; if (R) { R.off = true; R.t.forEach(clearTimeout); R.n.forEach(x => { try { x.stop(); } catch (e) { /* not started */ } }); document.querySelectorAll('.pyon').forEach(e => e.classList.remove('pyon')); R.res(false); } }
+  function pyLoad(k) {
+    return pyBuf[k] || (pyBuf[k] = loadScript('data/pysnd-' + k + '.js').then(() => {
+      const b = atob(window.PY_SND[k].d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      window.PY_SND[k].d = '';
+      return new Promise((res, rej) => pyCtx.decodeAudioData(u.buffer, res, rej));
+    }).catch(e => { delete pyBuf[k]; throw e; }));
+  }
+  // play a list of { id, max?, gap?, el? } one after another; el (selector) is lit while its sound plays. Resolves true when finished, false when stopped.
+  function pyPlay(seq, fb) {
+    stopAudio();
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) { if (fb) speak(fb); return Promise.resolve(false); }
+    if (!pyCtx) { pyCtx = new C(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older iOS */ } }
+    if (pyCtx.state !== 'running') pyCtx.resume();
+    let done; const P = new Promise(res => { done = res; }), R = pyRun = { t: [], n: [], res: done };
+    Promise.all(seq.map(x => pyLoad(pyPack(x.id)))).then(B => {
+      if (R.off) return;
+      let at = pyCtx.currentTime + .04; const t0 = at, hit = seq.map(x => window.PY_SND[pyPack(x.id)].i[x.id]);
+      if (hit.some(h => !h)) { pyRun = null; if (fb) speak(fb); done(false); return; }
+      seq.forEach((x, i) => {
+        const [s, d0] = hit[i], d = Math.min(d0 + .05, x.max || 9), n = pyCtx.createBufferSource(), g = pyCtx.createGain();
+        n.buffer = B[i]; n.connect(g); g.connect(pyCtx.destination);
+        if (d < d0) { g.gain.setValueAtTime(1, at + d - .09); g.gain.linearRampToValueAtTime(0, at + d); }
+        n.start(at, s, d); R.n.push(n);
+        const ms = (at - t0) * 1000;
+        if (x.el) { R.t.push(setTimeout(() => { document.querySelectorAll('.pyon').forEach(e => e.classList.remove('pyon')); const e = document.querySelector(x.el); if (e) { e.classList.add('pyon'); if (x.scroll) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, ms)); R.t.push(setTimeout(() => { const e = document.querySelector(x.el); if (e) e.classList.remove('pyon'); }, ms + d * 1000)); }
+        at += d + (x.gap == null ? .12 : x.gap);
+      });
+      R.t.push(setTimeout(() => { if (pyRun === R) pyRun = null; done(true); }, (at - t0) * 1000));
+    }).catch(() => { if (R.off) return; pyRun = null; if (fb) speak(fb); else toast(t('ld_fail'), 'warn'); done(false); });
+    return P;
+  }
+  // b + ā → bā: the parts of a syllable; null when it is read whole (zhi, yi, yuan…) or has no initial
+  const PY_WHOLE = ['zhi', 'chi', 'shi', 'ri', 'zi', 'ci', 'si', 'yi', 'wu', 'yu', 'ye', 'yue', 'yuan', 'yin', 'yun', 'ying'];
+  function pyParts(r, tn) {
+    if (!r.i || PY_WHOLE.includes(r.s)) return null;
+    let f = r.s.slice(r.i.length); if ('jqx'.includes(r.i) && f[0] === 'u') f = 'ü' + f.slice(1);
+    const mid = !'yw'.includes(r.i) && /^(ia|iao|ian|iang|iong|ua|uo|uai|uan|uang|üan)$/.test(f);
+    return mid ? [r.i, f[0], pyTone(f.slice(1), tn)] : [r.i, pyTone(f, tn)];
+  }
+  // sounds for parts + whole; pre = selector prefix of the chips to light
+  function pyBlendSeq(parts, whole, pre) {
+    const L = parts.map((x, i) => ({ id: i === 0 ? PY_IS[x] + '1' : pyFinId(x), max: i === 0 ? .45 : i < parts.length - 1 ? .4 : .75, gap: i === parts.length - 1 ? .3 : .1, el: pre && `${pre}[data-p="${i}"]` }));
+    return L.concat({ id: pySylId(whole), gap: .5, el: pre && `${pre}[data-p="w"]` });
+  }
+  const pyAct = (ids, fb) => `data-act="pysnd" data-ids="${ids}" data-fb="${esc(fb || '')}"`;
+  // chart rows: { s: 'ma', c: ['妈','麻','马','骂'], i: 'm', f: 'a' } (f = the final by sound: ju → ü, wo → uo)
+  let pyRowsC = null;
+  function pyRows() {
+    if (pyRowsC) return pyRowsC;
+    return pyRowsC = PY().chart.trim().split(/[\n|]/).map(x => {
+      const [s, ...c] = x.trim().split(' '), i = /^[zcs]h/.test(s) ? s.slice(0, 2) : /^[aoe]/.test(s) ? '' : s[0];
+      let f = PY_YW[s] || s.slice(i.length);
+      if ('jqx'.includes(i) && i && f[0] === 'u') f = 'ü' + f.slice(1);
+      return { s, c: c.map(z => z === '-' ? '' : z), i, f };
+    });
+  }
+  function pyNeed(T) {
+    if (PY()) return true;
+    const cur = location.hash;
+    $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    loadScript(T.groups[0].src).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `${header(toolName(T), '#/explore')}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  // tone contours on the 5-level scale
+  const pyTones = () => {
+    const y = v => 92 - (v - 1) * 18, one = (k, pts, lab) => { const x0 = 26 + k * 76, d = pts.map(([x, v], j) => `${j ? 'L' : 'M'}${x0 + x * 48} ${y(v)}`).join(' ');
+      return `<g><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x0 + pts[0][0] * 48}" cy="${y(pts[0][1])}" r="5" fill="var(--accent)"/><text x="${x0 + 24}" y="118" text-anchor="middle" class="pt-l">${lab}</text></g>`; };
+    return `<svg class="pytones" viewBox="0 0 324 124" role="img" aria-label="Tone 1–4">
+      ${[1, 2, 3, 4, 5].map(v => `<line x1="18" x2="320" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="6" y="${y(v) + 4}" class="pt-n">${v}</text>`).join('')}
+      ${one(0, [[0, 5], [1, 5]], 'mā')}${one(1, [[0, 3], [1, 5]], 'má')}${one(2, [[0, 2], [.42, 1], [1, 4]], 'mǎ')}${one(3, [[0, 5], [1, 1]], 'mà')}</svg>`;
+  };
+  const pyEx = x => { const [z, py, m] = x.split('|'); return `<div class="tl-ex">${spk(pySay(z), I('volume_up'))}<div><div class="zh">${esc(z)}</div><div class="py">${esc(py)}</div><div class="muted">${pyF(m)}</div></div></div>`; };
+  const pyHalf = x => { const [z, py, m] = x.split('|'); return `<button class="pyv" ${z.length === 1 ? pyAct(pySylId(py), z) : `data-act="speak" data-text="${esc(z)}"`}><span class="pyv-p">${esc(py)}</span><span class="zh">${esc(z)}</span><small>${pyF(m)}</small></button>`; };
+  const PYB = {
+    p: x => `<p>${pyF(x[1])}</p>`,
+    h: x => `<div class="pyh">${pyF(x[1])}</div>`,
+    tip: x => `<div class="tip">${I('lightbulb')}<div>${pyF(x[1])}</div></div>`,
+    warn: x => `<div class="tip warn">${I('priority_high')}<div>${pyF(x[1])}</div></div>`,
+    tones: () => pyTones(),
+    snd: x => `<div class="tl-chips">${x[1].map(c => { const [l, z] = c.split('|'); return `<button class="tl-say tl-chip" ${pyAct(PY_WHOLE.includes(l) ? l + '1' : pyLabId(l), z)}><b>${esc(l)}</b></button>`; }).join('')}</div>`,
+    s: x => `<div class="pys"><div class="pys-h"><button class="tl-say" ${pyAct(pyLabId(x[1]), x[2])} aria-label="${esc(x[1])}">${I('volume_up')}</button><b class="pys-l">${esc(x[1])}</b>${pyPlain(x[1])[1] ? `<span class="zh pys-z">${esc(x[2])}</span>` : ''}</div><p>${pyF(x[3])}</p>
+      <div class="pyw${x[4].length === 3 ? ' c3' : ''}">${x[4].map(pyHalf).join('')}</div></div>`,
+    ex: x => x[1].map(pyEx).join(''),
+    good: x => x[1].map(e => { const [z, py, m] = e.split('|'); return `<div class="cy-gx good">${I('check')}<div><div><b class="pyok">${esc(py)}</b> <span class="zh">${esc(z)}</span></div><div class="muted">${pyF(m)}</div></div></div>`; }).join(''),
+    bad: x => x[1].map(e => { const [z, , m] = e.split('|'); return `<div class="cy-gx bad">${I('close')}<div><div><s>${esc(z)}</s></div><div class="muted">${pyF(m)}</div></div></div>`; }).join(''),
+    tbl: x => `<div class="pytw"><table class="pyt"><thead><tr>${x[1].map(c => `<th>${pyF(c)}</th>`).join('')}</tr></thead><tbody>${x[2].map(r => `<tr>${r.map(c => `<td>${pyF(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+    blend: x => `<div class="pybl">${x[1].map(e => { const a = e.split('|'), z = a.pop(), w = a.pop(); return `<button class="pyb" data-act="pybl" data-parts="${a.map(esc).join(',')}" data-w="${esc(w)}" data-fb="${esc(z)}"><span>${a.map(esc).join(' + ')}</span>${I('arrow_forward')}<b>${esc(w)}</b><span class="zh">${esc(z)}</span></button>`; }).join('')}</div>`,
+    vs: x => x[1].map(p => `<div class="pyvs">${pyHalf(p[0])}${pyHalf(p[1])}</div>`).join(''),
+    try: x => `<div class="pytry"><div class="pyh">${I('edit')} ${t('py_try')}</div>${x[1].map(e => { const [q, a] = e.split('|'); return `<details><summary>${pyF(q)}</summary><div>${pyF(a)}</div></details>`; }).join('')}</div>`
+  };
+  const pyBlocks = b => b.map(x => PYB[x[0]](x)).join('');
+  function pyIndex(T) {
+    const row = (h, icon, x, b) => `<a class="card row-link cyall" href="#/tool/${T.id}/${h}"><span class="bubble ${T.tint}">${I(icon)}</span><div class="tx"><b>${x}</b><span class="muted">${b}</span></div>${go_}</a>`;
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${row('guide', 'menu_book', t('py_guide'), t('py_guide_sub'))}
+      ${row('lessons', 'school', t('py_less'), t('py_less_sub', { n: n(PY().pages.length) }))}
+      ${row('chart', 'grid_view', t('py_chart'), t('py_chart_sub'))}
+      ${row('practice', 'hearing', t('py_prac'), t('py_prac_sub'))}`;
+  }
+  function pyLessons(T) {
+    let k = 0;
+    $app.innerHTML = `
+      ${header(t('py_less'), '#/tool/' + T.id)}
+      ${PY_SEC.map(s => `<div class="section-t cysec">${t('py_s_' + s)}</div><div class="cytiles">${PY().pages.filter(P => P.sec === s).map(P => `<a class="card cytile pytile" href="#/tool/${T.id}/${P.id}"><i>${n(++k)}</i><div><b>${pyF(P.l)}</b><small>${pyPg(P)}</small></div></a>`).join('')}</div>`).join('')}`;
+  }
+  function pyGuide(T) {
+    $app.innerHTML = `
+      ${header(t('py_guide'), '#/tool/' + T.id)}
+      ${PY().guide.map(s => `<div class="card tl-card cyg pyc"><div class="cyg-t">${pyF(s.t)}</div>${pyBlocks(s.b)}</div>`).join('')}
+      <a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/${PY().pages[0].id}">${t('py_start')}</a>`;
+  }
+  function pyLesson(T, P) {
+    const A = PY().pages, i = A.indexOf(P), prv = A[i - 1], nxt = A[i + 1];
+    const nav = (X, dir) => X ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/${X.id}">${dir < 0 ? I('chevron_left') : ''}<span class="pynav">${pyF(X.l)}</span>${dir > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
+    $app.innerHTML = `
+      ${header(`<span class="zh">${esc(P.zh)}</span>`, '#/tool/' + T.id + '/lessons')}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(A.length)} · ${t('py_s_' + P.sec)}</div>
+      <div class="card tl-card cyg pyc"><div class="pyhero">${pyF(P.l)}</div>${S.settings.lang === 'zh' ? '' : `<div class="pysub">${pyPg(P)}</div>`}${pyBlocks(P.b)}</div>
+      ${P.quiz ? `<a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/q-${P.quiz}-${P.id}">${I('quiz')} ${t('py_do')}</a>` : ''}
+      <div style="display:flex;gap:10px;margin-top:12px">${nav(prv, -1)}${nav(nxt, 1)}</div>`;
+  }
+  /* sound chart: 声母表 · 韵母表 · 整体认读 · 声调 · 拼读 */
+  const PY_FT = { a: ['a', 'o', 'e', 'i', 'u', 'ü'], b: ['ai', 'ei', 'ui', 'ao', 'ou', 'iu', 'ie', 'üe', 'er'], c: ['an', 'en', 'in', 'un', 'ün', 'ang', 'eng', 'ing', 'ong'] };
+  const PY_CH = [['ini', '声母表', 'b p m f'], ['fin', '韵母表', 'a o e i'], ['whole', '整体认读', 'zhi chi shi'], ['tone', '声调', 'ā á ǎ à'], ['blend', '拼读', 'b + ā → bā']];
+  let pyI = 'b', pyS = 'ba', pyT = 1, pyMode = 'blend', pyTab = 'a', pyLoop = false, pyGap = 1, pyAuto = false;
+  function pyChart(T) {
+    $app.innerHTML = `
+      ${header(t('py_chart'), '#/tool/' + T.id)}
+      <div class="cytiles pych">${PY_CH.map(([k, zh, ex]) => `<a class="card cytile pytile" href="#/tool/${T.id}/c-${k}"><div><b class="zh">${zh}</b>${S.settings.lang === 'zh' ? '' : `<small>${t('pc_' + k)}</small>`}<span class="pych-e">${ex}</span></div></a>`).join('')}</div>
+      <p class="muted pynote">${t('py_credit')}</p>`;
+  }
+  // cells: [label, sound id]
+  function pyCells(k) {
+    if (k === 'ini') return Object.keys(PY_IS).map(x => [x, PY_IS[x] + '1']);
+    if (k === 'fin') return Object.values(PY_FT).flat().map(x => [x, pyFinId(x)]);
+    if (k === 'whole') return PY_WHOLE.map(x => [x, x + '1']);
+    return (pyTab === 'd' ? PY_WHOLE : PY_FT[pyTab]).flatMap(x => [1, 2, 3, 4].map(tn => [pyTone(x, tn), pyTab === 'd' ? x + tn : pyFinId(pyTone(x, tn))]));
+  }
+  function pyTable(T, k) {
+    $app.innerHTML = `
+      ${header(`<span class="zh">${PY_CH.find(x => x[0] === k)[1]}</span>`, '#/tool/' + T.id + '/chart')}
+      ${k === 'tone' ? `<div class="seg pytabs">${['a', 'b', 'c', 'd'].map(x => `<button class="${pyTab === x ? 'on' : ''}" data-act="pytab" data-v="${x}">${t('pt_' + x)}</button>`).join('')}</div>` : ''}
+      <div class="pygrid">${pyCells(k).map(([l, id], i) => `<button class="card pycell" data-i="${i}" data-act="pycell" data-ids="${id}"><b>${esc(l)}</b>${I('volume_up')}</button>`).join('')}</div>
+      <div class="card pyctl"><button class="btn block" data-act="pyauto">${I(pyAuto ? 'stop_circle' : 'play_circle', 'fill')} ${t(pyAuto ? 'py_stop' : 'py_auto')}</button>
+        <div class="pyctl-r"><span>${t('py_loop')}</span><div class="seg">${[false, true].map(v => `<button class="${pyLoop === v ? 'on' : ''}" data-act="pyloop" data-v="${v ? 1 : ''}">${t(v ? 'py_on' : 'py_off')}</button>`).join('')}</div></div>
+        <div class="pyctl-r"><span>${t('py_gap')}</span><div class="seg">${[.3, 1, 2, 3].map(v => `<button class="${pyGap === v ? 'on' : ''}" data-act="pygap" data-v="${v}">${v}s</button>`).join('')}</div></div></div>`;
+  }
+  async function pyAutoRun() {
+    const h = location.hash, k = h.split('/c-')[1], mine = pyAuto = {}, from = pyTab;
+    rerenderKeep();
+    const live = () => pyAuto === mine && location.hash === h && pyTab === from;
+    do { const L = pyCells(k); for (let i = 0; i < L.length && live(); i++) if (!await pyPlay([{ id: L[i][1], gap: pyGap, el: `.pycell[data-i="${i}"]`, scroll: true }])) { if (pyAuto === mine) pyAuto = false; break; } } while (pyLoop && live());
+    if (pyAuto === mine) pyAuto = false;
+    if (location.hash === h) rerenderKeep();
+  }
+  // 拼读: pick an initial, pick a syllable, hear it put together
+  const pyCur = () => { const list = pyRows().filter(r => r.i === pyI); return list.find(r => r.s === pyS) || list[0]; };
+  function pySayCur(all) {
+    const r = pyCur(), one = tn => { const w = pyTone(r.s, tn), P = pyMode === 'blend' && pyParts(r, tn); return P ? pyBlendSeq(P, w, all ? '' : '.pyeq ') : [{ id: pySylId(w), gap: .5, el: all ? '' : '.pyeq [data-p="w"]' }]; };
+    const L = all ? r.c.flatMap((c, k) => c ? one(k + 1).map(x => ({ ...x, el: `.py4 [data-v="${k + 1}"]` })) : []) : one(pyT);
+    return pyPlay(L, all ? r.c.filter(Boolean).join('，') : r.c[pyT - 1]);
+  }
+  function pyBlendPage(T) {
+    const list = pyRows().filter(r => r.i === pyI), cur = pyCur();
+    pyS = cur.s; if (!cur.c[pyT - 1]) pyT = cur.c.findIndex(Boolean) + 1;
+    const w = pyTone(cur.s, pyT), P = pyParts(cur, pyT);
+    $app.innerHTML = `
+      ${header('<span class="zh">拼读</span>', '#/tool/' + T.id + '/chart')}
+      <div class="card pycur"><div class="pycur-h"><b>${esc(cur.s)}</b><button class="trackbtn" data-act="pyall4">${I('play_circle', 'fill')}<span>${t('py_all4')}</span></button></div>
+        <div class="py4">${cur.c.map((c, k) => `<button data-act="pytn" data-v="${k + 1}" class="${pyT === k + 1 ? 'on' : ''}" ${c ? '' : 'disabled'}><b>${esc(pyTone(cur.s, k + 1))}</b><span class="zh">${esc(c || '–')}</span></button>`).join('')}</div>
+        <div class="pyeq">${P ? P.map((x, i) => `${i ? '<i>+</i>' : ''}<button data-p="${i}" ${pyAct(i === 0 ? PY_IS[x] + '1' : pyFinId(x))}>${esc(x)}</button>`).join('') + '<i>→</i>' : ''}<button data-p="w" class="w" ${pyAct(pySylId(w), cur.c[pyT - 1])}>${esc(w)}</button></div>
+        ${P ? '' : `<p class="muted pynote" style="text-align:center;margin-top:6px">${t(cur.i ? 'py_whole' : 'py_noini')}</p>`}
+        <div class="seg pymode">${['blend', 'whole'].map(m => `<button class="${pyMode === m ? 'on' : ''}" data-act="pymode" data-v="${m}">${t('py_m_' + m)}</button>`).join('')}</div></div>
+      <div class="cychl">${t('py_pick_i')}</div>
+      <div class="pyini">${PY_INI.map(x => `<button class="${x === pyI ? 'on' : ''}" data-act="pyini" data-v="${x}">${x || 'a o e'}</button>`).join('')}</div>
+      <div class="cychl">${t('py_pick_s')}</div>
+      <div class="pysyl">${list.map(r => `<button class="${r.s === pyS ? 'on' : ''}" data-act="pysyl" data-v="${r.s}">${esc(r.s)}</button>`).join('')}</div>
+      <p class="muted pynote">${t('py_chart_note')}</p>`;
+  }
+  const PY_QT = [['tone', 'graphic_eq'], ['ini', 'hearing'], ['fin', 'hearing'], ['mark', 'edit'], ['rule', 'rule'], ['sandhi', 'swap_horiz'], ['mix', 'shuffle']];
+  function pyPractice(T) {
+    $app.innerHTML = `
+      ${header(t('py_prac'), '#/tool/' + T.id)}
+      ${PY_QT.map(([k, ic]) => `<a class="card row-link cyall" href="#/tool/${T.id}/q-${k}"><span class="bubble ${T.tint}">${I(ic)}</span><div class="tx"><b>${t('pq_' + k)}</b><span class="muted">${t('pqs_' + k)}</span></div>${go_}</a>`).join('')}`;
+  }
+  /* practice questions: { say?: text to play, q: prompt, opts: [{x, ok}], heard } */
+  const PY_ISET = [['b', 'p'], ['d', 't'], ['g', 'k'], ['m', 'f', 'b'], ['g', 'k', 'h'], ['j', 'q', 'x'], ['zh', 'ch', 'sh', 'r'], ['z', 'c', 's'], ['zh', 'z', 'j'], ['ch', 'c', 'q'], ['sh', 's', 'x'], ['n', 'l'], ['f', 'h'], ['f', 'p'], ['r', 'l']];
+  const PY_FSET = { v1: [['i', 'ü'], ['u', 'ü'], ['a', 'e'], ['u', 'e']], v2: [['ai', 'ei'], ['ao', 'ou'], ['ui', 'uo'], ['ou', 'uo'], ['iu', 'iao'], ['ai', 'ao']], v3: [['ie', 'üe'], ['ie', 'i'], ['üe', 'ü']], vn: [['an', 'en'], ['in', 'ün'], ['an', 'ang'], ['en', 'eng'], ['un', 'en']],
+    vng: [['an', 'ang'], ['en', 'eng'], ['in', 'ing'], ['un', 'ong'], ['eng', 'ong'], ['uan', 'uang']], v4: [['ian', 'iang'], ['uan', 'uang'], ['uan', 'üan'], ['ia', 'iao'], ['ua', 'uo'], ['ian', 'üan'], ['uai', 'ui']] };
+  const PY_IOF = { bpmf: ['b', 'p', 'm', 'f'], dtnl: ['d', 't', 'n', 'l'], gkh: ['g', 'k', 'h'], jqx: ['j', 'q', 'x'], zcs: ['z', 'c', 's'], zhchshr: ['zh', 'ch', 'sh', 'r'] };
+  const pyRand = a => a[Math.floor(Math.random() * a.length)];
+  const pyShuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pySyls = () => pyRows().flatMap(r => r.c.map((c, k) => ({ r, c, k: k + 1 })).filter(x => x.c));
+  const PYQ = {
+    tone() { const x = pyRand(pySyls()); return { id: x.r.s + x.k, say: x.r.s.replace('ü', 'v') + x.k, q: t('pq_hear'), opts: [1, 2, 3, 4].map(k => ({ x: pyTone(x.r.s, k), ok: k === x.k })), keep: true, z: x.c, py: pyTone(x.r.s, x.k) }; },
+    pair(sets, key) { // same syllable except its initial (key i) or its final (key f)
+      const other = key === 'i' ? 'f' : 'i', all = pySyls();
+      for (let g = 0; g < 200; g++) {
+        const set = pyRand(sets), x = pyRand(all.filter(y => set.includes(y.r[key]))); if (!x) continue;
+        const alt = pyRows().filter(r => r !== x.r && set.includes(r[key]) && r[other] === x.r[other]);
+        // y/w and “no initial” count as the same start, so yan–yang and wan–wang can be compared
+        if (!alt.length) continue;
+        return { id: x.r.s + x.k, say: x.r.s.replace('ü', 'v') + x.k, q: t('pq_hear'), opts: pyShuf([{ x: pyTone(x.r.s, x.k), ok: true }].concat(alt.map(r => ({ x: pyTone(r.s, x.k), ok: false })))), z: x.c, py: pyTone(x.r.s, x.k) };
+      }
+      return PYQ.tone();
+    },
+    ini(pg) { const L = PY_IOF[pg]; return PYQ.pair(L ? PY_ISET.filter(s => L.includes(s[0]) || (s.length === 2 && L.includes(s[1]))) : PY_ISET, 'i'); },
+    fin(pg) { return PYQ.pair(PY_FSET[pg] || Object.values(PY_FSET).flat(), 'f'); },
+    mark() {
+      const x = pyRand(pySyls().filter(y => (y.r.s.match(/[aeiouü]/g) || []).length > 1)), at = [...x.r.s].map((c, i) => 'aeiouü'.includes(c) ? i : -1).filter(i => i >= 0);
+      return { id: x.r.s, q: t('pq_markq', { z: x.c, k: x.k }), opts: pyShuf(at.map(i => ({ x: pyTone(x.r.s, x.k, i), ok: i === pyPos(x.r.s) }))), z: x.c, py: pyTone(x.r.s, x.k), xp: t('pq_markx') };
+    },
+    book(k) { const R = PY().rules.map((r, i) => [r, i]).filter(([r]) => r.k === k), [r, i] = pyRand(R); return { id: 'r' + i, q: r.q, opts: pyShuf([{ x: r.a, ok: true }].concat(r.w.map(w => ({ x: w, ok: false })))), xp: r.x }; },
+    rule() { return PYQ.book('rule'); }, sandhi() { return PYQ.book('sandhi'); }
+  };
+  let pq = null;
+  function pyQuiz(T, k) {
+    const [, type, pg] = k.split('-');
+    if (!PY_QT.some(x => x[0] === type)) return goReplace('/tool/' + T.id);
+    if (!pq || pq.k !== k) {
+      const qs = [], seen = new Set(), kinds = type === 'mix' ? ['tone', 'ini', 'fin', 'tone', 'ini', 'fin', 'mark', 'rule', 'sandhi', 'tone'] : Array(10).fill(type);
+      for (const kind of kinds) for (let g = 0; g < 40; g++) { const q = PYQ[kind](pg); if (seen.has(q.id) && g < 39) continue; seen.add(q.id); qs.push(q); break; }
+      pq = { k, qs, i: 0, score: 0, ans: null };
+    }
+    pyDrawQ(T);
+  }
+  function pyDrawQ(T) {
+    const L = pq, back = '#/tool/' + T.id + '/practice';
+    if (L.i >= L.qs.length) {
+      if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
+      $app.innerHTML = `${header(t('result'), back)}
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="grid2 mt"><a class="btn ghost" href="#/tool/${T.id}">${t('py_index')}</a><button class="btn" data-act="pqagain">${t('again')}</button></div>`;
+      return;
+    }
+    const q = L.qs[L.i], done = L.ans != null, ok = done && q.opts[L.ans].ok, long = q.opts.some(o => o.x.length > 12);
+    $app.innerHTML = `
+      ${header(`${t('pq_' + L.k.split('-')[1])} <span class="muted" style="font-weight:500">${n(L.i + 1)}/${n(L.qs.length)}</span>`, back)}
+      <div class="toprog"><i style="width:${L.i / L.qs.length * 100}%"></i></div>
+      <div class="card q-prompt">${WM('拼')}${q.say ? `<div class="lsplay"><button class="round" ${pyAct(q.say, q.z)} style="width:84px;height:84px">${I('volume_up', 'fill')}</button></div>` : ''}<div class="ls-ask">${pyF(q.q)}</div></div>
+      <div class="opts ${long ? '' : 'pyopts'}">${q.opts.map((o, k) => `<button class="opt ${done ? (o.ok ? 'is-right' : k === L.ans ? 'is-wrong' : '') : ''}" data-act="pqpick" data-k="${k}" ${done ? 'disabled' : ''}><span class="pyopt">${pyF(o.x)}</span></button>`).join('')}</div>
+      ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${ok ? t('correct') : t('ls_wrong')}</b>${q.py ? `<div class="ls-heard"><b>${esc(q.py)}</b> <span class="zh">${esc(q.z)}</span></div>` : ''}${q.xp ? `<div class="ls-heard">${pyF(q.xp)}</div>` : ''}</div>
+        <button class="btn block mt" data-act="pqnext">${L.i + 1 < L.qs.length ? t('next_q') : t('see_result')}</button>` : ''}`;
+    if (q.say && !done) setTimeout(() => { if (pq === L && L.qs[L.i] === q && L.ans == null && location.hash.endsWith('/' + L.k)) pyPlay([{ id: q.say }], q.z); }, 300);
+  }
+  const pyTool = () => (window.HSK_TOOLS || []).find(x => x.id === 'pinyin');
+  function pinyinPage(T, k) {
+    if (!pyNeed(T)) return;
+    if (/^q-/.test(k)) return pyQuiz(T, k);
+    pq = null;
+    if (!k) return pyIndex(T);
+    if (k === 'guide') return pyGuide(T);
+    if (k === 'lessons') return pyLessons(T);
+    if (k === 'chart') return pyChart(T);
+    if (k === 'c-blend') return pyBlendPage(T);
+    if (/^c-(ini|fin|whole|tone)$/.test(k)) return pyTable(T, k.slice(2));
+    if (k === 'practice') return pyPractice(T);
+    const P = PY().pages.find(x => x.id === k); return P ? pyLesson(T, P) : goReplace('/tool/' + T.id);
+  }
+  /* ---------- 量词 (measure words): data/liangci.js, built from tools/liangci ----------
+     item: { hz, py, ty: n noun | v verb | b container | m unit | t time, lv, m, u: [{ t topic, h heading, x: [[phrase, pinyin, my, noun?]] }], ex: [[zh, py, my]], tip, rel } */
+  const LC = () => window.HSK_LIANGCI;
+  const LC_TOP = ['ren', 'dong', 'shi', 'yi', 'jia', 'ju', 'shen', 'zhi', 'nat', 'che', 'fang', 'wen', 'ev', 'qian', 'time', 'du', 'act'];
+  const LC_LV = ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6', 'HSK 7–9', ''];
+  const lcList = () => LC().ord || (LC().ord = LC_LV.flatMap(v => LC().items.filter(c => c.lv === v)));
+  // every phrase with its measure word; q = text to search in
+  function lcPhr() {
+    if (LC().phr) return LC().phr;
+    return LC().phr = lcList().flatMap(c => c.u.flatMap(u => u.x.map(x => {
+      const k = x[3] && x[2].replace(/ *\(.*?\)$/, '').match(/တစ်(\S+)$/);
+      return { c, t: u.t, x, b: k ? k[1] : '', q: [x[0], pyPlain(x[1])[0], x[2]].join(' ').toLowerCase() };
+    })));
+  }
+  const lcCls = () => { const m = {}; lcPhr().forEach(p => { if (p.b) (m[p.b] = m[p.b] || []).push(p); }); return Object.entries(m).filter(([, l]) => l.length > 2).sort((a, b) => b[1].length - a[1].length); };
+  const lcTop = k => lcPhr().filter(p => k === 'du' ? p.c.ty === 'm' && p.t !== 'qian' : p.t === k);
+  const lcMark = (z, hz) => { const i = z.indexOf(hz); return i < 0 ? esc(z) : `${esc(z.slice(0, i))}<em>${esc(hz)}</em>${esc(z.slice(i + hz.length))}`; };
+  const lcTile = (x, hz) => `<button class="lcp" data-act="speak" data-text="${esc(x[0])}"><span class="py">${esc(x[1])}</span><span class="zh">${lcMark(x[0], hz)}</span><small>${esc(x[2])}</small></button>`;
+  const lcGrid = (l, hz) => `<div class="lcg">${l.map(x => lcTile(x, hz)).join('')}</div>`;
+  // phrases under one heading per measure word, the most frequent first
+  const lcBy = L => { const m = new Map(); L.forEach(p => { if (!m.has(p.c)) m.set(p.c, []); m.get(p.c).push(p.x); });
+    return [...m].sort((a, b) => b[1].length - a[1].length).map(([c, l]) => `<div class="card lcb"><a class="lcb-h" href="#/tool/measure/c-${encodeURIComponent(c.hz)}"><b class="zh">${esc(c.hz)}</b><span class="py">${esc(c.py)}</span>${I('chevron_right')}</a>${lcGrid(l, c.hz)}</div>`).join(''); };
+  const lcRow = c => `<a class="card row-link cyrow lcrow" href="#/tool/measure/c-${encodeURIComponent(c.hz)}"><b class="zh lchz">${esc(c.hz)}</b><div class="tx"><span class="py">${esc(c.py)}</span><span class="cymy">${esc(c.m)}</span></div>${go_}</a>`;
+  function lcIndex(T) {
+    const row = (h, icon, x, b) => `<a class="card row-link cyall" href="#/tool/${T.id}/${h}"><span class="bubble ${T.tint}">${I(icon)}</span><div class="tx"><b>${x}</b><span class="muted">${b}</span></div>${go_}</a>`;
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${row('guide', 'menu_book', t('lc_guide'), t('lc_guide_sub'))}
+      ${row('list', 'search', t('lc_all'), t('lc_all_sub', { n: n(LC().items.length) }))}
+      ${row('burmese', 'translate', t('lc_my'), t('lc_my_sub'))}
+      ${row('pairs', 'compare_arrows', t('lc_pairs'), t('lc_pairs_sub', { n: n(LC().pairs.length) }))}
+      ${row('practice', 'quiz', t('py_prac'), t('lc_prac_sub'))}
+      <div class="section-t cysec">${t('lc_top')}</div>
+      <div class="cytiles">${LC_TOP.map(k => `<a class="card cytile" href="#/tool/${T.id}/t-${k}"><span>${t('lct_' + k)}</span><b>${n(lcTop(k).length)}</b></a>`).join('')}</div>
+      <div class="section-t cysec">${t('lc_more')}</div>
+      ${row('say', 'format_quote', t('lc_say'), t('lc_say_sub'))}`;
+  }
+  function lcGuide(T) {
+    $app.innerHTML = `
+      ${header(t('lc_guide'), '#/tool/' + T.id)}
+      ${LC().guide.map(s => `<div class="card tl-card cyg pyc"><div class="cyg-t">${pyF(s.t)}</div>${pyBlocks(s.b)}</div>`).join('')}
+      <a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/list">${t('lc_go')}</a>`;
+  }
+  function lcAll(T) {
+    $app.innerHTML = `
+      ${header(t('lc_all'), '#/tool/' + T.id)}
+      <div class="searchbox sysearch">${I('search')}<input class="search" id="lcq" placeholder="${t('lc_find')}" autocomplete="off"></div>
+      <div id="lchit"></div>
+      <div id="lcl">${LC_LV.map(v => { const l = LC().items.filter(c => c.lv === v); return l.length ? `<div class="section-t cysec">${v || t('cy_out')} <span class="muted">· ${n(l.length)}</span></div>${l.map(lcRow).join('')}` : ''; }).join('')}</div>`;
+    const q = document.getElementById('lcq'), hit = document.getElementById('lchit'), all = document.getElementById('lcl');
+    const run = () => {
+      const v = q.value.trim().toLowerCase(); lcQ = q.value; all.hidden = !!v; if (!v) { hit.innerHTML = ''; return; }
+      const w = LC().items.filter(c => c.hz.includes(v) || pyPlain(c.py)[0] === v), p = lcPhr().filter(x => !w.includes(x.c) && x.q.includes(v)).slice(0, 60);
+      hit.innerHTML = w.map(lcRow).join('') + lcBy(p) || `<div class="muted center" style="padding:24px 0">${t('sy_none')}</div>`;
+    };
+    q.value = lcQ; q.addEventListener('input', run); if (lcQ) run();
+  }
+  let lcQ = '';
+  function lcCard(T, c) {
+    const L = lcList(), i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/c-${encodeURIComponent(x.hz)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${esc(x.hz)}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
+    const pr = LC().pairs.filter(p => p.t.split(/ · | /).includes(c.hz));
+    $app.innerHTML = `
+      ${header(toolName(T), '#/tool/' + T.id)}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
+      <div class="card tl-card cy">
+        <div class="tl-top">${spk('行只种打扇卷通场'.includes(c.hz) ? c.u[0].x[0][0] : c.hz, I('volume_up'))}<div><div class="py">${esc(c.py)}</div><div class="tl-hz zh">${esc(c.hz)}</div>
+          <div class="cy-tags">${c.lv ? `<span class="cy-lv">${c.lv}</span>` : ''}<span class="cy-tag n">${t('lck_' + c.ty)}</span></div></div></div>
+        <div class="tl-mean">${pyF(c.m)}</div>
+        ${c.u.map(u => `<div class="cy-lb">${pyF(u.h)}</div>${lcGrid(u.x, c.hz)}`).join('')}
+        <div class="cy-lb">${t('examples')}</div>${c.ex.map(x => syEx({ zh: x[0], py: x[1], m: x[2] })).join('')}
+        ${c.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div>${pyF(c.tip)}</div></div>` : ''}
+        ${c.rel.length ? `<div class="cy-rel"><span class="cy-lb">${t('lc_rel')}</span><div class="cy-relc">${c.rel.map(r => `<a class="chip cylink zh" href="#/tool/${T.id}/c-${encodeURIComponent(r)}">${esc(r)}</a>`).join('')}</div></div>` : ''}
+      </div>
+      ${pr.map(p => `<a class="card row-link cyall" href="#/tool/${T.id}/p-${p.id}"><span class="bubble ${T.tint}">${I('compare_arrows')}</span><div class="tx"><b class="zh">${esc(p.t)}</b><span class="muted">${t('lc_diff')}</span></div>${go_}</a>`).join('')}
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(L[i - 1], -1)}${nav(L[i + 1], 1)}</div>`;
+  }
+  const lcTopic = (T, title, back, L) => { $app.innerHTML = `${header(title, back)}<p class="muted pynote">${t('lc_tap')}</p>${lcBy(L)}`; };
+  function lcBurmese(T) {
+    $app.innerHTML = `
+      ${header(t('lc_my'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('lc_my_note')}</p>
+      <div class="cytiles">${lcCls().map(([k, l]) => `<a class="card cytile lcmy" href="#/tool/${T.id}/b-${encodeURIComponent(k)}"><span>${esc(k)}</span><b class="zh">${[...new Set(lcBySize(l))].slice(0, 4).map(esc).join(' ')}${new Set(l.map(p => p.c.hz)).size > 4 ? ' …' : ''}</b></a>`).join('')}</div>`;
+  }
+  const lcBySize = l => { const m = {}; l.forEach(p => { m[p.c.hz] = (m[p.c.hz] || 0) + 1; }); return Object.keys(m).sort((a, b) => m[b] - m[a]); };
+  function lcPairs(T) {
+    $app.innerHTML = `
+      ${header(t('lc_pairs'), '#/tool/' + T.id)}
+      ${LC().pairs.map(p => `<a class="card row-link cyrow" href="#/tool/${T.id}/p-${p.id}"><div class="tx"><b class="zh cyhz">${esc(p.t)}</b><span class="cymy">${esc(p.s)}</span></div>${go_}</a>`).join('')}`;
+  }
+  function lcPair(T, p) {
+    const A = LC().pairs, i = A.indexOf(p), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/p-${x.id}">${d < 0 ? I('chevron_left') + ' ' + t('sy_prev') : t('sy_next') + ' ' + I('chevron_right')}</button>` : '<span style="flex:1"></span>';
+    $app.innerHTML = `
+      ${header(t('lc_pairs'), '#/tool/' + T.id + '/pairs')}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(A.length)}</div>
+      <div class="card tl-card cyg pyc lcpair"><div class="pyhero zh">${esc(p.t)}</div><div class="pysub">${esc(p.s)}</div>${pyBlocks(p.b)}</div>
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(A[i - 1], -1)}${nav(A[i + 1], 1)}</div>`;
+  }
+  function lcSay(T) {
+    $app.innerHTML = `
+      ${header(t('lc_say'), '#/tool/' + T.id)}
+      ${LC().say.map(s => `<div class="card tl-card lcsay"><div class="tl-top">${spk(s.zh, I('volume_up'))}<div><div class="py">${esc(s.py)}</div><div class="zh lcs-z">${lcMark(s.zh, s.l)}</div><div class="cy-tags"><span class="cy-tag n zh">${esc(s.src)}</span></div></div></div>
+        <div class="tl-mean">${esc(s.m)}</div><p class="muted">${pyF(s.n)}</p></div>`).join('')}`;
+  }
+  /* practice: easy / mid / hard = noun → measure word, verb, pair = in a sentence, wrong = find the wrong phrase, rule = word order */
+  const LC_QT = [['easy', 'looks_one'], ['mid', 'looks_two'], ['hard', 'looks_3'], ['verb', 'directions_run'], ['pair', 'compare_arrows'], ['wrong', 'close'], ['rule', 'rule'], ['mix', 'shuffle']];
+  function lcPractice(T) {
+    $app.innerHTML = `
+      ${header(t('py_prac'), '#/tool/' + T.id)}
+      ${LC_QT.map(([k, ic]) => `<a class="card row-link cyall" href="#/tool/${T.id}/q-${k}"><span class="bubble ${T.tint}">${I(ic)}</span><div class="tx"><b>${t('lcq_' + k)}</b><span class="muted">${t('lcqs_' + k)}</span></div>${go_}</a>`).join('')}`;
+  }
+  let lq = null;
+  function lcQuiz(T, k) {
+    const type = k.slice(2), Q = LC().quiz; if (!LC_QT.some(x => x[0] === type)) return goReplace('/tool/' + T.id);
+    if (!lq || lq.k !== k) {
+      const pool = type === 'mix' ? ['easy', 'mid', 'mid', 'hard', 'verb', 'verb', 'pair', 'pair', 'wrong', 'rule'].reduce((r, s) => r.concat(pyRand(Q.filter(q => q.k === s && !r.includes(q)))), []) : pyShuf(Q.filter(q => q.k === type)).slice(0, 10);
+      lq = { k, i: 0, score: 0, ans: null, qs: pool.map(q => ({ q, o: pyShuf([q.a].concat(q.w)) })) };
+    }
+    lcDrawQ(T);
+  }
+  function lcDrawQ(T) {
+    const L = lq, back = '#/tool/' + T.id + '/practice';
+    if (L.i >= L.qs.length) {
+      if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
+      $app.innerHTML = `${header(t('result'), back)}
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="grid2 mt"><a class="btn ghost" href="#/tool/${T.id}">${t('py_index')}</a><button class="btn" data-act="lqagain">${t('again')}</button></div>`;
+      return;
+    }
+    const { q, o } = L.qs[L.i], done = L.ans != null, ok = done && o[L.ans] === q.a, fill = q.q && q.q.includes('_');
+    const ask = fill ? `<div class="zh lcq-z">${esc(q.q).replace('_', `<i class="${done ? 'on' : ''}">${done ? esc(q.a) : '?'}</i>`)}</div><div class="muted">${esc(q.m)}</div>` : `<div class="ls-ask">${q.k === 'wrong' ? t('lc_which') : pyF(q.q)}</div>`;
+    $app.innerHTML = `
+      ${header(`${t('lcq_' + L.k.slice(2))} <span class="muted" style="font-weight:500">${n(L.i + 1)}/${n(L.qs.length)}</span>`, back)}
+      <div class="toprog"><i style="width:${L.i / L.qs.length * 100}%"></i></div>
+      <div class="card q-prompt">${WM('量')}${ask}</div>
+      <div class="opts pyopts">${o.map((x, k) => `<button class="opt ${done ? (x === q.a ? 'is-right' : k === L.ans ? 'is-wrong' : '') : ''}" data-act="lqpick" data-k="${k}" ${done ? 'disabled' : ''}><span class="zh ${fill ? 'lcq-o' : ''}">${esc(x)}</span></button>`).join('')}</div>
+      ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${ok ? t('correct') : t('ls_wrong')}</b>
+          <div class="lcq-r">${spk(q.r[0], I('volume_up'))}<div><div class="zh">${q.k === 'wrong' ? `<s>${esc(q.a)}</s> → ` : ''}<b>${esc(q.r[0])}</b></div><div class="py">${esc(q.r[1])}</div></div></div>${q.x ? `<div class="ls-heard">${pyF(q.x)}</div>` : ''}</div>
+        <button class="btn block mt" data-act="lqnext">${L.i + 1 < L.qs.length ? t('next_q') : t('see_result')}</button>` : ''}`;
+  }
+  const lcTool = () => (window.HSK_TOOLS || []).find(x => x.id === 'measure');
+  function lcPage(T, k) {
+    if (!LC()) {
+      const cur = location.hash, h = header(toolName(T), '#/explore');
+      $app.innerHTML = `${h}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+      loadScript(T.groups[0].src).then(() => { if (location.hash === cur) render(); },
+        () => { if (location.hash === cur) $app.innerHTML = `${h}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+      return;
+    }
+    if (/^q-/.test(k)) return lcQuiz(T, k);
+    lq = null; if (k !== 'list' && !/^c-/.test(k)) lcQ = '';
+    const base = '#/tool/' + T.id, v = decodeURIComponent(k.slice(2));
+    if (!k) return lcIndex(T);
+    if (k === 'guide') return lcGuide(T);
+    if (k === 'list') return lcAll(T);
+    if (k === 'burmese') return lcBurmese(T);
+    if (k === 'pairs') return lcPairs(T);
+    if (k === 'practice') return lcPractice(T);
+    if (k === 'say') return lcSay(T);
+    if (/^t-/.test(k) && LC_TOP.includes(v)) return lcTopic(T, t('lct_' + v), base, lcTop(v));
+    if (/^b-/.test(k)) { const g = lcCls().find(x => x[0] === v); if (g) return lcTopic(T, t('lc_my_t', { x: esc(v) }), base + '/burmese', g[1]); }
+    if (/^p-/.test(k)) { const p = LC().pairs.find(x => x.id === v); if (p) return lcPair(T, p); }
+    if (/^c-/.test(k)) { const c = LC().items.find(x => x.hz === v); if (c) return lcCard(T, c); }
+    goReplace('/tool/' + T.id);
+  }
+  /* ---------- 笔画 (strokes): data/bihua.js (texts + the ~250 characters used on the pages), data/bihua-find.js (search list),
+     data/bihua/NN.js (shapes, meaning, words of ~3,100 characters; NN = code point % 24) — all built by tools/bihua/build.js ----------
+     a character = { n: [stroke names], s: [svg paths], m: [[[x,y],…]] (centre lines), py, my, w: [[词,pinyin,မြန်မာ]] } */
+  const BH = () => window.HSK_BIHUA;
+  const bhParse = a => ({ n: [...a[0]].map(k => BH().names[BH().k.indexOf(k)]), s: a[1].split('|'), m: a[2].split('|').map(l => l.split(',').map(p => p.split(' ').map(Number))), py: a[3] || '', my: a[4] || '', w: a[5] || [] });
+  const bhCore = {}; const bhGet = c => bhCore[c] || (BH().ch[c] ? (bhCore[c] = bhParse(BH().ch[c])) : null);
+  // full record (shape + pinyin, meaning, words); resolves null when we have no data
+  function bhLoad(c) {
+    const k = c.codePointAt(0) % 24;
+    return loadScript('data/bihua/' + pad(k) + '.js').then(() => { const r = window.BIHUA_S[k][c]; return r ? bhParse(r) : null; });
+  }
+  // stroke names are spoken with the recorded syllables of the pinyin tool: 横折钩 → héng · zhé · gōu
+  const BH_SND = { 横: 'heng2', 竖: 'shu4', 撇: 'pie3', 捺: 'na4', 点: 'dian3', 提: 'ti2', 折: 'zhe2', 钩: 'gou1', 弯: 'wan1', 斜: 'xie2', 卧: 'wo4', 长: 'chang2', 短: 'duan3', 悬: 'xuan2', 针: 'zhen1', 垂: 'chui2', 露: 'lu4', 右: 'you4', 左: 'zuo3', 平: 'ping2' };
+  const BH_PY = { 横: 'héng', 竖: 'shù', 撇: 'piě', 捺: 'nà', 点: 'diǎn', 提: 'tí', 折: 'zhé', 钩: 'gōu', 弯: 'wān', 斜: 'xié', 卧: 'wò' };
+  const bhNamePy = nm => [...nm].map(c => BH_PY[c]).join(' ');
+  const bhSay = nm => pyPlay([...nm].map(c => ({ id: BH_SND[c], max: .55, gap: .02 })));
+  const bhSayBtn = nm => `<button class="tl-say" data-act="bhsay" data-v="${nm}" aria-label="${nm}">${I('volume_up')}</button>`;
+  let bhUid = 0;
+  const BH_GRID = '<g class="bhg"><path d="M0 0H1024V1024H0Z"/><path d="M512 0V1024M0 512H1024" stroke-dasharray="26 22"/></g>';
+  // hi = stroke indexes in colour, upto = strokes already written (the others stay pale), grid = 田字格
+  const bhSvg = (d, o = {}) => `<svg class="bhs ${o.cls || ''}" viewBox="0 0 1024 1024" aria-hidden="true">${o.grid ? BH_GRID : ''}<g transform="translate(0,900) scale(1,-1)">${d.s.map((p, i) => `<path d="${p}" class="${o.hi && o.hi.includes(i) ? 'h' : o.upto != null && i >= o.upto ? 'o' : ''}"/>`).join('')}</g></svg>`;
+  // draw the character stroke by stroke inside el; onStroke(i) may return a promise (the spoken name). A new run on the same el stops the old one.
+  function bhPlay(el, d, onStroke) {
+    const run = el._run = {}, id = 'bh' + (++bhUid), len = m => m.reduce((s, p, i) => i ? s + Math.hypot(p[0] - m[i - 1][0], p[1] - m[i - 1][1]) : 0, 0);
+    el.innerHTML = `<svg class="bhs" viewBox="0 0 1024 1024" aria-hidden="true">${BH_GRID}<g transform="translate(0,900) scale(1,-1)">${d.s.map((p, i) => `<clipPath id="${id}-${i}"><path d="${p}"/></clipPath><path d="${p}" class="o"/>`).join('')}${d.s.map((p, i) => `<g clip-path="url(#${id}-${i})"><path class="pen" d="M${d.m[i].map(q => q.join(' ')).join('L')}" style="display:none"/></g>`).join('')}</g></svg>`;
+    const pens = [...el.querySelectorAll('.pen')], live = () => el._run === run && el.isConnected;
+    return (async () => {
+      for (let i = 0; i < pens.length; i++) {
+        if (!live()) return false;
+        const L = len(d.m[i]) + 220, p = pens[i], said = onStroke && onStroke(i);
+        p.style.display = ''; p.style.strokeDasharray = L + ' ' + L; p.classList.add('now');
+        const a = p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: Math.max(260, Math.min(900, L * .95)), easing: 'ease-in-out', fill: 'forwards' });
+        await Promise.all([new Promise(r => { a.onfinish = a.oncancel = r; }), said]);
+        p.classList.remove('now');
+        await new Promise(r => setTimeout(r, onStroke ? 200 : 110));
+      }
+      return live();
+    })();
+  }
+  const bhTile = (c, o = {}) => { const d = bhGet(c); return `<button class="bht ${o.cls || ''}" data-act="bhplay" data-c="${c}" aria-label="${c}"><span class="bhbox">${bhSvg(d, Object.assign({ grid: true }, o))}</span></button>`; };
+  const bhHref = c => '#/tool/strokes/c-' + encodeURIComponent(c);
+  const bhMore = c => `<a class="chip cylink bhmore" href="${bhHref(c)}"><span class="zh">${c}</span> ${I('chevron_right')}</a>`;
+  function toolLoad(T, srcs, ok) {
+    if (ok()) return true;
+    const cur = location.hash, h = header(toolName(T), '#/explore');
+    $app.innerHTML = `${h}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    Promise.all(srcs.map(loadScript)).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `${h}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  const toolRow = (T, h, icon, x, b) => `<a class="card row-link cyall" href="#/tool/${T.id}/${h}"><span class="bubble ${T.tint}">${I(icon)}</span><div class="tx"><b>${x}</b><span class="muted">${b}</span></div>${go_}</a>`;
+  const toolGuide = (T, title, G, href, go) => { $app.innerHTML = `${header(title, '#/tool/' + T.id)}${G.map(s => `<div class="card tl-card cyg pyc"><div class="cyg-t">${pyF(s.t)}</div>${pyBlocks(s.b)}</div>`).join('')}<a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/${href}">${go}</a>`; };
+  function bhIndex(T) {
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${toolRow(T, 'guide', 'menu_book', t('bh_guide'), t('bh_guide_sub'))}
+      ${toolRow(T, 'chart', 'gesture', t('bh_chart'), t('bh_chart_sub', { n: BH().chart.reduce((s, g) => s + g[2].length, 0) }))}
+      ${toolRow(T, 'rules', 'format_list_numbered', t('bh_rules'), t('bh_rules_sub'))}
+      ${toolRow(T, 'hard', 'priority_high', t('bh_hard'), t('bh_hard_sub', { n: BH().hard.length }))}
+      ${toolRow(T, 'look', 'compare_arrows', t('bh_look'), t('bh_look_sub', { n: BH().look.length }))}
+      ${toolRow(T, 'find', 'search', t('bh_find'), t('bh_find_sub'))}
+      ${toolRow(T, 'practice', 'quiz', t('py_prac'), t('bh_prac_sub'))}`;
+  }
+  function bhChart(T) {
+    $app.innerHTML = `
+      ${header(t('bh_chart'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('bh_chart_note')}</p>
+      ${BH().chart.map(([g, , rows]) => `<div class="section-t cysec bhsec">${pyF(g)}</div>${rows.map(([nm, py, how, ex]) => {
+        const E = ex.split(' ').map(e => [e[0], +e.slice(1) - 1]);
+        return `<div class="card bhrow"><div class="bhr-h">${bhSayBtn(nm)}<div><b class="zh">${nm}</b><span class="py">${esc(py)}</span></div></div><p>${pyF(how)}</p>
+          <div class="bhx">${E.map(([c, k]) => `<a class="bht" href="${bhHref(c)}" aria-label="${c}"><span class="bhbox">${bhSvg(bhGet(c), { grid: true, hi: [k] })}</span></a>`).join('')}</div></div>`; }).join('')}`).join('')}
+      <p class="muted pynote">${t('bh_credit')}</p>`;
+  }
+  function bhRules(T) {
+    $app.innerHTML = `
+      ${header(t('bh_rules'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('bh_tap')}</p>
+      <div class="section-t cysec">${t('bh_r1')}</div>
+      ${BH().rules.map(([zh, py, m, how, ex], i) => `<div class="card bhrow"><div class="bhr-n"><i>${n(i + 1)}</i><div><b>${esc(m)}</b><span><span class="zh">${zh}</span> · ${esc(py)}</span></div></div><p>${pyF(how)}</p><div class="bhx">${ex.split(' ').map(c => bhTile(c)).join('')}</div></div>`).join('')}
+      <div class="section-t cysec">${t('bh_r2')}</div>
+      ${BH().rules2.map(([m, how, ex]) => `<div class="card bhrow"><b class="bhr-t">${pyF(m)}</b><p>${pyF(how)}</p><div class="bhx">${ex.split(' ').map(c => bhTile(c)).join('')}</div></div>`).join('')}
+      <a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/hard">${t('bh_hard')}</a>`;
+  }
+  // the character growing stroke by stroke
+  const bhStrip = d => `<div class="bhstrip">${d.s.map((_, i) => `<span>${bhSvg({ s: d.s.slice(0, i + 1) }, { hi: [i] })}<i>${n(i + 1)}</i></span>`).join('')}</div>`;
+  function bhHard(T) {
+    $app.innerHTML = `
+      ${header(t('bh_hard'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('bh_tap')}</p>
+      ${BH().hard.map(([c, py, m, tip]) => `<div class="card bhrow bhhard"><div class="bhh">${bhTile(c)}<div><div class="py">${esc(py)}</div><b>${esc(m)}</b><p>${pyF(tip)}</p></div></div>${bhStrip(bhGet(c))}${bhMore(c)}</div>`).join('')}`;
+  }
+  const bhHi = s => s ? s.split(',').map(x => x - 1) : [];
+  function bhLook(T) {
+    $app.innerHTML = `
+      ${header(t('bh_look'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('bh_look_note')}</p>
+      ${BH().look.map(([tip, L]) => `<div class="card bhrow"><div class="bhl n${L.length}">${L.map(([c, py, m, w, wp, wm, hi]) => `<a href="${bhHref(c)}"><span class="bhbox">${bhSvg(bhGet(c), { hi: bhHi(hi) })}</span><span class="py">${esc(py)}</span><b>${esc(m)}</b><span class="zh">${esc(w)}</span><small>${esc(wp)}</small><small>${esc(wm)}</small></a>`).join('')}</div><div class="tip">${I('lightbulb')}<div>${pyF(tip)}</div></div></div>`).join('')}
+      <a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/q-look">${I('quiz')} ${t('py_do')}</a>`;
+  }
+  // search by stroke order: 1 横提 · 2 竖竖钩 · 3 撇 · 4 点捺 · 5 every stroke with a turn (same keys as a phone's 笔画 keyboard)
+  const BH_KEYS = [['1', '一', '横'], ['2', '丨', '竖'], ['3', '丿', '撇'], ['4', '丶', '点'], ['5', '乛', '折']];
+  let bhQ = '', bhIdx = null;
+  const bhFindL = () => bhIdx || (bhIdx = window.HSK_BIHUA_FIND.split('|').map(x => { const [a, py] = x.split(' '); return { c: a[0], k: a.slice(1), py }; }));
+  function bhFindDraw() {
+    const box = document.getElementById('bhq'), hit = document.getElementById('bhhit'); if (!box) return;
+    box.innerHTML = bhQ ? [...bhQ].map(k => `<span>${BH_KEYS[k - 1][1]}</span>`).join('') : `<em>${t('bh_find_ph')}</em>`;
+    if (!bhQ) { hit.innerHTML = `<div class="tip">${I('lightbulb')}<div>${pyF(t('bh_find_ex'))}</div></div>`; return; }
+    const all = bhFindL().filter(x => x.k.startsWith(bhQ)), full = all.filter(x => x.k === bhQ), rest = all.filter(x => x.k !== bhQ);
+    const cell = x => `<a href="${bhHref(x.c)}"><span class="py">${esc(x.py)}</span><b class="zh">${x.c}</b></a>`;
+    hit.innerHTML = !all.length ? `<div class="muted center" style="padding:24px 0">${t('bh_find_no')}</div>`
+      : `${full.length ? `<div class="cychl">${t('bh_find_full')}</div><div class="bhres">${full.map(cell).join('')}</div>` : ''}${rest.length ? `<div class="cychl">${t('bh_find_more', { n: rest.length })}</div><div class="bhres">${rest.slice(0, 60).map(cell).join('')}</div>` : ''}${rest.length > 60 ? `<p class="muted pynote">${t('bh_find_cut')}</p>` : ''}`;
+  }
+  function bhFind(T) {
+    $app.innerHTML = `
+      ${header(t('bh_find'), '#/tool/' + T.id)}
+      <div class="card bhfind"><div class="bhq-r"><div id="bhq" class="bhq zh"></div><button class="iconbtn" data-act="bhkey" data-v="b" aria-label="${t('bh_back')}">${I('backspace')}</button></div>
+        <div class="bhkeys">${BH_KEYS.map(([k, g, nm]) => `<button data-act="bhkey" data-v="${k}"><b class="zh">${g}</b><span class="zh">${nm}</span></button>`).join('')}</div>
+        <button class="btn ghost sm" style="margin-top:12px" data-act="bhkey" data-v="c">${t('bh_clear')}</button></div>
+      <div id="bhhit"></div>
+      <details class="card bhkeyh"><summary>${t('bh_keyh')}</summary><div>${pyBlocks([['tbl', [t('bh_key'), t('bh_keyw'), t('bh_exs')], [['一 横', '横、提', '一 打'], ['丨 竖', '竖、竖钩', '十 小'], ['丿 撇', '撇', '人'], ['丶 点', '点、捺', '六 人'], ['乛 折', t('bh_key5'), '口 女 我']]]])}</div></details>`;
+    bhFindDraw();
+  }
+  let bhCur = null;
+  function bhChar(T, c) {
+    const h = location.hash;
+    $app.innerHTML = `${header(toolName(T), '#/tool/' + T.id)}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    bhLoad(c).then(d => {
+      if (location.hash !== h) return;
+      if (!d) return goReplace('/tool/' + T.id);
+      bhCur = { c, d };
+      const snd = d.py && pyPlain(d.py)[1];
+      $app.innerHTML = `
+        ${header(toolName(T), '#/tool/' + T.id)}
+        <div class="card bhchar center">
+          <div class="bhc-t">${snd ? `<button class="tl-say" ${pyAct(pySylId(d.py))} aria-label="${esc(d.py)}">${I('volume_up')}</button>` : ''}<div><span class="py">${esc(d.py)}</span>${d.my ? `<b>${esc(d.my)}</b>` : ''}</div></div>
+          <div class="bhbox big" id="bhbig">${bhSvg(d, { grid: true })}</div>
+          <div class="sname" id="bhnm">&nbsp;</div>
+          <div class="grid2"><button class="btn ghost" data-act="bhrun">${I('replay')} ${t('bh_run')}</button><a class="btn" href="#/tool/${T.id}/w-${encodeURIComponent(c)}">${I('draw')} ${t('bh_write')}</a></div>
+        </div>
+        <div class="card bhrow"><div class="cy-lb" style="margin-top:0">${t('bh_n', { n: d.n.length })}</div>
+          <div class="bhsteps">${d.n.map((nm, i) => `<button data-act="bhstep" data-k="${i}">${bhSvg({ s: d.s.slice(0, i + 1) }, { hi: [i] })}<b class="zh">${nm}</b><small>${bhNamePy(nm)}</small></button>`).join('')}</div></div>
+        ${d.w.length ? `<div class="card bhrow"><div class="cy-lb" style="margin-top:0">${t('bh_words')}</div>${d.w.map(([z, p, m]) => `<div class="bhw"><b class="zh">${esc(z)}</b><span class="py">${esc(p)}</span><span>${esc(m)}</span></div>`).join('')}</div>` : ''}`;
+      bhRun(false);
+    }, () => { if (location.hash === h) $app.innerHTML = `${header(toolName(T), '#/tool/' + T.id)}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+  }
+  function bhRun(sound) {
+    const el = document.getElementById('bhbig'), nm = document.getElementById('bhnm'); if (!el || !bhCur) return;
+    const d = bhCur.d, lit = i => document.querySelectorAll('.bhsteps button').forEach((b, k) => b.classList.toggle('on', k === i));
+    bhPlay(el, d, i => { nm.innerHTML = `${n(i + 1)}. <span class="zh">${d.n[i]}</span> <span class="muted">${bhNamePy(d.n[i])}</span>`; lit(i); return sound ? bhSay(d.n[i]) : new Promise(r => setTimeout(r, 420)); })
+      .then(ok => { if (ok) { lit(-1); nm.innerHTML = '&nbsp;'; } });
+  }
+  /* practice: count = how many strokes, next = what comes next, name = name of the coloured stroke, look = look-alike characters */
+  const BH_QT = [['count', 'tag'], ['next', 'arrow_forward'], ['name', 'label'], ['look', 'compare_arrows'], ['mix', 'shuffle']];
+  const bhNear = { 横折: ['横折钩', '横钩', '竖折'], 横折钩: ['横折', '横钩', '横撇'], 横撇: ['横钩', '横折', '撇'], 横钩: ['横折', '横撇', '横'], 竖钩: ['竖', '竖提', '竖弯钩'], 竖弯钩: ['竖钩', '竖折', '竖弯'], 竖折: ['竖弯钩', '横折', '竖'], 撇折: ['撇点', '撇', '竖折'], 撇点: ['撇折', '撇', '点'], 横: ['提', '竖', '横折'], 竖: ['横', '竖钩', '撇'], 撇: ['捺', '竖', '点'], 捺: ['撇', '点', '提'], 点: ['捺', '撇', '提'], 提: ['横', '撇', '点'], 斜钩: ['卧钩', '竖钩', '捺'], 卧钩: ['斜钩', '横钩', '捺'], 竖提: ['竖钩', '竖', '提'], 弯钩: ['竖钩', '斜钩', '撇'], 横折弯钩: ['横折钩', '竖弯钩', '横折'] };
+  const bhOpts = nm => pyShuf([nm].concat((bhNear[nm] || pyShuf(['横', '竖', '撇', '点', '横折', '竖钩']).filter(x => x !== nm)).slice(0, 3))).map(x => ({ x: `<span class="zh">${x}</span><small class="py">${bhNamePy(x)}</small>`, ok: x === nm }));
+  const BHQ = {
+    count() { const c = pyRand(Object.keys(BH().quiz)), k = bhGet(c).n.length, near = pyShuf([-3, -2, -1, 1, 2, 3].map(x => k + x).filter(x => x > 0)).slice(0, 3); return { id: 'k' + c, c, q: t('bq_count'), svg: bhSvg(bhGet(c), { grid: true }), opts: [k, ...near].sort((a, b) => a - b).map(x => ({ x: `<b class="bhnum">${n(x)}</b>`, ok: x === k })), xs: true }; },
+    next() { const c = pyRand(Object.keys(BH().quiz).filter(x => bhGet(x).n.length > 2)), d = bhGet(c), i = Math.floor(Math.random() * d.n.length); return { id: 'n' + c + i, c, q: t(i ? 'bq_next' : 'bq_first'), svg: bhSvg(d, { grid: true, upto: i }), opts: bhOpts(d.n[i]), k: i, xs: true }; },
+    name() { const c = pyRand(Object.keys(BH().quiz)), d = bhGet(c), i = Math.floor(Math.random() * d.n.length); return { id: 'm' + d.n[i] + c, c, q: t('bq_name'), svg: bhSvg(d, { grid: true, hi: [i] }), opts: bhOpts(d.n[i]), k: i }; },
+    look() { const g = pyRand(BH().look), r = pyRand(g[1]); return { id: 'l' + r[0], c: r[0], q: `<div class="bhq-w"><b>${esc(r[5])}</b><span class="py">${esc(r[4])}</span><div class="zh">${esc(r[3]).replace(r[0], '<i>？</i>')}</div></div>${t('bq_look')}`, opts: pyShuf(g[1].map(x => ({ x: `<span class="bho">${bhSvg(bhGet(x[0]))}</span>`, ok: x === r }))), xp: pyF(g[0]) }; }
+  };
+  /* one quiz screen for 笔画 and 绕口令: L = { T, k, title, wm, qs: [{ q, svg?, say?, opts: [{x: html, ok}], xp?, after? }], i, score, ans } */
+  let tq = null;
+  function tqStart(T, k, title, wm, make) {
+    if (!tq || tq.k !== T.id + k) {
+      const qs = [], seen = new Set();
+      for (let i = 0; i < 10; i++) for (let g = 0; g < 40; g++) { const q = make(i); if (seen.has(q.id) && g < 39) continue; seen.add(q.id); qs.push(q); break; }
+      tq = { T, k: T.id + k, title, wm, qs, i: 0, score: 0, ans: null, hash: location.hash };
+    }
+    tqDraw();
+  }
+  function tqDraw() {
+    const L = tq, back = '#/tool/' + L.T.id + '/practice';
+    if (L.i >= L.qs.length) {
+      if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
+      $app.innerHTML = `${header(t('result'), back)}
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="grid2 mt"><a class="btn ghost" href="#/tool/${L.T.id}">${t('py_index')}</a><button class="btn" data-act="tqagain">${t('again')}</button></div>`;
+      return;
+    }
+    const q = L.qs[L.i], done = L.ans != null, ok = done && q.opts[L.ans].ok;
+    $app.innerHTML = `
+      ${header(`${L.title} <span class="muted" style="font-weight:500">${n(L.i + 1)}/${n(L.qs.length)}</span>`, back)}
+      <div class="toprog"><i style="width:${L.i / L.qs.length * 100}%"></i></div>
+      <div class="card q-prompt">${WM(L.wm)}${q.say ? `<div class="lsplay"><button class="round" ${pyAct(q.say)} style="width:84px;height:84px">${I('volume_up', 'fill')}</button></div>` : ''}${q.svg ? `<div class="bhbox mid" id="tqbox">${q.svg}</div>` : ''}<div class="ls-ask">${q.q}</div></div>
+      <div class="opts pyopts">${q.opts.map((o, k) => `<button class="opt tqo ${done ? (o.ok ? 'is-right' : k === L.ans ? 'is-wrong' : '') : ''}" data-act="tqpick" data-k="${k}" ${done ? 'disabled' : ''}>${o.x}</button>`).join('')}</div>
+      ${done ? `<div class="feedback ${ok ? 'ok' : 'no'}"><b>${ok ? t('correct') : t('ls_wrong')}</b>${q.after ? q.after : ''}${q.xs ? bhStrip(bhGet(q.c)) : ''}${q.xp ? `<div class="ls-heard">${q.xp}</div>` : ''}</div>
+        <button class="btn block mt" data-act="tqnext">${L.i + 1 < L.qs.length ? t('next_q') : t('see_result')}</button>` : ''}`;
+    if (q.say && !done) setTimeout(() => { if (tq === L && L.qs[L.i] === q && L.ans == null && location.hash === L.hash) pyPlay([{ id: q.say }]); }, 300);
+  }
+  function bhPage(T, k) {
+    if (!toolLoad(T, ['data/bihua.js', 'data/bihua-find.js'], () => BH() && window.HSK_BIHUA_FIND)) return;
+    if (k !== 'find' && !/^[cw]-/.test(k)) bhQ = '';
+    if (/^q-/.test(k)) { const type = k.slice(2), mix = ['count', 'next', 'name', 'look', 'next', 'count', 'name', 'look', 'next', 'name']; if (!BH_QT.some(x => x[0] === type)) return goReplace('/tool/' + T.id); return tqStart(T, k, t('bq_' + type + '_t'), '笔', i => BHQ[type === 'mix' ? mix[i] : type]()); }
+    tq = null;
+    if (!k) return bhIndex(T);
+    if (k === 'guide') return toolGuide(T, t('bh_guide'), BH().guide, 'chart', t('bh_chart'));
+    if (k === 'chart') return bhChart(T);
+    if (k === 'rules') return bhRules(T);
+    if (k === 'hard') return bhHard(T);
+    if (k === 'look') return bhLook(T);
+    if (k === 'find') return bhFind(T);
+    if (k === 'practice') { $app.innerHTML = `${header(t('py_prac'), '#/tool/' + T.id)}${BH_QT.map(([x, ic]) => toolRow(T, 'q-' + x, ic, t('bq_' + x + '_t'), t('bq_' + x + '_s'))).join('')}`; return; }
+    const c = decodeURIComponent(k.slice(2));
+    if (/^c-/.test(k)) return bhChar(T, c);
+    if (/^w-/.test(k)) {
+      const h = location.hash;
+      bhLoad(c).then(d => { if (location.hash !== h) return; if (!d) return goReplace('/tool/' + T.id);
+        writePage({ chars: [c], title: `<span class="zh">${c}</span>`, back: `/tool/${T.id}/c-${encodeURIComponent(c)}`, sub: () => esc([d.py, d.my].filter(Boolean).join(' · ')), data: () => Promise.resolve({ strokes: d.s, medians: d.m }), names: d.n, say: bhSay }); },
+        () => { if (location.hash === h) toast(t('ld_fail'), 'warn'); });
+      return;
+    }
+    goReplace('/tool/' + T.id);
+  }
+
+  /* ---------- 绕口令 (tongue twisters): data/raokou.js, built from tools/raokouling/items.txt ----------
+     Whole lines and phrases need recordings: audio/raokou/<id>-1.mp3 (line 1) …, <id>-a.mp3 (phrase 1) …; data/raokou-audio.js lists the files that exist.
+     The phone's own voice is not used here (user 2026-12-25); single characters use the recorded syllables of the pinyin tool. */
+  const RK = () => window.HSK_RAOKOU;
+  const rkIF = p => { const [s] = pyPlain(p), i = (s.match(/^(?:[zcs]h|[bpmfdtnlgkhjqxrzcs])/) || [''])[0]; let f = PY_YW[s] || s.slice(i.length); if ('jqx'.includes(i) && i && f[0] === 'u') f = 'ü' + f.slice(1); return [i, f]; };
+  const RK_SET = { zcs: [['z', 'c', 's'], ['zh', 'ch', 'sh']], jqx: [['j', 'q', 'x'], ['zh', 'ch', 'sh']], bp: [['p', 't', 'k'], ['b', 'd', 'g']], fh: [['f'], ['h']], nlr: [['n'], ['l'], ['r']],
+    an: [['an', 'ian', 'uan', 'üan'], ['ang', 'iang', 'uang']], en: [['en', 'in', 'un', 'ün'], ['eng', 'ing', 'ong', 'iong']], yu: [['ü', 'üe', 'üan', 'ün'], ['u']], eo: [['e'], ['uo', 'o'], ['ou']] };
+  // colour class of a syllable in its sound group: a / b / c / d or ''
+  function rkCls(g, p) {
+    const tn = pyPlain(p)[1]; if (g === 'tone') return ' abcd'[tn].trim();
+    if (!tn && 'eo'.includes(g)) return '';
+    const v = rkIF(p)[/^(zcs|jqx|bp|fh|nlr)$/.test(g) ? 0 : 1], k = RK_SET[g].findIndex(l => l.includes(v)); return k < 0 ? '' : 'abc'[k];
+  }
+  const rkLegend = g => `<div class="rkleg">${(g === 'tone' ? ['tone 1', 'tone 2', 'tone 3', 'tone 4'] : RK_SET[g].map(l => l.slice(0, 3).join(' '))).map((x, i) => `<span class="rk-${'abcd'[i]}">${x}</span>`).join('')}</div>`;
+  // 汉字 + pinyin word by word, each syllable in its colour
+  function rkText(g, zh, py) {
+    const cs = [...zh]; let k = 0; const out = [];
+    const take = () => { let pre = ''; while (k < cs.length && !/[\u4e00-\u9fff]/.test(cs[k])) pre += cs[k++]; return [pre, cs[k++]]; };
+    py.split(' ').forEach(w => {
+      let p = '', z = '', lead = '';
+      w.split('·').forEach((s, i) => { const [pre, c] = take(), q = rkCls(g, s.replace(/[^\p{L}]/gu, '')), a = q ? ` class="rk-${q}"` : ''; if (i) z += esc(pre); else lead = pre; p += `<i${a}>${esc(s)}</i>`; z += `<i${a}>${esc(c)}</i>`; });
+      if (lead && out.length) out[out.length - 1][1] += esc(lead); else if (lead) z = esc(lead) + z;
+      out.push([p, z]);
+    });
+    if (k < cs.length && out.length) out[out.length - 1][1] += esc(cs.slice(k).join(''));
+    return `<div class="rkt">${out.map(([p, z]) => `<span><em>${p}</em><b class="zh">${z}</b></span>`).join('')}</div>`;
+  }
+  const rkHas = (x, k) => ((window.HSK_RAOKOU_AUDIO || {})[x.id] || []).includes(String(k));
+  let rkRate = 1, rkPy = true, rkMy = true, rkCur = null, rkRec = null, rkTm = null;
+  const rkPlayBtn = (x, k) => `<button class="tl-say ${rkHas(x, k) ? '' : 'off'}" data-act="rkplay" data-k="${k}" aria-label="${t('rk_play')}">${I(rkHas(x, k) ? 'volume_up' : 'volume_off')}</button>`;
+  const rkBest = x => (S.twist || {})[x.id];
+  const rkSec = ms => n((ms / 1000).toFixed(1));
+  // leaving a card: microphone off, recording dropped, clock stopped (called on every page change)
+  function rkLeave() {
+    if (rkRec) { const R = rkRec; rkRec = null; R.dead = true; try { if (R.mr && R.mr.state !== 'inactive') R.mr.stop(); } catch (e) { /* already stopped */ } if (R.st) R.st.getTracks().forEach(x => x.stop()); if (R.url) URL.revokeObjectURL(R.url); }
+    if (rkTm) { clearInterval(rkTm.iv); rkTm = null; }
+  }
+  const rkRow = x => `<a class="card row-link cyrow" href="#/tool/twisters/i-${x.id}"><div class="tx"><b class="zh cyhz">${esc(x.zh)}</b><span class="cymy">${esc(x.m)}</span></div>${rkBest(x) ? `<span class="rkdone">${I('timer')} ${rkSec(rkBest(x))}s</span>` : ''}${x.src === 't' && rkFrom !== 'trad' ? `<span class="cy-tag b">${t('rk_trad')}</span>` : ''}${go_}</a>`;
+  function rkIndex(T) {
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${toolRow(T, 'guide', 'menu_book', t('rk_guide'), t('rk_guide_sub'))}
+      ${toolRow(T, 'trad', 'history_edu', t('rk_trad_t'), t('rk_trad_sub', { n: RK().items.filter(x => x.src === 't').length }))}
+      ${toolRow(T, 'practice', 'hearing', t('rk_quiz'), t('rk_quiz_sub'))}
+      <div class="section-t cysec">${t('rk_by_snd')}</div>
+      ${RK().groups.map(g => `<a class="card row-link cyrow rkg" href="#/tool/${T.id}/g-${g.k}"><div class="tx"><b>${esc(g.t)}</b></div><span class="muted">${n(RK().items.filter(x => x.g === g.k).length)}</span>${go_}</a>`).join('')}
+      <div class="section-t cysec">${t('rk_by_lv')}</div>
+      <div class="cytiles rklv">${[1, 2, 3].map(v => `<a class="card cytile" href="#/tool/${T.id}/l-${v}"><span>${t('rk_lv' + v)}</span><b>${n(RK().items.filter(x => x.lv === v).length)}</b></a>`).join('')}</div>`;
+  }
+  let rkFrom = '';
+  function rkList(T, title, L, note = '', extra = '') {
+    rkFrom = location.hash.split('/').pop();
+    $app.innerHTML = `${header(title, '#/tool/' + T.id)}${note}${[1, 2, 3].map(v => { const l = L.filter(x => x.lv === v); return l.length ? `${/^l-/.test(rkFrom) ? '' : `<div class="section-t cysec">${t('rk_lv' + v)}</div>`}${l.map(rkRow).join('')}` : ''; }).join('')}${extra}`;
+  }
+  const rkSetOf = k => /^g-/.test(k) ? RK().items.filter(x => x.g === k.slice(2)) : /^l-/.test(k) ? RK().items.filter(x => x.lv === +k.slice(2)) : k === 'trad' ? RK().items.filter(x => x.src === 't') : [];
+  function rkCard(T, x) {
+    let L = rkSetOf(rkFrom); if (!L.includes(x)) { rkFrom = 'g-' + x.g; L = rkSetOf(rkFrom); }
+    L = L.slice().sort((a, b) => a.lv - b.lv);
+    const i = L.indexOf(x), nav = (y, d) => y ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/i-${y.id}">${d < 0 ? I('chevron_left') : ''}<span class="pynav zh">${esc(y.zh)}</span>${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
+    rkCur = x; const all = x.l.every((_, k) => rkHas(x, k + 1)), g = RK().groups.find(y => y.k === x.g), noAud = !all && !x.l.some((_, k) => rkHas(x, k + 1));
+    $app.innerHTML = `
+      ${header(`<span class="zh">${esc(x.zh)}</span>`, `#/tool/${T.id}/${rkFrom}`)}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)} · ${t('rk_lv' + x.lv)}${x.src === 't' ? ' · ' + t('rk_trad') : ''}</div>
+      <div id="rkc" class="${rkPy ? '' : 'nopy'} ${rkMy ? '' : 'nomy'}">
+      <div class="card rkbox"><div class="rkh"><b>${esc(g.t)}</b>${rkLegend(x.g)}</div>
+        <div class="ltoggles"><button class="chip ${rkPy ? 'on' : ''}" data-act="rkpy">pinyin</button><button class="chip ${rkMy ? 'on' : ''}" data-act="rkmy">${t('rk_my')}</button></div></div>
+      <div class="card rkbox"><div class="rkst"><i>${n(1)}</i><b>${t('rk_s1')}</b></div>
+        <div class="rkc1">${x.c.map(([c, p]) => `<button ${pyAct(pySylId(p))} class="rk-${rkCls(x.g, p) || 'z'}"><em>${esc(p)}</em><b class="zh">${c}</b>${I('volume_up')}</button>`).join('')}</div></div>
+      <div class="card rkbox"><div class="rkst"><i>${n(2)}</i><b>${t('rk_s2')}</b></div>
+        ${x.w.map(([z, p, m], k) => `<div class="rkl">${rkPlayBtn(x, 'abcdefg'[k])}<div>${rkText(x.g, z, p)}<div class="rkm">${esc(m)}</div></div></div>`).join('')}</div>
+      <div class="card rkbox rkfull"><div class="rkst"><i>${n(3)}</i><b>${t('rk_s3')}</b>${noAud ? '' : `<button class="trackbtn" data-act="rkall">${I('play_circle', 'fill')}<span>${t('rk_all')}</span></button>`}</div>
+        ${x.l.map(([z, p, m], k) => `<div class="rkl" data-l="${k + 1}">${rkPlayBtn(x, k + 1)}<div>${rkText(x.g, z, p)}<div class="rkm">${esc(m)}</div></div></div>`).join('')}
+        ${noAud ? `<p class="muted pynote">${t('rk_noaud')}</p>` : `<div class="seg rkrate">${[[.7, 'slow'], [1, 'norm'], [1.3, 'fast']].map(([v, k]) => `<button class="${rkRate === v ? 'on' : ''}" data-act="rkrate" data-v="${v}">${t('rk_' + k)}</button>`).join('')}</div>`}
+        <div class="tip">${I('lightbulb')}<div>${pyF(x.tip)}</div></div></div>
+      <div class="card rkbox"><div class="rkst"><i>${n(4)}</i><b>${t('rk_s4')}</b></div>
+        <div class="rktool"><div><b>${t('rk_rec')}</b><small>${t('rk_rec_sub')}</small></div><div id="rkrec" class="rkbtns">${rkRecBtns()}</div></div>
+        <div class="rktool"><div><b>${t('rk_time')}</b><small id="rkbest">${rkBestTx(x)}</small></div><div class="rkbtns"><span id="rkclock">0.0s</span><button class="btn sm" id="rktbtn" data-act="rktime">${t('rk_start')}</button></div></div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(L[i - 1], -1)}${nav(L[i + 1], 1)}</div>`;
+  }
+  const rkBestTx = x => rkBest(x) ? t('rk_best', { x: rkSec(rkBest(x)) }) : t('rk_time_sub');
+  function rkRecBtns() {
+    const R = rkRec; if (R && R.on) return `<button class="btn sm bad" data-act="rkrec">${I('stop_circle', 'fill')} ${t('py_stop')}</button>`;
+    return `${R && R.url ? `<button class="btn sm ghost" data-act="rkmine">${I('play_arrow')} ${t('rk_mine')}</button>${rkCur && rkHas(rkCur, 1) ? `<button class="btn sm ghost" data-act="rkcmp">${I('compare_arrows')} ${t('rk_cmp')}</button>` : ''}` : ''}<button class="btn sm" data-act="rkrec">${I('mic', 'fill')} ${t(R && R.url ? 'rk_again' : 'rk_recgo')}</button>`;
+  }
+  const rkRecDraw = () => { const e = document.getElementById('rkrec'); if (e) e.innerHTML = rkRecBtns(); };
+  const rkSession = v => { try { if (navigator.audioSession) navigator.audioSession.type = v; } catch (e) { /* older iOS */ } };
+  async function rkRecord() {
+    if (rkRec && rkRec.on) { rkRec.mr.stop(); return; }
+    if (rkRec && rkRec.wait) return;
+    stopAudio();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('rk_nomic'), 'warn'); return; }
+    if (rkRec && rkRec.url) URL.revokeObjectURL(rkRec.url);
+    const R = rkRec = { wait: true };
+    try {
+      rkSession('play-and-record');
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (R.dead) { st.getTracks().forEach(x => x.stop()); return; }
+      const mr = new MediaRecorder(st), parts = []; Object.assign(R, { st, mr, on: true, wait: false });
+      mr.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+      mr.onstop = () => { st.getTracks().forEach(x => x.stop()); clearTimeout(R.max); rkSession('playback'); R.on = false; if (R.dead) return; R.url = URL.createObjectURL(new Blob(parts, { type: mr.mimeType || 'audio/webm' })); rkRecDraw(); };
+      mr.start(); R.max = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 60000);
+      rkRecDraw();
+    } catch (e) { rkSession('playback'); if (R.dead) return; rkRec = null; rkRecDraw(); toast(t('rk_micno'), 'warn'); }
+  }
+  // play one file; resolves true when it ended by itself
+  function rkFile(src, rate) {
+    stopAudio();
+    return new Promise(res => { const a = new Audio(src); curAudio = a; a.playbackRate = rate || 1; a.preservesPitch = true; a.onended = () => res(true); a.onpause = () => { if (!a.ended) res(false); }; a.onerror = () => { toast(t('ld_fail'), 'warn'); res(false); }; a.play().catch(() => res(false)); });
+  }
+  const rkSrc = (x, k) => `audio/raokou/${x.id}-${k}.mp3`;
+  async function rkAll() {
+    const x = rkCur; for (let k = 1; k <= x.l.length; k++) { if (!rkHas(x, k)) continue;
+      const el = document.querySelector(`.rkl[data-l="${k}"]`); if (!el || rkCur !== x) return false;
+      el.classList.add('on'); const ok = await rkFile(rkSrc(x, k), rkRate); el.classList.remove('on'); if (!ok) return false; }
+    return true;
+  }
+  function rkClock() {
+    const b = document.getElementById('rktbtn'), c = document.getElementById('rkclock'), x = rkCur; if (!b || !x) return;
+    if (!rkTm) { stopAudio(); rkTm = { t: performance.now() }; rkTm.iv = setInterval(() => { if (rkTm) c.textContent = rkSec(performance.now() - rkTm.t) + 's'; }, 100); b.textContent = t('rk_end'); return; }
+    const ms = Math.round(performance.now() - rkTm.t); clearInterval(rkTm.iv); rkTm = null; b.textContent = t('rk_start'); c.textContent = rkSec(ms) + 's';
+    const len = x.l.reduce((s, l) => s + (l[0].match(/[\u4e00-\u9fff]/g) || []).length, 0);
+    if (ms < len * 90) { toast(t('rk_toofast'), 'warn'); return; }
+    if (!rkBest(x) || ms < rkBest(x)) { const first = !rkBest(x); S.twist = Object.assign({}, S.twist, { [x.id]: ms }); save(); toast(t(first ? 'rk_saved' : 'rk_newbest'), 'ok'); document.getElementById('rkbest').textContent = rkBestTx(x); }
+  }
+  // listening question: one recorded syllable → which character of the same twister was it?
+  function rkQ(g) {
+    const x = pyRand(RK().items.filter(y => (g === 'mix' || y.g === g))), key = p => pySylId(p), L = x.c.filter((c, i) => x.c.findIndex(d => key(d[1]) === key(c[1])) === i), a = pyRand(L);
+    return { id: x.g + a[0], q: t('rq_ask'), say: key(a[1]), opts: pyShuf(L).map(c => ({ x: `<span class="zh rkq">${c[0]}</span>`, ok: c === a })), after: `<div class="rkqa">${L.map(c => `<button ${pyAct(key(c[1]))}><b class="zh">${c[0]}</b> ${esc(c[1])} ${I('volume_up')}</button>`).join('')}</div>` };
+  }
+  function rkPage(T, k) {
+    if (!toolLoad(T, ['data/raokou.js', 'data/raokou-audio.js'], () => RK() && window.HSK_RAOKOU_AUDIO)) return;
+    if (/^q-/.test(k)) { const g = k.slice(2), G = RK().groups.find(x => x.k === g); if (!G && g !== 'mix') return goReplace('/tool/' + T.id); return tqStart(T, k, G ? esc(G.t) : t('bq_mix_t'), '绕', () => rkQ(g)); }
+    tq = null;
+    if (!k) return rkIndex(T);
+    if (k === 'guide') return toolGuide(T, t('rk_guide'), RK().guide, 'g-zcs', t('rk_go'));
+    if (k === 'trad') return rkList(T, t('rk_trad_t'), rkSetOf(k), `<p class="muted pynote">${t('rk_trad_note')}</p>`);
+    if (k === 'practice') { $app.innerHTML = `${header(t('rk_quiz'), '#/tool/' + T.id)}${toolRow(T, 'q-mix', 'shuffle', t('bq_mix_t'), t('rk_quiz_sub'))}${RK().groups.map(g => `<a class="card row-link cyrow rkg" href="#/tool/${T.id}/q-${g.k}"><div class="tx"><b>${esc(g.t)}</b></div>${go_}</a>`).join('')}`; return; }
+    if (/^l-[123]$/.test(k)) return rkList(T, t('rk_lv' + k.slice(2)), rkSetOf(k));
+    if (/^g-/.test(k)) { const g = RK().groups.find(x => x.k === k.slice(2)); if (g) return rkList(T, esc(g.t), rkSetOf(k), `<div class="card rkbox">${rkLegend(g.k)}<p>${pyF(g.m)}</p><div class="rkgl"><a class="chip" href="#/tool/${T.id}/q-${g.k}">${I('hearing')} ${t('rk_quiz')}</a><a class="chip" href="#/tool/pinyin/lessons">${I('record_voice_over')} ${t('rk_topy')}</a></div></div>`); }
+    if (/^i-/.test(k)) { const x = RK().items.find(y => y.id === k.slice(2)); if (x) return rkCard(T, x); }
+    goReplace('/tool/' + T.id);
+  }
+  /* ---------- 重叠词 (reduplication): data/chongdie.js, built from tools/chongdie ----------
+     pat: { k, g: v verb | a adjective | n noun, measure, adverb | s sound, fixed, f formula, s sample, t title, m meaning, b blocks }
+     item: { hz, py, alt spoken reading, k pattern, b base word, m, ex: [zh, py, my], t topic, tip } */
+  const CD = () => window.HSK_CHONGDIE;
+  const CD_G = ['v', 'a', 'n', 's'];
+  const CD_TOP = ['act', 'work', 'feel', 'char', 'look', 'way', 'color', 'nat', 'sense', 'place', 'time', 'peo', 'snd'];
+  const cdPat = k => CD().pat.find(p => p.k === k);
+  const cdRow = c => `<a class="card row-link cyrow" href="#/tool/redup/w-${encodeURIComponent(c.hz)}"><div class="tx"><b class="zh cyhz">${esc(c.hz)}</b><span class="py">${esc(c.py)}</span><span class="cymy">${esc(c.m)}</span></div>${go_}</a>`;
+  let cdQ = '';
+  function cdIndex(T) {
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${toolRow(T, 'guide', 'menu_book', t('cd_guide'), t('cd_guide_sub'))}
+      ${toolRow(T, 'list', 'search', t('cd_all'), t('cd_all_sub', { n: n(CD().items.length) }))}
+      ${toolRow(T, 'pairs', 'compare_arrows', t('cd_pairs'), t('cd_pairs_sub', { n: n(CD().pairs.length) }))}
+      ${toolRow(T, 'practice', 'quiz', t('py_prac'), t('cd_prac_sub'))}
+      ${CD_G.map(g => `<div class="section-t cysec">${t('cd_g_' + g)}</div><div class="cytiles cdtiles">${CD().pat.filter(p => p.g === g).map(p => `<a class="card cytile" href="#/tool/${T.id}/p-${p.k}"><div><b class="zh">${esc(p.s)}</b><small class="cdf">${pyF(p.f)}</small><span>${pyF(p.t)}</span></div></a>`).join('')}</div>`).join('')}
+      <div class="section-t cysec">${t('cd_top')}</div>
+      <div class="cytiles">${CD_TOP.map(k => `<a class="card cytile" href="#/tool/${T.id}/t-${k}"><span>${t('cdt_' + k)}</span><b>${n(CD().items.filter(c => c.t === k).length)}</b></a>`).join('')}</div>
+      <div class="section-t cysec">${t('lc_more')}</div>
+      <a class="card row-link cyall" href="#/tool/idioms/g-pat-axax"><span class="bubble butter">${I('auto_stories')}</span><div class="tx"><b>${t('cd_idi')}</b><span class="muted">${t('cd_idi_sub')}</span></div>${go_}</a>`;
+  }
+  function cdAll(T) {
+    $app.innerHTML = `
+      ${header(t('cd_all'), '#/tool/' + T.id)}
+      <div class="searchbox sysearch">${I('search')}<input class="search" id="cdq" placeholder="${t('cd_find')}" autocomplete="off"></div>
+      <p class="muted pynote">${t('cd_find_note')}</p>
+      <div id="cdhit"></div>
+      <div id="cdl">${CD().pat.map(p => `<div class="section-t cysec"><span class="zh">${esc(p.s)}</span> · ${esc(p.f)}</div>${CD().items.filter(c => c.k === p.k).map(cdRow).join('')}`).join('')}</div>`;
+    const q = document.getElementById('cdq'), hit = document.getElementById('cdhit'), all = document.getElementById('cdl');
+    const run = () => {
+      const v = q.value.trim().toLowerCase(), pv = v.replace(/[\s'-]/g, ''); cdQ = q.value; all.hidden = !!v; if (!v) { hit.innerHTML = ''; return; }
+      const l = CD().items.filter(c => c.hz.includes(v) || (c.b && c.b.includes(v)) || c.m.includes(v) || (/^[a-zü]+$/.test(pv) && pyPlain(c.py)[0].toLowerCase().replace(/[\s'-]/g, '').startsWith(pv)));
+      hit.innerHTML = l.map(cdRow).join('') || `<div class="muted center" style="padding:24px 0">${t('sy_none')}</div>`;
+    };
+    q.value = cdQ; q.addEventListener('input', run); if (cdQ) run();
+  }
+  function cdPattern(T, p) {
+    const A = CD().pat, i = A.indexOf(p), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/p-${x.k}">${d < 0 ? I('chevron_left') : ''}<span class="zh">${esc(x.s)}</span>${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>', l = CD().items.filter(c => c.k === p.k);
+    $app.innerHTML = `
+      ${header(pyF(p.t), '#/tool/' + T.id)}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(A.length)} · ${t('cd_g_' + p.g)}</div>
+      <div class="card tl-card cyg pyc"><div class="pyhero zh">${esc(p.s)}</div><div class="cdform">${pyF(p.f)}</div><div class="pysub">${pyF(p.m)}</div>${pyBlocks(p.b)}</div>
+      <div class="section-t cysec">${t('cd_words')} <span class="muted">· ${n(l.length)}</span></div>
+      ${l.map(cdRow).join('')}
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(A[i - 1], -1)}${nav(A[i + 1], 1)}</div>`;
+  }
+  function cdCard(T, c) {
+    const p = cdPat(c.k), L = CD().items.filter(x => x.k === c.k), i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/w-${encodeURIComponent(x.hz)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${esc(x.hz)}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
+    const pr = CD().pairs.filter(x => x.t.replace(/ \(.*?\)/g, '').split(' · ').includes(c.hz)), same = CD().items.filter(x => x !== c && c.b && x.b === c.b);
+    $app.innerHTML = `
+      ${header(toolName(T), '#/tool/' + T.id)}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
+      <div class="card tl-card cy">
+        <div class="tl-top">${spk(c.hz, I('volume_up'))}<div><div class="py">${esc(c.py)}</div><div class="tl-hz zh">${esc(c.hz)}</div>
+          <div class="cy-tags"><a class="cy-lv" href="#/tool/${T.id}/p-${p.k}">${esc(p.f.split(' / ').length > 1 && p.g !== 'a' ? p.t : p.f)}</a><span class="cy-tag n">${t('cdt_' + c.t)}</span></div></div></div>
+        <div class="tl-mean">${pyF(c.m)}</div>
+        ${c.b ? `<div class="cdbase"><span class="zh">${esc(c.b)}</span>${I('arrow_forward')}<b class="zh">${esc(c.hz)}</b></div>` : ''}
+        ${c.alt ? `<div class="cy-lb">${t('cd_alt')} <span class="py">${esc(c.alt)}</span></div>` : ''}
+        <div class="cy-lb">${t('examples')}</div>${syEx({ zh: c.ex[0], py: c.ex[1], m: c.ex[2] })}
+        ${c.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div>${pyF(c.tip)}</div></div>` : ''}
+        ${same.length ? `<div class="cy-rel"><span class="cy-lb">${t('cd_same')}</span><div class="cy-relc">${same.map(x => `<a class="chip cylink zh" href="#/tool/${T.id}/w-${encodeURIComponent(x.hz)}">${esc(x.hz)}</a>`).join('')}</div></div>` : ''}
+      </div>
+      ${pr.map(x => `<a class="card row-link cyall" href="#/tool/${T.id}/d-${x.id}"><span class="bubble ${T.tint}">${I('compare_arrows')}</span><div class="tx"><b class="zh">${esc(x.t)}</b><span class="muted">${t('lc_diff')}</span></div>${go_}</a>`).join('')}
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(L[i - 1], -1)}${nav(L[i + 1], 1)}</div>`;
+  }
+  function cdPair(T, p) {
+    const A = CD().pairs, i = A.indexOf(p), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/d-${x.id}">${d < 0 ? I('chevron_left') + ' ' + t('sy_prev') : t('sy_next') + ' ' + I('chevron_right')}</button>` : '<span style="flex:1"></span>';
+    $app.innerHTML = `
+      ${header(t('cd_pairs'), '#/tool/' + T.id + '/pairs')}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(A.length)}</div>
+      <div class="card tl-card cyg pyc lcpair cdpair"><div class="pyhero zh cdpt">${esc(p.t)}</div><div class="pysub">${esc(p.s)}</div>${pyBlocks(p.b)}</div>
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(A[i - 1], -1)}${nav(A[i + 1], 1)}</div>`;
+  }
+  /* practice: form = base word → right pattern, fill = in a sentence, fix = pick the correct sentence, mean = meaning → word, tone = pinyin */
+  const CD_QT = [['form', 'repeat'], ['fill', 'edit'], ['fix', 'rule'], ['mean', 'translate'], ['tone', 'graphic_eq'], ['mix', 'shuffle']];
+  const cdSay = (z, py) => `<div class="lcq-r">${spk(z, I('volume_up'))}<div><div class="zh"><b>${esc(z)}</b></div><div class="py">${esc(py)}</div></div></div>`;
+  const cdZ = z => `<span class="zh">${esc(z)}</span>`;
+  const CDQ = {
+    form() {
+      const c = pyRand(CD().items.filter(x => x.b.length === 2 && x.hz.length < 5)), [a, b] = c.b;
+      const all = [c.b + c.b, a + a + b + b, a + a + b, a + b + b].filter(x => x !== c.hz);
+      return { id: 'f' + c.hz, q: `<div class="cdqb zh">${esc(c.b)} ${I('arrow_forward')} <i>?</i></div><div class="muted">${esc(c.m)}</div>`, opts: pyShuf([c.hz, ...all.slice(0, 3)]).map(x => ({ x: cdZ(x), ok: x === c.hz })), after: cdSay(c.hz, c.py), xp: `${pyF(cdPat(c.k).f)} — ${pyF(cdPat(c.k).t)}` };
+    },
+    mean() {
+      const c = pyRand(CD().items.filter(x => ['abb', 'adjaabb', 'vaabb', 'noun', 'snd', 'fu', 'aliab'].includes(x.k))), used = new Set([c.hz[0]]);
+      const near = [...pyShuf(CD().items.filter(x => x.k === c.k && (x.t !== c.t || c.k === 'snd'))), ...pyShuf(CD().items.filter(x => x.t !== c.t && cdPat(x.k).g === cdPat(c.k).g))].filter(x => !used.has(x.hz[0]) && used.add(x.hz[0])).slice(0, 3);
+      return { id: 'm' + c.hz, q: `<div class="cdqm">${pyF(c.m)}</div>`, opts: pyShuf([c, ...near]).map(x => ({ x: cdZ(x.hz), ok: x === c })), after: cdSay(c.ex[0], c.ex[1]), xp: esc(c.ex[2]) };
+    },
+    hand(k) {
+      const q = pyRand(CD().quiz.filter(x => x.k === k)), o = pyShuf([q.a, ...q.w]), fill = k === 'fill';
+      const ask = fill ? `<div class="zh lcq-z">${esc(q.q).replace('_', '<i>?</i>')}</div><div class="muted">${esc(q.m)}</div>` : k === 'tone' ? `<div class="cdqb zh">${esc(q.q)}</div>${t('cdq_tone_a')}` : `<div class="cdqm">${esc(q.q)}</div>${t('cdq_fix_a')}`;
+      return { id: k + q.q, q: ask, opts: o.map(x => ({ x: k === 'tone' ? `<span class="cdpy">${esc(x)}</span>` : k === 'fix' ? `<span class="zh cdfx">${esc(x)}</span>` : cdZ(x), ok: x === q.a })), after: cdSay(q.r[0], q.r[1]), xp: q.x ? pyF(q.x) : '' };
+    },
+    fill() { return CDQ.hand('fill'); }, fix() { return CDQ.hand('fix'); }, tone() { return CDQ.hand('tone'); }
+  };
+  const CD_MIX = ['form', 'fill', 'mean', 'fix', 'fill', 'tone', 'form', 'fix', 'mean', 'fill'];
+  function cdPage(T, k) {
+    if (!toolLoad(T, ['data/chongdie.js'], CD)) return;
+    if (/^q-/.test(k)) { const y = k.slice(2); if (!CD_QT.some(x => x[0] === y)) return goReplace('/tool/' + T.id); return tqStart(T, k, t('cdq_' + y), '叠', i => CDQ[y === 'mix' ? CD_MIX[i] : y]()); }
+    tq = null; if (k !== 'list' && !/^w-/.test(k)) cdQ = '';
+    const v = decodeURIComponent(k.slice(2));
+    if (!k) return cdIndex(T);
+    if (k === 'guide') return toolGuide(T, t('cd_guide'), CD().guide, 'p-aa', t('cd_go'));
+    if (k === 'list') return cdAll(T);
+    if (k === 'pairs') { $app.innerHTML = `${header(t('cd_pairs'), '#/tool/' + T.id)}${CD().pairs.map(p => `<a class="card row-link cyrow" href="#/tool/${T.id}/d-${p.id}"><div class="tx"><b class="zh cyhz">${esc(p.t)}</b><span class="cymy">${esc(p.s)}</span></div>${go_}</a>`).join('')}`; return; }
+    if (k === 'practice') { $app.innerHTML = `${header(t('py_prac'), '#/tool/' + T.id)}${CD_QT.map(([y, ic]) => toolRow(T, 'q-' + y, ic, t('cdq_' + y), t('cdqs_' + y))).join('')}`; return; }
+    if (/^p-/.test(k)) { const p = cdPat(v); if (p) return cdPattern(T, p); }
+    if (/^d-/.test(k)) { const p = CD().pairs.find(x => x.id === v); if (p) return cdPair(T, p); }
+    if (/^t-/.test(k) && CD_TOP.includes(v)) { $app.innerHTML = `${header(t('cdt_' + v), '#/tool/' + T.id)}${CD().items.filter(c => c.t === v).map(cdRow).join('')}`; return; }
+    if (/^w-/.test(k)) { const c = CD().items.find(x => x.hz === v); if (c) return cdCard(T, c); }
+    goReplace('/tool/' + T.id);
+  }
+  /* ---------- 多音字 (polyphones): data/duoyin.js, built from tools/duoyin ----------
+     item: { c 字, lv 1–3, k: mean | pos | style | fixed | light (how the readings differ), how, tip, r: [{ p reading, m, w: [[词, pinyin, my]], ex: [zh, py, my] }] } */
+  const DY = () => window.HSK_DUOYIN;
+  const DY_K = ['mean', 'pos', 'style', 'fixed', 'light'];
+  const DY_IC = { mean: 'lightbulb', pos: 'compare_arrows', style: 'forum', fixed: 'push_pin', light: 'graphic_eq' };
+  const dyToned = p => pyPlain(p)[1] > 0;
+  // syllables the pinyin tool does not have are in data/pysnd-dy.js, ids with “@”
+  const DY_X = 'bie4 bo4 chuang4 chong4 cen1 fa4 geng4 huang4 hong4 hong3 jiao2 juan3 liao3 lun4 lei1 mu2 meng1 nan4 ning4 piao3 qia3 shou2 she3 tiao3 xue4 zhuan3 zhao2 zuan4 zuo1'.split(' ');
+  const dySnd = p => { const id = pySylId(p); return (DY_X.includes(id) ? '@' : '') + id; };
+  const dyHref = c => '#/tool/polyphone/c-' + encodeURIComponent(c);
+  // the character stands out inside a word or sentence
+  const dyMark = (z, c) => esc(z).split(c).join(`<em class="dyc">${c}</em>`);
+  const dyRow = c => `<a class="card row-link cyrow dyrow" href="${dyHref(c.c)}"><b class="zh dyz">${c.c}</b><div class="tx"><span class="dyps">${c.r.map((r, i) => `<i class="dyp d${i}">${esc(r.p)}</i>`).join('')}</span><span class="cymy">${c.r.map(r => esc(r.m)).join(' / ')}</span></div>${go_}</a>`;
+  let dyQ = '', dyFrom = '';
+  const dySet = k => /^k-/.test(k) ? DY().items.filter(c => c.k === k.slice(2)) : /^l-/.test(k) ? DY().items.filter(c => c.lv === +k.slice(2)) : DY().items;
+  function dyIndex(T) {
+    $app.innerHTML = `
+      ${header(toolName(T), '#/explore')}
+      ${toolRow(T, 'guide', 'menu_book', t('dy_guide'), t('dy_guide_sub'))}
+      ${toolRow(T, 'list', 'search', t('dy_all'), t('dy_all_sub', { n: n(DY().items.length) }))}
+      ${toolRow(T, 'practice', 'quiz', t('py_prac'), t('dy_prac_sub'))}
+      <div class="section-t cysec">${t('dy_by_lv')}</div>
+      <div class="cytiles dylv">${[1, 2, 3].map(v => `<a class="card cytile" href="#/tool/${T.id}/l-${v}"><span>${t('dy_lv' + v)}</span><b>${n(dySet('l-' + v).length)}</b></a>`).join('')}</div>
+      <div class="section-t cysec">${t('dy_by_k')}</div>
+      ${DY_K.map(k => `<a class="card row-link cyall" href="#/tool/${T.id}/k-${k}"><span class="bubble ${T.tint}">${I(DY_IC[k])}</span><div class="tx"><b>${t('dyk_' + k)}</b><span class="muted">${t('dyks_' + k)}</span></div><span class="muted">${n(dySet('k-' + k).length)}</span>${go_}</a>`).join('')}
+      <div class="section-t cysec">${t('lc_more')}</div>
+      ${toolRow(T, 'same', 'content_copy', t('dy_same'), t('dy_same_sub', { n: n(DY().same.length) }))}
+      ${toolRow(T, 'sent', 'record_voice_over', t('dy_sent'), t('dy_sent_sub', { n: n(DY().sent.length) }))}
+      ${toolRow(T, 'names', 'badge', t('dy_names'), t('dy_names_sub'))}
+      <p class="muted pynote">${t('dy_credit')}</p>`;
+  }
+  function dyAll(T) {
+    $app.innerHTML = `
+      ${header(t('dy_all'), '#/tool/' + T.id)}
+      <div class="searchbox sysearch">${I('search')}<input class="search" id="dyq" placeholder="${t('dy_find')}" autocomplete="off"></div>
+      <div id="dyhit"></div>
+      <div id="dyl">${[1, 2, 3].map(v => `<div class="section-t cysec">${t('dy_lv' + v)}</div>${dySet('l-' + v).map(dyRow).join('')}`).join('')}</div>`;
+    const q = document.getElementById('dyq'), hit = document.getElementById('dyhit'), all = document.getElementById('dyl');
+    const run = () => {
+      const v = q.value.trim().toLowerCase(), pv = v.replace(/[\s'-]/g, ''); dyQ = q.value; all.hidden = !!v; if (!v) { hit.innerHTML = ''; return; }
+      const han = /[\u4e00-\u9fff]/.test(v), lat = /^[a-zü]+$/.test(pv);
+      const l = DY().items.filter(c => han ? v.includes(c.c) || c.r.some(r => r.w.some(w => w[0].includes(v))) : lat ? c.r.some(r => pyPlain(r.p)[0].startsWith(pv.replace('v', 'ü')) || r.w.some(w => pyPlain(w[1])[0].replace(/[\s'-]/g, '') === pv)) : c.r.some(r => r.m.toLowerCase().includes(v) || r.p === v || r.w.some(w => w[2].includes(v))));
+      hit.innerHTML = l.map(dyRow).join('') || `<div class="muted center" style="padding:24px 0">${t('sy_none')}</div>`;
+    };
+    q.value = dyQ; q.addEventListener('input', run); if (dyQ) run();
+  }
+  const dyWord = (w, c) => `<button class="dyw" data-act="speak" data-text="${esc(w[0])}"><span class="py">${esc(w[1])}</span><span class="zh">${dyMark(w[0], c)}</span><small>${esc(w[2])}</small></button>`;
+  const dyEx = (x, c) => `<div class="tl-ex">${spk(sySay(x[0]), I('volume_up'))}<div><div class="zh">${dyMark(x[0], c)}</div><div class="py">${esc(x[1])}</div><div class="muted">${esc(x[2])}</div></div></div>`;
+  function dyCard(T, c) {
+    let L = dySet(dyFrom); if (!L.includes(c)) { dyFrom = ''; L = dySet(''); }
+    const i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/c-${encodeURIComponent(x.c)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${x.c}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
+    const tn = c.r.filter(r => dyToned(r.p)), same = DY().same.filter(s => s.w.includes(c.c));
+    $app.innerHTML = `
+      ${header(toolName(T), '#/tool/' + T.id + (dyFrom ? '/' + dyFrom : ''))}
+      <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
+      <div class="card tl-card dyhead"><div class="dybig zh">${c.c}</div><div class="dyh"><div class="dyps">${c.r.map((r, j) => `<i class="dyp d${j}">${esc(r.p)}</i>`).join('')}</div>
+          <div class="cy-tags"><a class="cy-lv" href="#/tool/${T.id}/k-${c.k}">${t('dyk_' + c.k)}</a></div>
+          ${tn.length > 1 ? `<button class="chip dycmp" data-act="dycmp" data-ids="${tn.map(r => dySnd(r.p)).join(',')}">${I('hearing')} ${t('dy_cmp')}</button>` : ''}</div>
+        <div class="tip dyhow">${I(DY_IC[c.k])}<div><b>${t('dy_how')}</b><br>${pyF(c.how)}</div></div></div>
+      ${c.r.map((r, j) => `<div class="card tl-card dyr"><div class="dyrh">${dyToned(r.p) ? `<button class="tl-say" ${pyAct(dySnd(r.p))} aria-label="${esc(r.p)}">${I('volume_up')}</button>` : ''}<i class="dyp big d${j}">${esc(r.p)}</i><b>${esc(r.m)}</b></div>
+        <div class="dyws">${r.w.map(w => dyWord(w, c.c)).join('')}</div>${dyEx(r.ex, c.c)}</div>`).join('')}
+      ${c.tip ? `<div class="tip">${I('priority_high')}<div>${pyF(c.tip)}</div></div>` : ''}
+      ${same.length ? `<a class="card row-link cyall" href="#/tool/${T.id}/same"><span class="bubble ${T.tint}">${I('content_copy')}</span><div class="tx"><b class="zh">${same.map(s => esc(s.w)).join('、')}</b><span class="muted">${t('dy_same')}</span></div>${go_}</a>` : ''}
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(L[i - 1], -1)}${nav(L[i + 1], 1)}</div>`;
+  }
+  function dySame(T) {
+    $app.innerHTML = `
+      ${header(t('dy_same'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('dy_same_note')}</p>
+      ${DY().same.map(s => `<div class="card tl-card dyr"><div class="tl-hz zh">${esc(s.w)}</div>
+        ${s.r.map((r, j) => `<div class="dysm"><div class="dyrh"><i class="dyp d${j}">${esc(r.p)}</i><b>${esc(r.m)}</b></div>${dyEx(r.ex, s.w)}</div>`).join('')}${s.n ? `<div class="tip cy-tip">${I('lightbulb')}<div>${pyF(s.n)}</div></div>` : ''}</div>`).join('')}`;
+  }
+  function dySent(T) {
+    $app.innerHTML = `
+      ${header(t('dy_sent'), '#/tool/' + T.id)}
+      <p class="muted pynote">${t('dy_sent_note')}</p>
+      ${DY().sent.map((s, i) => `<div class="card tl-card dyst"><div class="zh dysz"><small>${n(i + 1)}</small>${dyMark(s.z, s.k)}</div>
+        <details><summary>${t('dy_show')}</summary><div class="tl-ex">${spk(s.z, I('volume_up'))}<div><div class="py">${esc(s.p)}</div><div class="muted">${esc(s.m)}</div><div class="dyps"><b class="zh">${s.k}</b> ${s.r.map(p => `<i class="dyp">${esc(p)}</i>`).join('')}<a class="chip cylink" href="${dyHref(s.k)}">${I('chevron_right')}</a></div></div></div></details></div>`).join('')}`;
+  }
+  function dyNames(T) {
+    $app.innerHTML = `
+      ${header(t('dy_names'), '#/tool/' + T.id)}
+      ${DY().names.map(g => `<div class="card tl-card cyg pyc"><div class="cyg-t">${pyF(g.t)}</div><p>${pyF(g.m)}</p>
+        <div class="dynm">${g.l.map(([c, p, u, z, zp]) => `<button class="dyw" data-act="speak" data-text="${esc(z)}"><span class="py">${esc(zp)}</span><span class="zh">${dyMark(z, c)}</span><small>${t('dy_usual')} ${esc(u)} → <b>${esc(p)}</b></small></button>`).join('')}</div></div>`).join('')}`;
+  }
+  /* practice: word = reading of the character in a word, sent = in a sentence, pick = which word has this reading,
+     odd = the word read differently, hear = recorded syllable → word, same = words written the same */
+  const DY_QT = [['word', 'spellcheck'], ['sent', 'notes'], ['pick', 'checklist'], ['odd', 'rule'], ['hear', 'hearing'], ['same', 'content_copy'], ['mix', 'shuffle']];
+  const dyAny = f => { const x = Math.random(), v = x < .5 ? 1 : x < .85 ? 2 : 3, l = DY().items.filter(f || (() => true)), m = l.filter(c => c.lv === v); return pyRand(m.length ? m : l); };
+  const dySay = (z, py, c) => `<div class="lcq-r">${spk(sySay(z), I('volume_up'))}<div><div class="zh"><b>${dyMark(z, c)}</b></div><div class="py">${esc(py)}</div></div></div>`;
+  const dyPo = (rs, ok) => rs.map(p => ({ x: `<span class="cdpy">${esc(p)}</span>`, ok: p === ok }));
+  const dyOther = (c, r) => c.r.filter(x => x !== r).reduce((a, x) => a.concat(x.w), []);
+  const DYQ = {
+    word() { const c = dyAny(), r = pyRand(c.r), w = pyRand(r.w); return { id: 'w' + w[0], q: `<div class="cdqb zh">${dyMark(w[0], c.c)}</div><div class="muted">${esc(w[2])}</div>${t('dyq_ask', { x: `<span class="zh">${c.c}</span>` })}`, opts: dyPo(c.r.map(x => x.p), r.p), after: dySay(w[0], w[1], c.c), xp: pyF(c.how) }; },
+    sent() { const c = dyAny(), r = pyRand(c.r); return { id: 's' + r.ex[0], q: `<div class="zh dysz">${dyMark(r.ex[0], c.c)}</div><div class="muted">${esc(r.ex[2])}</div>${t('dyq_ask', { x: `<span class="zh">${c.c}</span>` })}`, opts: dyPo(c.r.map(x => x.p), r.p), after: dySay(r.ex[0], r.ex[1], c.c), xp: pyF(c.how) }; },
+    pick(hear) {
+      const c = dyAny(x => x.r.some(r => dyOther(x, r).length > 2 && (!hear || dyToned(r.p)))), r = pyRand(c.r.filter(x => dyOther(c, x).length > 2 && (!hear || dyToned(x.p)))), w = pyRand(r.w);
+      return { id: (hear ? 'h' : 'p') + c.c + r.p, say: hear ? dySnd(r.p) : '', q: hear ? t('dyq_hear_a') : `<div class="cdqb"><span class="zh">${c.c}</span> = <i>${esc(r.p)}</i></div>${t('dyq_pick_a')}`, opts: pyShuf([w, ...pyShuf(dyOther(c, r)).slice(0, 3)]).map(x => ({ x: `<span class="zh">${dyMark(x[0], c.c)}</span>`, ok: x === w })), after: dySay(w[0], w[1], c.c), xp: pyF(c.how) };
+    },
+    hear() { return DYQ.pick(true); },
+    odd() {
+      const c = dyAny(x => x.r.some(r => r.w.length > 2)), r = pyRand(c.r.filter(x => x.w.length > 2)), w = pyRand(dyOther(c, r));
+      return { id: 'o' + c.c + w[0], q: `<div class="cdqb zh">${c.c}</div>${t('dyq_odd_a')}`, opts: pyShuf([w, ...pyShuf(r.w).slice(0, 3)]).map(x => ({ x: `<span class="zh">${dyMark(x[0], c.c)}</span>`, ok: x === w })), after: dySay(w[0], w[1], c.c), xp: `${t('dyq_rest')} <b>${esc(r.p)}</b> — ${pyF(c.how)}` };
+    },
+    same() { const s = pyRand(DY().same), r = pyRand(s.r); return { id: 'e' + s.w + r.p, q: `<div class="zh dysz">${dyMark(r.ex[0], s.w)}</div><div class="muted">${esc(r.ex[2])}</div>${t('dyq_ask', { x: `<span class="zh">${esc(s.w)}</span>` })}`, opts: dyPo(s.r.map(x => x.p), r.p), after: dySay(r.ex[0], r.ex[1], s.w), xp: esc(r.m) }; }
+  };
+  const DY_MIX = ['word', 'sent', 'pick', 'word', 'odd', 'hear', 'sent', 'same', 'odd', 'pick'];
+  function dyPage(T, k) {
+    if (!toolLoad(T, ['data/duoyin.js'], DY)) return;
+    if (/^q-/.test(k)) { const y = k.slice(2); if (!DY_QT.some(x => x[0] === y)) return goReplace('/tool/' + T.id); return tqStart(T, k, t('dyq_' + y), '音', i => DYQ[y === 'mix' ? DY_MIX[i] : y]()); }
+    tq = null; if (k !== 'list' && !/^c-/.test(k)) dyQ = '';
+    if (!/^c-/.test(k)) dyFrom = /^[kl]-/.test(k) || k === 'list' ? k : '';
+    const v = decodeURIComponent(k.slice(2));
+    if (!k) return dyIndex(T);
+    if (k === 'guide') return toolGuide(T, t('dy_guide'), DY().guide, 'l-1', t('dy_go'));
+    if (k === 'list') return dyAll(T);
+    if (k === 'same') return dySame(T);
+    if (k === 'sent') return dySent(T);
+    if (k === 'names') return dyNames(T);
+    if (k === 'practice') { $app.innerHTML = `${header(t('py_prac'), '#/tool/' + T.id)}${DY_QT.map(([y, ic]) => toolRow(T, 'q-' + y, ic, t('dyq_' + y), t('dyqs_' + y))).join('')}`; return; }
+    if (/^l-[123]$/.test(k)) { $app.innerHTML = `${header(t('dy_lv' + v), '#/tool/' + T.id)}${dySet(k).map(dyRow).join('')}`; return; }
+    if (/^k-/.test(k) && DY_K.includes(v)) { $app.innerHTML = `${header(t('dyk_' + v), '#/tool/' + T.id)}<div class="tip">${I('lightbulb')}<div>${t('dykn_' + v)}</div></div>${[1, 2, 3].map(l => { const a = dySet(k).filter(c => c.lv === l); return a.length ? `<div class="section-t cysec">${t('dy_lv' + l)}</div>${a.map(dyRow).join('')}` : ''; }).join('')}`; return; }
+    if (/^c-/.test(k)) { const c = DY().items.find(x => x.c === v); if (c) return dyCard(T, c); }
+    goReplace('/tool/' + T.id);
+  }
+  /* ---------- 近义词·反义词: data/jinfan.js (words, built from tools/jinfan) + data/jinfan-ui.js (pages) ---------- */
+  let jfRun = null;
+  function jfPage(T, k) {
+    if (!toolLoad(T, ['data/jinfan.js', 'data/jinfan-ui.js'], () => window.HSK_JINFAN && window.JF_UI)) return;
+    if (!jfRun) jfRun = window.JF_UI({ $app, header, toolName, toolRow, toolGuide, toolLoad, spk, syEx, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang });
+    jfRun(T, k);
+  }
+  /* ---------- 古诗: data/gushi.js (poems, built from tools/gushi) + data/gushi-ui.js (pages) + data/gushi-audio.js (recordings that exist) ---------- */
+  let gsRun = null;
+  function gsPage(T, k) {
+    if (!toolLoad(T, ['data/gushi.js', 'data/gushi-audio.js', 'data/gushi-ui.js'], () => window.HSK_GUSHI && window.HSK_GUSHI_AUDIO && window.GS_UI)) return;
+    if (!gsRun) gsRun = window.GS_UI({ $app, header, toolName, toolRow, toolGuide, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, pyPlay, stopAudio, playFile: rkFile, toast });
+    gsRun(T, k);
+  }
   // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
   let toolTr = true;
   route('/tool/:id', (id) => {
     const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
     if (T.groups[0].kind === 'idiom') return idiomList(T);
+    if (T.groups[0].kind === 'say') return syPage(T, '');
+    if (T.groups[0].kind === 'pinyin') return pinyinPage(T, '');
+    if (T.groups[0].kind === 'measure') return lcPage(T, '');
+    if (T.groups[0].kind === 'strokes') return bhPage(T, '');
+    if (T.groups[0].kind === 'twister') return rkPage(T, '');
+    if (T.groups[0].kind === 'redup') return cdPage(T, '');
+    if (T.groups[0].kind === 'jinfan') return jfPage(T, '');
+    if (T.groups[0].kind === 'gushi') return gsPage(T, '');
+    if (T.groups[0].kind === 'polyphone') return dyPage(T, '');
     const body = T.groups.map((g, gi) => {
       const head = `${g.t ? `<div class="section-t">${grpTitle(g)}</div>` : ''}${g.note ? `<div class="tip">${I('lightbulb')}<div>${esc(trTx(g.note))}</div></div>` : ''}`;
       if (g.kind === 'chips') return head + `<div class="tl-chips">${g.items.map(c => spk(c.say, `<b>${esc(c.l)}</b><small class="zh">${esc(c.say)}</small>`, 'tl-chip')).join('')}</div>`;
@@ -2291,6 +3474,15 @@
   route('/tool/:id/:k', (id, k) => {
     const T = (window.HSK_TOOLS || []).find(x => x.id === id); if (!T || T.locked || !T.groups) return goReplace('/explore');
     if (T.groups[0].kind === 'idiom') return idiomPage(T, k);
+    if (T.groups[0].kind === 'say') return syPage(T, k);
+    if (T.groups[0].kind === 'pinyin') return pinyinPage(T, k);
+    if (T.groups[0].kind === 'measure') return lcPage(T, k);
+    if (T.groups[0].kind === 'strokes') return bhPage(T, k);
+    if (T.groups[0].kind === 'twister') return rkPage(T, k);
+    if (T.groups[0].kind === 'redup') return cdPage(T, k);
+    if (T.groups[0].kind === 'jinfan') return jfPage(T, k);
+    if (T.groups[0].kind === 'gushi') return gsPage(T, k);
+    if (T.groups[0].kind === 'polyphone') return dyPage(T, k);
     const [gi, ii] = k.split('-').map(Number), c = T.groups[gi] && T.groups[gi].items[ii]; if (!c) return go('/tool/' + id);
     const all = c.lines.map(l => l.zh).join('');
     $app.innerHTML = `
@@ -2780,7 +3972,7 @@
       <div class="welcome">
         <div class="seg wl-lang">${['my', 'zh', 'en'].map(l => `<button class="${s.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}">${window.I18N[l].langName}</button>`).join('')}</div>
         <div class="wl-hero">
-          <img class="wl-sq" src="icons/logo-square.png" alt="Jade Chinese">
+          <img class="wl-sq lg-l" src="icons/logo-square.png" alt="Jade Chinese"><img class="wl-sq lg-d" src="icons/logo-square-dark.png" alt="Jade Chinese">
           <h1>${t('wl_title')}</h1>
           <p class="muted">${t('wl_sub')}</p>
         </div>
@@ -3001,6 +4193,42 @@
       case 'cyplay': e.stopPropagation(); cyPlay(); break;
       case 'cypy': cyShowPy = !cyShowPy; el.classList.toggle('on', cyShowPy); document.getElementById('cyst').classList.toggle('nopy', !cyShowPy); break;
       case 'cytr': cyShowTr = !cyShowTr; el.classList.toggle('on', cyShowTr); document.getElementById('cyst').classList.toggle('notr', !cyShowTr); break;
+      case 'pysnd': pyPlay([{ id: el.dataset.ids }], el.dataset.fb); break;
+      case 'dycmp': pyPlay(el.dataset.ids.split(',').map(id => ({ id, gap: .35 }))); break;
+      case 'pybl': { const P = el.dataset.parts.split(','); pyPlay(pyBlendSeq(P, el.dataset.w), el.dataset.fb); break; }
+      case 'pycell': { const was = pyAuto; pyAuto = false; if (was) rerenderKeep(); pyPlay([{ id: el.dataset.ids, el: `.pycell[data-i="${el.dataset.i}"]` }]); break; }
+      case 'pyauto': if (pyAuto) { pyAuto = false; stopAudio(); rerenderKeep(); } else pyAutoRun(); break;
+      case 'pyloop': pyLoop = !!el.dataset.v; rerenderKeep(); break;
+      case 'pygap': pyGap = +el.dataset.v; rerenderKeep(); break;
+      case 'pytab': pyAuto = false; stopAudio(); pyTab = el.dataset.v; rerenderKeep(); break;
+      case 'pyini': stopAudio(); pyI = el.dataset.v; pyS = ''; rerenderKeep(); break;
+      case 'pysyl': pyS = el.dataset.v; rerenderKeep(); pySayCur(); break;
+      case 'pytn': pyT = +el.dataset.v; rerenderKeep(); pySayCur(); break;
+      case 'pyall4': pySayCur(true); break;
+      case 'pymode': stopAudio(); pyMode = el.dataset.v; rerenderKeep(); break;
+      case 'pqpick': if (pq && pq.ans == null) { pq.ans = +el.dataset.k; if (pq.qs[pq.i].opts[pq.ans].ok) pq.score++; stopAudio(); pyDrawQ(pyTool()); } break;
+      case 'pqnext': if (pq) { pq.i++; pq.ans = null; pyDrawQ(pyTool()); window.scrollTo(0, 0); } break;
+      case 'pqagain': pq = null; render(); break;
+      case 'lqpick': if (lq && lq.ans == null) { lq.ans = +el.dataset.k; if (lq.qs[lq.i].o[lq.ans] === lq.qs[lq.i].q.a) lq.score++; stopAudio(); lcDrawQ(lcTool()); } break;
+      case 'lqnext': if (lq) { lq.i++; lq.ans = null; lcDrawQ(lcTool()); window.scrollTo(0, 0); } break;
+      case 'lqagain': lq = null; render(); break;
+      case 'bhsay': bhSay(el.dataset.v); break;
+      case 'bhplay': bhPlay(el.querySelector('.bhbox'), bhGet(el.dataset.c)); break;
+      case 'bhrun': bhRun(true); break;
+      case 'bhstep': { const i = +el.dataset.k, b = document.getElementById('bhbig'); b._run = null; b.innerHTML = bhSvg(bhCur.d, { grid: true, hi: [i], upto: i + 1 }); document.getElementById('bhnm').innerHTML = `${n(i + 1)}. <span class="zh">${bhCur.d.n[i]}</span> <span class="muted">${bhNamePy(bhCur.d.n[i])}</span>`; document.querySelectorAll('.bhsteps button').forEach((x, k) => x.classList.toggle('on', k === i)); bhSay(bhCur.d.n[i]); break; }
+      case 'bhkey': { const v = el.dataset.v; bhQ = v === 'c' ? '' : v === 'b' ? bhQ.slice(0, -1) : (bhQ + v).slice(0, 30); bhFindDraw(); break; }
+      case 'tqpick': if (tq && tq.ans == null) { tq.ans = +el.dataset.k; if (tq.qs[tq.i].opts[tq.ans].ok) tq.score++; stopAudio(); tqDraw(); } break;
+      case 'tqnext': if (tq) { tq.i++; tq.ans = null; tqDraw(); window.scrollTo(0, 0); } break;
+      case 'tqagain': tq = null; render(); break;
+      case 'rkpy': rkPy = !rkPy; el.classList.toggle('on', rkPy); document.getElementById('rkc').classList.toggle('nopy', !rkPy); break;
+      case 'rkmy': rkMy = !rkMy; el.classList.toggle('on', rkMy); document.getElementById('rkc').classList.toggle('nomy', !rkMy); break;
+      case 'rkplay': if (rkHas(rkCur, el.dataset.k)) rkFile(rkSrc(rkCur, el.dataset.k), rkRate); else toast(t('rk_noaud'), 'soon'); break;
+      case 'rkall': rkAll(); break;
+      case 'rkrate': rkRate = +el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); if (curAudio) curAudio.playbackRate = rkRate; break;
+      case 'rkrec': rkRecord(); break;
+      case 'rkmine': if (rkRec && rkRec.url) rkFile(rkRec.url); break;
+      case 'rkcmp': rkAll().then(ok => { if (ok && rkRec && rkRec.url) rkFile(rkRec.url); }); break;
+      case 'rktime': rkClock(); break;
       case 'cygo': cyStop(); goReplace(el.dataset.h); window.scrollTo(0, 0); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
       case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }

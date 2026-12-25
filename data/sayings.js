@@ -4,7 +4,7 @@
    Fields: t = type (名言 said/written by a known person · 格言 maxim from a classic book · 俗语 folk saying),
    zh, py (pinyin with tone marks), m (မြန်မာ meaning), by = author (Chinese; bym = Burmese name, optional),
    book = source book. Give the author when known, otherwise the book; folk sayings with no book use book: '民间俗语'.
-   Tools → 名言 / 俗语 pages are separate and still locked. */
+   Tools → 俗语 / 名言 pages have their own data: data/suyu.js, data/mingyan.js. */
 window.HSK_SAYINGS = [
   // ---- 名言 (known author) ----
   { t: '名言', zh: '千里之行，始于足下。', py: 'Qiān lǐ zhī xíng, shǐ yú zú xià.', m: 'ခရီးဝေးကြီး ဖြစ်ပါစေ၊ ခြေတစ်လှမ်းကနေပဲ စရတာ။', by: '老子', bym: 'လောက်ဇူ', book: '《道德经》' },

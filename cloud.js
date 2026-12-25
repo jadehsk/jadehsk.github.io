@@ -85,6 +85,8 @@
     o.lrev = Object.assign({}, R.lrev || {}, L.lrev || {});
     o.jadeBest = Object.assign({}, R.jadeBest || {});
     Object.entries(L.jadeBest || {}).forEach(([k, v]) => { o.jadeBest[k] = Math.max(num(v), num(o.jadeBest[k])); });
+    // 绕口令 best times (ms): the faster one wins
+    if (L.twist || R.twist) { o.twist = Object.assign({}, R.twist || {}); Object.entries(L.twist || {}).forEach(([k, v]) => { o.twist[k] = o.twist[k] ? Math.min(num(v), num(o.twist[k])) : num(v); }); }
     o.jadeTot = Object.assign({}, R.jadeTot || {}, L.jadeTot || {});
     o.reviewChecks = Object.assign({}, R.reviewChecks || {});
     Object.entries(L.reviewChecks || {}).forEach(([k, v]) => { o.reviewChecks[k] = Object.assign({}, o.reviewChecks[k] || {}, v); });

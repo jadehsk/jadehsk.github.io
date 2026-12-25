@@ -11,31 +11,33 @@ window.HSK_TOOLS = [
     "tint": "sky",
     "ch": "拼",
     "sub": {
-      "m": "အသံ ၄ မျိုး၊ ဗျည်း၊ သရ — နှိပ်ပြီး နားထောင်",
-      "e": "Tones, initials, finals — tap to listen",
-      "z": "声调、声母、韵母，点一下听"
+      "m": "အသံထွက် အခြေခံကနေ အသံပြောင်းတာအထိ",
+      "e": "Tones, initials, finals, spelling and tone changes",
+      "z": "声调、声母、韵母、拼写和音变"
     },
-    "locked": true
+    "groups": [{"kind": "pinyin", "src": "data/pinyin.js"}],
+    "locked": false
   },
   {
     "id": "strokes",
     "zh": "笔画",
-    "m": "ရေးချက်",
+    "m": "စုတ်ချက်",
     "e": "Strokes",
     "icon": "gesture",
     "tint": "rose",
     "ch": "笔",
     "sub": {
-      "m": "အခြေခံ ရေးချက်တွေနဲ့ ရေးရမယ့် အစီအစဉ်",
+      "m": "စုတ်ချက်နာမည်၊ ရေးတဲ့အစဉ်၊ ဆင်တူစာလုံး၊ စုတ်ချက်နဲ့ ရှာ",
       "e": "Basic strokes and stroke order",
       "z": "基本笔画和笔顺规则"
     },
-    "locked": true
+    "groups": [{"kind": "strokes", "src": "data/bihua.js"}],
+    "locked": false
   },
   {
     "id": "measure",
     "zh": "量词",
-    "m": "ရေတွက်ပုဒ်",
+    "m": "မျိုးပြစကားလုံး",
     "e": "Measure words",
     "icon": "category",
     "tint": "mint",
@@ -45,7 +47,8 @@ window.HSK_TOOLS = [
       "e": "个, 本, 张… which goes with what",
       "z": "个、本、张……搭配什么"
     },
-    "locked": true
+    "groups": [{"kind": "measure", "src": "data/liangci.js"}],
+    "locked": false
   },
   {
     "id": "polyphone",
@@ -60,7 +63,8 @@ window.HSK_TOOLS = [
       "e": "One character, two readings — 长 cháng/zhǎng",
       "z": "一个字两个读音——长 cháng/zhǎng"
     },
-    "locked": true
+    "groups": [{"kind": "polyphone", "src": "data/duoyin.js"}],
+    "locked": false
   },
   {
     "id": "redup",
@@ -75,7 +79,24 @@ window.HSK_TOOLS = [
       "e": "看看, 休息休息, 高高兴兴 — why repeat?",
       "z": "看看、休息休息、高高兴兴"
     },
-    "locked": true
+    "groups": [{"kind": "redup", "src": "data/chongdie.js"}],
+    "locked": false
+  },
+  {
+    "id": "jinfan",
+    "zh": "近义词·反义词",
+    "m": "ဆင်တူ၊ ဆန့်ကျင်ဘက်",
+    "e": "Synonyms & opposites",
+    "icon": "compare_arrows",
+    "tint": "teal",
+    "ch": "反",
+    "sub": {
+      "m": "ဆင်တူစကားလုံး ဘာကွာလဲ၊ ဆန့်ကျင်ဘက်က ဘာလဲ",
+      "e": "How similar words differ, and what the opposite is",
+      "z": "近义词辨析和反义词"
+    },
+    "groups": [{"kind": "jinfan", "src": "data/jinfan.js"}],
+    "locked": false
   },
   {
     "id": "idioms",
@@ -103,11 +124,12 @@ window.HSK_TOOLS = [
     "tint": "peach",
     "ch": "俗",
     "sub": {
-      "m": "လူတွေ နေ့စဉ် ပြောတဲ့ ဆိုရိုးစကားတွေ",
+      "m": "နေ့စဉ်ပြောတဲ့ စကားတွေ၊ မြန်မာစကားပုံနဲ့ တွဲပြ",
       "e": "Sayings people use every day",
       "z": "日常常说的俗语"
     },
-    "locked": true
+    "groups": [{"kind": "say", "src": "data/suyu.js"}],
+    "locked": false
   },
   {
     "id": "quotes",
@@ -122,7 +144,8 @@ window.HSK_TOOLS = [
       "e": "Famous quotes and maxims",
       "z": "名言和格言"
     },
-    "locked": true
+    "groups": [{"kind": "say", "src": "data/mingyan.js"}],
+    "locked": false
   },
   {
     "id": "stories",
@@ -148,11 +171,12 @@ window.HSK_TOOLS = [
     "tint": "lav",
     "ch": "诗",
     "sub": {
-      "m": "တရုတ်လူတိုင်း အလွတ်ရတဲ့ ထန်ခေတ် ကဗျာတိုလေးတွေ",
-      "e": "Short Tang poems every Chinese person knows",
-      "z": "人人会背的唐诗"
+      "m": "唐诗 ၃၀၀ — အဓိပ္ပာယ်၊ နောက်ခံ၊ ဘယ်အချိန်မှာ သုံးလဲ",
+      "e": "300 Tang poems with meaning and background",
+      "z": "唐诗三百首，有拼音和讲解"
     },
-    "locked": true
+    "groups": [{"kind": "gushi", "src": "data/gushi.js"}],
+    "locked": false
   },
   {
     "id": "twisters",
@@ -167,6 +191,7 @@ window.HSK_TOOLS = [
       "e": "Pronunciation drills — slow, then fast",
       "z": "练发音，先慢后快"
     },
-    "locked": true
+    "groups": [{"kind": "twister", "src": "data/raokou.js"}],
+    "locked": false
   }
 ];
