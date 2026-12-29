@@ -35,6 +35,22 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
+    "id": "radicals",
+    "zh": "偏旁部首",
+    "m": "စာလုံးအစိတ်အပိုင်း",
+    "e": "Radicals",
+    "icon": "extension",
+    "tint": "teal",
+    "ch": "部",
+    "sub": {
+      "m": "氵 = ရေ၊ 扌 = လက် — အဓိပ္ပာယ်နဲ့ အသံ ခန့်မှန်းနည်း၊ 部首 နဲ့ စာလုံးရှာ",
+      "e": "氵 = water, 扌 = hand — guess meaning and sound, look up by radical",
+      "z": "偏旁的意思、名称，声旁，部首查字"
+    },
+    "groups": [{"kind": "radicals", "src": "data/bushou.js"}],
+    "locked": false
+  },
+  {
     "id": "measure",
     "zh": "量词",
     "m": "မျိုးပြစကားလုံး",
@@ -145,6 +161,22 @@ window.HSK_TOOLS = [
       "z": "名言和格言"
     },
     "groups": [{"kind": "say", "src": "data/mingyan.js"}],
+    "locked": false
+  },
+  {
+    "id": "slang",
+    "zh": "流行语",
+    "m": "ခေတ်စကား၊ ဗန်းစကား",
+    "e": "Slang",
+    "icon": "forum",
+    "tint": "rose",
+    "ch": "潮",
+    "sub": {
+      "m": "လူငယ်တွေနဲ့ အွန်လိုင်းသုံး စကား၊ အတိုကောက်၊ စာပို့စကား",
+      "e": "What young people say, short forms and chat language",
+      "z": "网络流行语、缩写和聊天用语"
+    },
+    "groups": [{"kind": "liuxing", "src": "data/liuxing.js"}],
     "locked": false
   },
   {

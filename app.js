@@ -1,4 +1,4 @@
-/* Jade Chinese (formerly Jade HSK, HSK မြန်မာ) — HSK app (vanilla JS, no build step) */
+/* 学 Chinese (formerly Jade Chinese, Jade HSK, HSK မြန်မာ) — HSK app (vanilla JS, no build step) */
 (function () {
   'use strict';
 
@@ -277,12 +277,14 @@
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (location.hash.startsWith('#/settings/learning')) render(); }; }
   const pickedVoice = () => zhVoices.find(v => v.voiceURI === S.settings.voice) || zhVoices[0] || null;
   let warnedVoice = false;
-  function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } pySndStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function stopAudio() { if (jadeEnd) jadeEnd(); if (curAudio) { try { curAudio.pause(); } catch (e) { /* ignore */ } curAudio = null; } pySndStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   // what the voice should read: 101 = yāo líng yāo; 哪国 sounds like 美国 (něi guó ≈ měi guó) in many voices, so a short pause keeps it nǎ
   const DIG = '零幺二三四五六七八九';
   const sayable = s => String(s).replace(/＿+|_{2,}/g, '，').replace(/哪国/g, '哪、国')
     .replace(/\d{3,}(?![\d百千万块元年个岁分天人公斤米多%])/g, m => m.length >= 7 || /^(12306|10086|1(01|10|14|19|20))$/.test(m) ? [...m].map(c => DIG[+c]).join('') : m);
-  function tts(text, rate, retry) {
+  function tts(text, rate, retry, who) {
+    const jk = !retry && jadeSound(text, who); if (jk) return playJade(jk, text, rate, who); // every caller gets the recorded sound first
+    if (jadeNoPhone()) return Promise.resolve();
     text = sayable(text);
     if (!('speechSynthesis' in window)) { toast(t('no_tts'), 'warn'); return Promise.resolve(); }
     return new Promise(res => {
@@ -309,9 +311,97 @@
       }, 80);
     });
   }
+  /* jade-voice: recorded Jade sounds. Index: data/jade-audio.js; files: the jade-media site. who = speaker, or pinyin for a word with two readings */
+  const JADE_MEDIA = location.protocol === 'file:' ? '../media/jade-media/' : (location.hostname === 'jadehsk.github.io' ? '/' : 'https://jadehsk.github.io/') + 'jade-media/';
+  let jadeSounds = null;
+  const addSounds = o => { jadeSounds = new Set([...(jadeSounds || []), ...Object.values(o || {}).join(' ').split(' ')]); };
+  loadScript('data/jade-audio.js').then(() => addSounds(window.JADE_AUDIO), () => { });
+  loadScript('data/tool-audio.js').then(() => addSounds(window.TOOL_AUDIO), () => { }); // Tools pages, daily saying, level test
+  // the HSK (textbook) course keeps its own sound: no recordings of ours on its pages
+  const bookPage = () => { const h = location.hash, m = h.match(/^#\/word\/([^?]+)/); if (m) { const w = BY_ID[m[1]]; return !!w && !w.jade; }
+    return /^#\/hsk\//.test(h) || (/^#\/(quiz|study|listen|write)/.test(h) && typeof SC === 'number'); };
+  function jadeKey(text, who) {
+    const s = (who || '') + '|' + text; let a = 0xDEADBEEF, b = 0x41C6CE57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+    b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+    return (a >>> 0).toString(16).padStart(8, '0') + (b & 0xFFFFFF).toString(16).padStart(6, '0');
+  }
+  const jadeEl = new Audio(); // one element for all: iPhones only let an element the user started go on playing
+  function jadeSound(text, who) {
+    if (!jadeSounds || bookPage()) return null;
+    text = String(text).trim();
+    return [jadeKey(text, who), jadeKey(text, '')].find(k => jadeSounds.has(k) && !audioMissing.has(k)) || null;
+  }
+  // the Chinese course never uses the phone's voice once a level's recordings are complete
+  const jadeDone = lv => !!(window.JADE_AUDIO_MB || {})[lv];
+  const jadeNoPhone = () => { const h = location.hash, m = h.match(/^#\/jade\/(\d+)/), k = h.match(/^#\/tool\/([a-z]+)/); return m ? jadeDone(+m[1]) : (window.TOOL_AUDIO_DONE || []).includes(k ? k[1] : /^#\/placement/.test(h) ? 'placement' : /^(#\/?)?$/.test(h) ? 'home' : ''); };
+  /* recordings saved on the device, one level at a time (Cache Storage; sw.js keeps this cache) */
+  const JO_KEY = 'hskmm.jadeoff', JO_CACHE = 'hskmm-jade-audio';
+  const jadeUrl = key => JADE_MEDIA + 'audio/' + key.slice(0, 2) + '/' + key + '.mp3';
+  const joSaved = () => { try { return JSON.parse(localStorage.getItem(JO_KEY)) || []; } catch (e) { return []; } };
+  const joSet = a => { try { localStorage.setItem(JO_KEY, JSON.stringify(a)); } catch (e) { } };
+  let joBusy = 0, joBlob = '';
+  async function joSrc(key) { // a saved copy if there is one, else the web address
+    try { const r = await (await caches.open(JO_CACHE)).match(jadeUrl(key)); if (r) { if (joBlob) URL.revokeObjectURL(joBlob); return joBlob = URL.createObjectURL(await r.blob()); } } catch (e) { }
+    return jadeUrl(key);
+  }
+  const joShow = (lv, tx) => document.querySelectorAll('[data-jo="' + lv + '"]').forEach(b => { b.textContent = tx; });
+  async function joSave(lv) {
+    if (joBusy) return; if (!('caches' in window)) return toast(t('jo_no'), 'warn');
+    joBusy = lv; const ks = window.JADE_AUDIO[lv].split(' '); let i = 0, ok = 0, bad = 0;
+    joShow(lv, '0%');
+    try {
+      const c = await caches.open(JO_CACHE);
+      const work = async () => {
+        while (i < ks.length && bad < 5) {
+          const u = jadeUrl(ks[i++]);
+          try { if (!(await c.match(u))) { const r = await fetch(u); if (!r.ok) throw 0; await c.put(u, r); } ok++; } catch (e) { bad++; }
+          if (ok % 10 === 0) joShow(lv, Math.floor(ok / ks.length * 100) + '%');
+        }
+      };
+      await Promise.all([fetch('data/jade' + lv + '.js', { cache: 'reload' }).catch(() => { bad++; }), work(), work(), work(), work(), work(), work()]);
+    } catch (e) { bad++; }
+    joBusy = 0;
+    if (!bad) { joSet([...new Set([...joSaved(), lv])]); toast(t('jo_done', { n: n(lv) }), 'ok'); } else toast(t('jo_part'), 'warn');
+    if (/^#\/(jade|settings\/data)/.test(location.hash)) rerenderKeep();
+  }
+  async function joDel(lv) {
+    const left = joSaved().filter(k => k !== lv), keep = new Set(left.map(k => window.JADE_AUDIO[k] || '').join(' ').split(' '));
+    try { const c = await caches.open(JO_CACHE); await Promise.all(window.JADE_AUDIO[lv].split(' ').filter(k => !keep.has(k)).map(k => c.delete(jadeUrl(k)))); } catch (e) { }
+    joSet(left); toast(t('jo_deleted'), 'ok'); rerenderKeep();
+  }
+  const joRow = lv => !jadeDone(lv) ? '' : `<div class="set-row"><div class="tx"><b>${t('jo_t', { n: n(lv) })}</b><span>${t(joSaved().includes(lv) ? 'jo_on' : 'jo_sub', { mb: n(window.JADE_AUDIO_MB[lv]) })}</span></div>${joSaved().includes(lv)
+    ? `<button class="iconbtn" data-act="jodel" data-lv="${lv}" aria-label="${t('del')}">${I('delete')}</button>`
+    : `<button class="btn ghost" data-act="josave" data-lv="${lv}" data-jo="${lv}">${joBusy === lv ? '…' : t('jo_btn')}</button>`}</div>`;
+  // the same as one line, at the end of a level's lesson list
+  const joLine = lv => { if (!jadeDone(lv)) return ''; const on = joSaved().includes(lv);
+    return `<div class="joline"><span>${t('jo_line', { n: n(lv) })} (${n(window.JADE_AUDIO_MB[lv])} MB)${on ? ` · ${t('jo_on')}` : ''}</span>${on
+      ? `<button data-act="jodel" data-lv="${lv}" aria-label="${t('del')}">${I('delete')}</button>`
+      : `<button data-act="josave" data-lv="${lv}" data-jo="${lv}" aria-label="${t('jo_btn')}">${joBusy === lv ? '…' : I('download')}</button>`}</div>`; };
+  let jadeEnd = null;
+  function playJade(key, text, rate, who) {
+    if (jadeEnd) jadeEnd();
+    return new Promise(res => {
+      let done = false, live = false; const a = jadeEl; curAudio = a;
+      const end = () => { if (!done) { done = true; res(); } };
+      jadeEnd = end;
+      const fallback = () => { if (done) return; if (jadeNoPhone()) { toast(t('jo_net'), 'warn'); return end(); } done = true; audioMissing.add(key); tts(text, rate, false, who).then(res); };
+      a.onerror = fallback; a.onended = end; a.onpause = () => { if (live && a.paused && !a.ended) end(); }; // only a real stop from outside: 'pause' also arrives late from the line before, and just before 'ended'
+      // every file ends in at least 0.6 s of silence: in a dialogue played through, go on a little earlier, as people do
+      a.onplaying = playing ? () => { const left = (a.duration - a.currentTime) / a.playbackRate - 0.5; if (left > 0 && left < 60) setTimeout(end, left * 1000); } : null;
+      const start = src => {
+        if (done) return;
+        live = true; a.src = src; a.playbackRate = Math.max(0.5, Math.min(2, (S.settings.rate || 1) * (rate || 1)));
+        a.play().catch(err => { if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) end(); else fallback(); });
+      };
+      if (joSaved().length) joSrc(key).then(start); else start(jadeUrl(key));
+    });
+  }
   // returns a promise that resolves when playback ends
-  function speak(text, rate) {
+  function speak(text, rate, who) {
     stopAudio();
+    const jk = jadeSound(text, who); if (jk) return playJade(jk, text, rate, who);
     const key = S.settings.audioFiles !== false ? audioKey(text) : null;
     if (!key || audioMissing.has(key)) return tts(text, rate);
     return new Promise(res => {
@@ -366,13 +456,14 @@
     const raw = location.hash.slice(1) || '/';
     const [path, qs] = raw.split('?');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
+    jadeTheme(path);
     if (needWelcome() && path !== '/welcome' && path !== '/settings/account') { goReplace('/welcome'); return; }
     dispatch(path, q, cur);
   }
   // draw the page once the level files it needs are loaded (a short wait the first time a level is opened)
   function dispatch(path, q, cur) {
     const need = needsFor(path, q);
-    const needJ = !jadeIdx && (q.sc === 'jade' || (path === '/' && !(S.lastCourse === 'hsk' && hskOpen())) || /^\/(dict|saved|explore|me|progress)$/.test(path) || /^\/(word|write)\/9\d{5}$/.test(path) || (S.saved || []).some(k => typeof k === 'string' && !BY_KEY[k]));
+    const needJ = !jadeIdx && (q.sc === 'jade' || (path === '/' && !(S.lastCourse === 'hsk' && hskOpen())) || q.mode === 'weak' || /^\/(dict|saved|explore|me|progress)$/.test(path) || /^\/(word|write)\/9\d{5}$/.test(path) || (S.saved || []).some(k => typeof k === 'string' && !BY_KEY[k]));
     if (!need.w.every(wordsReady) || !need.l.every(lessonsReady) || needJ) {
       $app.innerHTML = `<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
       Promise.all(need.w.map(ensureWords).concat(need.l.map(ensureLessons), needJ ? [ensureJade()] : []))
@@ -448,39 +539,69 @@
     `<div class="bar"><a class="backbtn" href="${back}" data-back="${back}" aria-label="${t('back')}">${BACK_SVG}</a><h1>${title}</h1>${right || ''}${fbHere() ? `<button class="iconbtn fbbtn" data-act="fbopen" aria-label="${t('fb_title')}">${I('rate_review')}</button>` : right ? '' : '<span style="width:48px"></span>'}</div>`;
   // quick feedback button: on every page except the five main tabs, the welcome/sign-in screens and the feedback page itself
   const fbHere = () => !/^#?\/?(learn|explore|me|welcome|settings\/feedback|settings\/account|admin)?$/.test((location.hash || '').split('?')[0]);
+  /* bookmarks of the tools (成语, 名言, 俗语 …): S.marks['tool:route'] = [time, 汉字, pinyin, meaning]; minus time = taken off again (needed for merging devices).
+     The text is kept too, so the saved page works without loading the tool's data. */
+  const markOn = k => { const m = (S.marks || {})[k]; return !!m && m[0] > 0; };
+  const mkBtn = (tool, k, z, p, m) => { const key = tool + ':' + k, on = markOn(key), cut = s => { s = String(s || '').replace(/\*\*/g, ''); return s.length > 90 ? s.slice(0, 88) + '…' : s; };
+    return `<button class="iconbtn ${on ? 'on' : ''}" data-act="mark" data-k="${esc(key)}" data-z="${esc(cut(z))}" data-p="${esc(cut(p))}" data-m="${esc(cut(m))}" aria-label="${t('saved_title')}">${I('bookmark', on ? 'fill' : '')}</button>`; };
+  const marksOf = tool => Object.entries(S.marks || {}).filter(([k, v]) => v[0] > 0 && k.startsWith(tool + ':')).sort((a, b) => b[1][0] - a[1][0]);
   const pyHtml = w => S.settings.showPinyin ? `<div class="pyl">${esc(w.py)}</div>` : '';
   // clipboard: async API first, then the old textarea + execCommand way (works where the API is refused)
   function copyOld(v) { const ta = document.createElement('textarea'); ta.value = v; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
   const copyText = v => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(v).catch(() => copyOld(v) ? 0 : Promise.reject()) : (copyOld(v) ? Promise.resolve() : Promise.reject());
   const LOGO_WORD = `<svg class="bword" viewBox="0 0 663 152" aria-hidden="true"><g class="wd"><g transform="translate(0,2) scale(0.07378)"><path d="M938 681Q935 684 934 687Q933 691 935 695Q936 699 944 707Q952 716 966 730Q981 744 990 754Q1000 765 1007 774Q1014 783 1024 799Q1035 815 1040 826Q1046 837 1048 844Q1051 850 1051 854Q1051 858 1049 863Q1047 869 1047 871Q1048 873 1056 875Q1064 877 1076 883Q1089 889 1100 893Q1112 897 1125 899Q1138 900 1150 899Q1161 898 1169 895Q1177 892 1182 889Q1188 885 1193 880Q1198 874 1203 866Q1208 857 1213 844Q1218 831 1218 825Q1219 819 1218 808Q1218 797 1212 782Q1207 768 1202 758Q1197 749 1189 740Q1181 731 1172 724Q1163 716 1152 709Q1141 703 1120 693Q1098 684 1078 680Q1059 675 1044 674Q1029 674 1016 671Q1002 668 995 668Q988 668 970 672Q951 675 946 677Q941 679 938 681Z"/><path d="M1114 75Q1103 65 1096 60Q1090 54 1076 47Q1062 40 1038 30Q1013 20 985 15Q957 10 942 11Q926 11 907 16Q888 21 864 33Q841 46 833 49Q825 52 808 61Q790 71 767 81Q744 92 678 118Q612 145 572 158Q532 172 476 187Q421 203 404 206Q387 210 360 214Q333 218 308 219Q283 220 266 218Q249 217 232 214Q214 211 192 202Q171 193 167 193Q163 193 160 195Q158 197 156 199Q154 202 153 208Q151 213 151 218Q151 224 152 232Q153 241 158 252Q162 264 173 280Q183 297 192 308Q202 319 217 330Q232 342 242 348Q253 355 269 362Q285 368 305 373Q325 378 339 378Q353 379 386 374Q419 370 451 361Q483 353 502 347Q522 341 538 337Q554 333 559 333Q564 333 568 337Q572 341 578 359Q585 377 587 400Q588 424 588 462Q588 501 587 520Q586 540 584 544Q581 548 570 554Q559 560 515 575Q471 591 426 604Q380 617 366 620Q352 623 348 624Q343 624 324 624Q305 624 296 622Q287 619 284 620Q281 620 278 622Q274 624 272 626Q269 629 268 633Q266 637 266 640Q266 644 268 652Q270 661 276 672Q281 682 287 690Q294 698 304 708Q315 719 321 723Q326 727 334 732Q342 736 352 741Q362 745 372 749Q383 752 394 753Q406 755 420 753Q433 752 458 744Q482 736 528 718Q573 701 576 701Q579 701 581 702Q583 703 585 707Q587 710 587 721Q587 732 587 740Q586 748 586 794Q586 841 585 852Q584 862 584 884Q584 905 582 922Q580 938 580 948Q580 958 579 962Q578 966 575 969Q573 972 560 976Q547 981 532 983Q518 986 508 989Q497 991 486 993Q476 994 414 1008Q351 1023 339 1025Q327 1027 320 1029Q312 1031 265 1039Q218 1048 210 1048Q201 1048 188 1050Q175 1052 161 1053Q147 1053 134 1053Q122 1052 100 1050Q78 1047 58 1039Q37 1031 34 1030Q30 1029 26 1030Q23 1031 19 1034Q15 1037 13 1043Q10 1048 10 1057Q10 1066 12 1076Q14 1086 21 1100Q27 1115 33 1125Q39 1135 44 1142Q49 1149 62 1164Q75 1179 90 1191Q104 1203 118 1211Q132 1220 151 1227Q170 1234 179 1235Q188 1237 201 1237Q214 1237 230 1233Q245 1230 332 1200Q420 1169 446 1162Q471 1154 524 1142Q578 1129 588 1127Q598 1126 610 1123Q623 1120 682 1113Q741 1105 758 1104Q776 1103 792 1103Q807 1103 818 1102Q828 1101 872 1101Q915 1101 926 1102Q936 1103 952 1103Q969 1103 988 1106Q1006 1109 1020 1110Q1035 1111 1064 1116Q1094 1120 1136 1130Q1178 1140 1230 1157Q1281 1174 1296 1176Q1312 1179 1320 1178Q1329 1178 1340 1175Q1351 1173 1360 1168Q1369 1163 1376 1157Q1384 1151 1388 1144Q1392 1137 1396 1127Q1400 1117 1400 1100Q1401 1084 1400 1078Q1399 1072 1396 1065Q1394 1058 1387 1046Q1380 1034 1363 1014Q1346 995 1332 984Q1318 973 1294 960Q1269 947 1246 938Q1223 929 1216 928Q1210 926 1198 926Q1187 926 1169 923Q1151 920 1076 920Q1000 920 980 923Q961 926 942 926Q924 926 908 927Q893 928 877 931Q861 934 840 935Q818 937 810 939Q801 941 789 943Q777 944 772 943Q767 941 765 938Q763 935 762 921Q761 907 762 896Q763 885 763 846Q763 806 764 796Q765 785 766 720Q767 655 768 650Q770 644 773 641Q776 638 780 637Q784 635 829 623Q874 610 902 605Q929 600 948 599Q966 598 978 594Q990 590 998 585Q1006 580 1011 574Q1016 567 1019 558Q1022 550 1022 540Q1023 531 1022 526Q1020 521 1017 512Q1014 504 1011 500Q1009 495 1004 490Q1000 485 996 481Q992 477 982 471Q973 464 963 458Q953 453 946 450Q940 448 921 444Q902 440 890 441Q877 441 870 443Q864 445 826 461Q787 477 784 477Q780 478 777 477Q775 477 774 475Q772 473 772 470Q771 468 771 457Q771 446 772 430Q773 413 777 386Q782 360 781 354Q780 349 778 344Q775 338 770 333Q766 328 759 323Q753 318 736 308Q719 298 718 296Q716 294 716 292Q716 289 720 286Q723 283 746 276Q768 268 802 259Q835 250 882 238Q930 226 952 222Q973 218 1010 214Q1046 209 1070 209Q1095 208 1104 205Q1113 203 1119 200Q1125 197 1130 193Q1136 189 1141 182Q1146 176 1150 164Q1154 153 1154 148Q1154 142 1151 130Q1148 119 1143 110Q1138 102 1132 94Q1125 85 1114 75Z"/></g><path d="M167.6 88.7Q159.6 88.7 152.7 85.6Q145.7 82.4 140.4 77Q135.1 71.5 132.1 64.3Q129.1 57.1 129.1 49Q129.1 40.4 132.2 32.8Q135.2 25.3 140.6 19.5Q146.1 13.8 153.3 10.5Q160.6 7.2 169 7.2Q182.7 7.2 197.5 10.5Q197.8 10.5 198 12.9Q198.2 15.2 198.3 18.4Q198.4 21.6 198.5 24.4Q198.6 27.2 198.6 28.2Q198.6 30 195.7 30Q194.9 30 194 29.5Q193.5 27.3 192.3 25Q191 22.7 188.5 19.8Q185.9 16.9 181 15Q176 13.2 169.5 13.2Q161.6 13.2 155.9 17.7Q150.3 22.2 147.4 29.8Q144.4 37.3 144.4 46.5Q144.4 56.6 147.7 64.9Q151 73.1 157.5 78Q163.9 82.9 172.8 82.9Q183.5 82.9 189.9 76.1Q191.9 74.1 192.9 71.5Q193.9 68.9 194.5 66.9Q195.1 64.9 195.6 64.9Q199.8 64.9 200.3 66Q200.3 66.7 199.8 69.4Q199.2 72.1 198.5 75.3Q197.8 78.6 197 81Q196.2 83.4 195.7 83.6Q185.2 88.7 167.6 88.7ZM214.1 88.4Q213.6 87.9 213.6 86.7Q213.6 84.4 214.1 84.4Q215.1 84.4 216.9 84Q218.7 83.6 220.3 83Q221.9 82.3 222.1 81.7Q222.6 79.8 222.8 77.2Q223.1 74.7 223.1 71.5V24.8Q223.1 17.8 222.1 14.6Q221.9 13.9 220.3 13.3Q218.8 12.7 217.1 12.3Q215.3 11.8 214.4 11.8Q213.9 11.8 213.9 10Q213.9 8.1 214.1 7.8L220.9 8.2Q226.9 8.6 230.2 8.6L245.7 7.8Q246.1 8.9 246.1 9.8Q246.1 11.8 245.6 11.8Q244.9 11.8 243.1 12.3Q241.2 12.8 239.6 13.4Q238 14 237.7 14.6Q237.2 16.6 237 19.2Q236.8 21.8 236.8 25.3V43L237 43.3Q242.9 43.4 247 43.5Q251.2 43.6 253.5 43.6Q256 43.6 260 43.5Q264 43.4 269.5 43.3Q269.7 43.1 269.7 42.8V24.8Q269.7 17.8 268.7 14.6Q268.5 13.9 267 13.3Q265.5 12.7 263.7 12.3Q261.9 11.8 261 11.8Q260.5 11.8 260.5 10Q260.5 8.1 260.7 7.8L267.5 8.2Q273.6 8.6 276.8 8.6L292.3 7.8Q292.7 8.9 292.7 9.8Q292.7 11.8 292.2 11.8Q291.5 11.8 289.7 12.3Q287.9 12.8 286.2 13.4Q284.6 14 284.3 14.6Q283.9 16.6 283.6 19.2Q283.4 21.8 283.4 25.3V70.8Q283.4 77.5 284.5 81.7Q284.7 82.2 286.2 82.9Q287.7 83.5 289.5 83.9Q291.2 84.4 292 84.4Q292.5 84.4 292.5 86.7Q292.5 87.4 292.2 88.4L276.8 87.6Q272.6 87.6 268.1 87.9Q263.6 88.1 260.7 88.4Q260.2 87.9 260.2 86.7Q260.2 84.4 260.7 84.4Q261.7 84.4 263.5 84Q265.3 83.6 266.9 83Q268.5 82.3 268.7 81.7Q269.2 79.8 269.5 77.2Q269.7 74.7 269.7 71.5V50.7L269.5 50.2Q263.8 50.1 259.8 50Q255.8 50 253.5 50Q236.8 50.1 236.8 50.6V70.8Q236.8 77.5 237.8 81.7Q238.1 82.2 239.6 82.9Q241.1 83.5 242.9 83.9Q244.6 84.4 245.4 84.4Q245.8 84.4 245.8 86.7Q245.8 87.4 245.6 88.4L230.2 87.6Q226 87.6 221.5 87.9Q217 88.1 214.1 88.4ZM306.8 88.4Q306.4 87.9 306.4 86.7Q306.4 84.4 306.8 84.4Q307.8 84.4 309.6 84Q311.4 83.6 313 83Q314.6 82.3 314.8 81.7Q315.3 79.8 315.6 77.2Q315.8 74.7 315.8 71.5V24.8Q315.8 17.8 314.8 14.6Q314.6 13.9 313.1 13.3Q311.6 12.7 309.8 12.3Q308.1 11.8 307.1 11.8Q306.6 11.8 306.6 10Q306.6 8.1 306.8 7.8L313.6 8.2Q316.7 8.3 319 8.5Q321.4 8.7 323 8.6L338.5 7.8Q338.8 8.9 338.8 9.8Q338.8 11.8 338.3 11.8Q337.6 11.8 335.8 12.3Q334 12.8 332.3 13.4Q330.7 14 330.5 14.6Q330 16.6 329.7 19.2Q329.5 21.8 329.5 25.3V70.8Q329.5 77.5 330.6 81.7Q330.8 82.2 332.3 82.9Q333.8 83.5 335.6 83.9Q337.4 84.4 338.1 84.4Q338.6 84.4 338.6 86.7Q338.6 87.4 338.3 88.4L323 87.6Q318.7 87.4 314.2 87.8Q309.8 88.1 306.8 88.4ZM423.6 88.6Q421.7 88.6 419.7 85.8L371.5 21.9V70.9Q371.5 77.9 372.5 80.9Q372.9 81.8 374.9 82.6Q376.9 83.4 379.2 83.9Q381.4 84.4 382.4 84.4Q382.7 84.4 382.8 86.1Q382.9 87.8 382.6 88.4L367.5 87.6Q365.3 87.6 362.3 87.8Q359.4 88 356.8 88.1Q354.2 88.2 353.1 88.4Q352.6 87.9 352.6 86.3Q352.6 84.4 353.1 84.4Q354.5 84.4 356.6 83.9Q358.7 83.5 360.5 82.7Q362.4 81.9 363 80.7Q364.2 78.3 364.2 70.6V23.1Q364.2 16.7 362.9 14.3Q362.6 13.6 360.7 13.2Q358.8 12.7 356.7 12.3Q354.5 12 353.3 12Q352.8 12 352.8 10.1Q352.7 8.3 353.2 7.8Q359.6 8.1 363.2 8.3Q366.8 8.4 367.6 8.4Q369.7 8.4 372.4 8.3Q375.1 8.1 378.5 7.8Q381.2 12.7 387.1 20.8Q393 28.9 401.2 39.5Q409.3 50.1 418.2 62.6Q418.3 61.8 418.4 60.6Q418.5 59.3 418.5 57.6V24.7Q418.5 18.1 417.3 15Q416.9 14 415.1 13.3Q413.3 12.6 411.2 12.2Q409.1 11.8 407.8 11.8Q407.3 11.8 407.3 10.1Q407.2 8.3 407.6 7.8Q414 8.3 417.8 8.5Q421.6 8.7 422.8 8.7Q424.4 8.7 426.5 8.6Q428.5 8.4 430.9 8.2Q435.9 7.8 437.1 7.8Q437.4 8.6 437.4 9.8Q437.4 11.8 436.9 11.8Q435.8 11.8 433.7 12.3Q431.7 12.7 429.7 13.4Q427.8 14.1 427.1 15.2Q425.7 18.6 425.7 25.3V71.2Q425.7 73.3 425.9 77.6Q426 81.8 426.2 88.1Q425.7 88.6 423.6 88.6ZM451.1 88.4Q450.8 88 450.8 86.4Q450.8 84.4 451.1 84.4Q452.2 84.4 454 84Q455.7 83.6 457.4 83Q459 82.4 459.3 81.7Q460.1 79.3 460.1 70.7V24.9Q460.1 17.5 459.3 15Q459 14 457.5 13.3Q456 12.7 454.1 12.3Q452.2 12 451 12Q450.5 12 450.5 10.1Q450.5 8.4 451 8Q455 8.2 459 8.4Q463 8.6 467.1 8.6Q469.8 8.6 474.5 8.4Q479.2 8.2 485.9 8Q499.3 7.6 506.2 7.6Q506.5 9.4 507 12Q507.5 14.5 508.2 17.6L509.8 24.8Q509.1 25.4 507.2 25.4Q505.9 25.4 505.5 24.5Q501.5 13.8 490 13.8H483.7Q474.6 13.8 474.5 15.3Q473.8 18.7 473.8 25.2V44.2Q473.8 44.9 479.1 44.9H485.9Q492.8 44.9 494.3 44.3Q495.6 43.7 496.3 40Q496.7 38.5 497 37Q497.2 36.2 499 36.2Q500.7 36.2 501.3 36.8V59.7Q500.8 60.1 499 60.1Q497.4 60.1 497 59.2Q496.6 57.5 496.2 56.3Q495.8 55.2 495.6 54.3Q495 53 494.9 52.8Q494.7 52.6 493.6 51.9Q492 50.9 482.5 50.9Q473.8 50.9 473.8 51.9V70.7Q473.8 77.3 474.9 80.5Q475.4 82.1 483.1 82.1H487.6Q497.2 82.1 502 79.5Q503.9 78.6 506.4 75.3Q508.8 72 510.1 67.9Q510.4 67.2 511.8 67.2Q514.5 67.2 515.2 67.9L511.3 78.7Q510.6 80.6 509.8 83.6Q508.9 86.5 508.7 88.4Q503.8 88.4 488.7 88Q481.1 87.8 475.7 87.8Q470.4 87.8 467.2 87.9ZM554.7 89.2Q547.1 89.2 532.4 85.8Q531.6 82.9 531 78.9Q530.3 74.8 529.9 71.2Q529.5 67.5 529.5 66.2Q529.7 65.2 531.4 65.2Q534.6 65.2 534.9 66.2Q535.4 68.4 536.6 71Q537.8 73.6 540 76.5Q542.1 79.5 545.6 81.4Q549.2 83.3 553.7 83.3Q559.4 83.3 563.1 79.9Q566.9 76.5 566.9 69.7Q566.9 64.9 564 62.1Q561.2 59.4 557.9 57.1Q557.1 56.6 555.3 55.5Q553.4 54.5 551.7 53.3Q549.9 52.2 549 51.7Q546.7 50.2 545.1 49.2Q543.6 48.3 542.3 47.3Q541 46.2 539 44.6Q535.2 41.5 533 37.5Q530.9 33.5 530.9 28.7Q530.9 22.6 534.5 17.7Q538.1 12.8 543.8 10Q549.4 7.1 555.7 7.1Q559.1 7.1 561.7 7.5Q564.2 7.8 565.6 8.2Q566.9 8.6 568.8 9Q570.8 9.5 575 10.5Q576.5 18.6 576.5 29.1Q576.3 30.2 575 30.2Q571.7 30.2 571.5 29.1Q571 25.4 568.8 21.7Q566.6 18 563.2 15.5Q559.7 12.9 555.4 12.9Q549.8 12.9 546.8 16.1Q543.9 19.2 543.9 24.5Q543.9 27.9 545.1 29.8Q546.3 31.7 548.2 33.9Q549.6 35.3 552.6 37.5Q555.6 39.7 559.4 42Q563.1 44.4 566.6 46.5Q573.3 50.3 576.9 54.9Q580.6 59.4 580.6 66.9Q580.6 73.3 576.9 78.4Q573.3 83.5 567.4 86.4Q561.6 89.2 554.7 89.2ZM595.4 88.4Q595.1 88 595.1 86.4Q595.1 84.4 595.4 84.4Q596.5 84.4 598.3 84Q600 83.6 601.7 83Q603.3 82.4 603.6 81.7Q604.4 79.3 604.4 70.7V24.9Q604.4 17.5 603.6 15Q603.3 14 601.8 13.3Q600.3 12.7 598.4 12.3Q596.5 12 595.3 12Q594.8 12 594.8 10.1Q594.8 8.4 595.3 8Q599.3 8.2 603.3 8.4Q607.3 8.6 611.4 8.6Q614.1 8.6 618.8 8.4Q623.5 8.2 630.2 8Q643.6 7.6 650.5 7.6Q650.8 9.4 651.3 12Q651.7 14.5 652.5 17.6L654 24.8Q653.4 25.4 651.5 25.4Q650.2 25.4 649.8 24.5Q645.8 13.8 634.3 13.8H628Q618.9 13.8 618.8 15.3Q618.1 18.7 618.1 25.2V44.2Q618.1 44.9 623.4 44.9H630.2Q637.1 44.9 638.5 44.3Q639.9 43.7 640.6 40Q641 38.5 641.3 37Q641.5 36.2 643.3 36.2Q645 36.2 645.6 36.8V59.7Q645.1 60.1 643.3 60.1Q641.7 60.1 641.3 59.2Q640.8 57.5 640.5 56.3Q640.1 55.2 639.9 54.3Q639.3 53 639.2 52.8Q639 52.6 637.9 51.9Q636.2 50.9 626.8 50.9Q618.1 50.9 618.1 51.9V70.7Q618.1 77.3 619.2 80.5Q619.7 82.1 627.4 82.1H631.9Q641.5 82.1 646.3 79.5Q648.2 78.6 650.7 75.3Q653.1 72 654.4 67.9Q654.7 67.2 656.1 67.2Q658.8 67.2 659.5 67.9L655.6 78.7Q654.9 80.6 654 83.6Q653.2 86.5 653 88.4Q648.1 88.4 633 88Q625.3 87.8 620 87.8Q614.7 87.8 611.5 87.9Z"/></g><g class="wg"><path d="M167.6 145.2H177.2V149H162.9V120.5H167.6ZM206.8 124.3V132.6H216.6V136.5H206.8V145.2H217.9V149H202.1V120.5H217.9V124.3ZM261.8 143.2H249.9L247.8 149H242.9L253.1 120.5H258.6L268.8 149H263.8ZM260.5 139.4 255.9 126.1 251.2 139.4ZM309 149 302.4 137.6H298.9V149H294.2V120.5H304Q307.3 120.5 309.6 121.7Q311.9 122.8 313 124.7Q314.1 126.7 314.1 129Q314.1 131.8 312.5 134.1Q310.9 136.4 307.5 137.2L314.6 149ZM298.9 133.9H304Q306.7 133.9 308 132.6Q309.3 131.2 309.3 129Q309.3 126.8 308 125.6Q306.7 124.3 304 124.3H298.9ZM364.5 149H359.8L345.8 127.7V149H341.1V120.5H345.8L359.8 141.7V120.5H364.5ZM396.3 120.5V149H391.7V120.5ZM446.9 149H442.2L428.2 127.7V149H423.5V120.5H428.2L442.2 141.7V120.5H446.9ZM494.7 128.7Q493.6 126.6 491.6 125.5Q489.6 124.4 487 124.4Q484.2 124.4 482 125.7Q479.8 126.9 478.5 129.3Q477.3 131.6 477.3 134.7Q477.3 137.8 478.5 140.1Q479.8 142.5 482 143.8Q484.2 145 487 145Q490.9 145 493.2 142.9Q495.6 140.8 496.2 137.1H485.5V133.4H501.2V137Q500.7 140.3 498.8 143.1Q496.9 145.9 493.8 147.6Q490.8 149.2 487 149.2Q483 149.2 479.7 147.4Q476.4 145.5 474.4 142.2Q472.5 138.9 472.5 134.7Q472.5 130.5 474.4 127.2Q476.4 123.9 479.7 122Q483.1 120.1 487 120.1Q491.6 120.1 495.1 122.4Q498.7 124.6 500.3 128.7Z"/><rect x="0.0" y="133" width="133.9" height="2.6"/><rect x="528.7" y="133" width="133.9" height="2.6"/></g></svg>`;
-  const brand = () => `<div class="brand" role="img" aria-label="Jade Chinese"><span class="bwrap"><img class="blogo lg-l" src="icons/logo-horizontal.png" alt="Jade Chinese"><img class="blogo lg-d" src="icons/logo-horizontal-dark.png" alt="Jade Chinese"><i class="jp">+</i></span></div>`;
+  const brand = () => `<div class="brand" role="img" aria-label="学 Chinese"><span class="bwrap"><img class="blogo lg-l" src="icons/logo-horizontal.png" alt="学 Chinese"><img class="blogo lg-d" src="icons/logo-horizontal-dark.png" alt="学 Chinese"><i class="jp">+</i></span></div>`;
 
   /* ================= HOME ================= */
   const I = (name, cls = '') => `<span class="msr ${cls}">${name}</span>`;
-  const WM = ch => `<span class="wm" aria-hidden="true">${ch}</span>`;
+  // quiet ink painting behind a card (img/art/*.webp used as a mask, so it takes the card's own colour). No characters.
+  const WM_ART = { 典: 'mt', 名: 'mt', 测: 'mt', 法: 'mt', 一: 'mt', 九: 'mt', 听: 'cloud', 拼: 'cloud', 导: 'cloud', 课: 'cloud', 诗: 'cloud', 云: 'cloud', 八: 'cloud', 格: 'cloud', 反: 'wave', 潮: 'wave', 戏: 'wave', 卡: 'wave', 乱: 'wave', 说: 'wave', 六: 'wave', 量: 'bamboo', 绕: 'bamboo', 练: 'bamboo', 二: 'bamboo', 写: 'plum', 笔: 'plum', 俗: 'plum', 热: 'plum', 三: 'plum', 音: 'wisteria', 故: 'wisteria', 词: 'wisteria', 四: 'wisteria', 新: 'wisteria', 藏: 'lotus', 叠: 'lotus', 复: 'lotus', 蛋: 'lotus', 七: 'lotus', 考: 'pine', 成: 'pine', 序: 'pine', 书: 'pine', 五: 'pine' };
+  // full-colour painting of a level (img/level/*.webp): own course = l1–l9 like the level logos, HSK course = the picture that suits the book colour
+  const LART = n => `<span class="lv-art" aria-hidden="true" style="background-image:url(img/level/${n}.webp)"></span>`;
+  const HSK_ART = ['', 'l3', 'canola', 'maple', 'l1', 'l4', 'l2', 'l9', 'l9', 'l9'];
+  // Tools page + Home: one picture for each tool (art.css .t-*), none of them used twice
+  const TOOL_ART = { 典: 'books', 藏: 'pouch', 写: 'rack', 考: 'lantern', 听: 'guqin', 拼: 'oriole', 笔: 'brush', 部: 'eave', 量: 'abacus', 音: 'pipa', 叠: 'ducks', 反: 'masks', 成: 'horse', 俗: 'tea', 名: 'orchid', 潮: 'lion', 故: 'puppets', 诗: 'gate', 绕: 'rattle', 戏: 'go', 测: 'wall', 导: 'compass' };
+  const TWM = ch => TOOL_ART[ch] ? `<span class="wm t-${TOOL_ART[ch]}" aria-hidden="true"></span>` : WM(ch);
+  const WM = ch => `<span class="wm a-${WM_ART[ch] || 'mt'}" aria-hidden="true"></span>`;
+  // course icons = our own logos (0 = the main one)
+  const CLOGO = n => `<span class="lvnum clogo"><img src="icons/course/${n ? 'lv' + n : 'main'}.webp" alt=""></span>`;
   const go_ = `<div class="go">${I('arrow_forward')}</div>`;
   // words of the day (data/sayings.js): changes at 00:00 China time (UTC+8), in a shuffled order that every user shares;
   // the whole list is shown once before a new shuffle starts. The meaning is always Burmese.
-  function sayingOfDay() {
-    const L = window.HSK_SAYINGS || []; if (!L.length) return null;
-    const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5), cyc = Math.floor(day / L.length);
-    let a = cyc * 2654435761 + 12345 >>> 0;
+  function dayPick(len, seed) {
+    const day = Math.floor((Date.now() + 8 * 3600e3) / 864e5), cyc = Math.floor(day / len);
+    let a = cyc * 2654435761 + seed >>> 0;
     const rnd = () => { a = a + 0x6D2B79F5 >>> 0; let x = a; x = Math.imul(x ^ x >>> 15, x | 1); x ^= x + Math.imul(x ^ x >>> 7, x | 61); return ((x ^ x >>> 14) >>> 0) / 4294967296; };
-    const ord = L.map((_, i) => i); for (let i = ord.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [ord[i], ord[k]] = [ord[k], ord[i]]; }
-    return L[ord[day % L.length]];
+    const ord = Array.from({ length: len }, (_, i) => i); for (let i = ord.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [ord[i], ord[k]] = [ord[k], ord[i]]; }
+    return ord[day % len];
   }
+  const sayingOfDay = () => { const L = window.HSK_SAYINGS || []; return L.length ? L[dayPick(L.length, 12345)] : null; };
+  const DAY_ART = 20; // colour paintings img/daily/1–20.webp, one per day in their own shuffled order
   function sayingCard() {
     const x = sayingOfDay(); if (!x) return '';
     const who = x.by ? x.by + (x.bym ? ` <span class="my">(${esc(x.bym)})</span>` : '') : '';
     const src = [who, x.book || ''].filter(Boolean).join(' ');
-    return `<div class="card saying mt">${WM(x.t === '俗语' ? '俗' : x.t === '格言' ? '格' : '名')}
-      <div class="row"><span class="section-t" style="margin:0">${t('say_today')} <span class="say-type zh">${x.t}</span></span>
+    return `<div class="card saying mt" role="link" tabindex="0" data-act="sayopen"><span class="say-art" aria-hidden="true" style="background-image:url(img/daily/${dayPick(DAY_ART, 777) + 1}.webp)"></span>
+      <div class="row"><span class="say-lab">${t('say_today')} <span class="say-type zh">${x.t}</span></span>
         <button class="say-play" data-act="speak" data-text="${esc(x.zh)}" aria-label="${t('l_play')}">${I('volume_up')}</button></div>
       <div class="say-py">${esc(x.py)}</div>
       <div class="say-zh zh">${esc(x.zh)}</div>
       <div class="say-tr" lang="my">${esc(x.m)}</div>
-      ${src ? `<div class="say-src">— <span class="zh">${src}</span></div>` : ''}</div>`;
+      ${src ? `<div class="say-foot"><span class="say-src zh">${src}</span></div>` : ''}</div>`;
+  }
+  // tap on the box: the full card of this saying in Tools › 名言 / 俗语 (or, if the tool does not have it, the topic list)
+  function sayingOpen() {
+    const x = sayingOfDay(); if (!x) return;
+    const bare = s => s.replace(/[^\u4e00-\u9fff]/g, ''), z = bare(x.zh);
+    const tools = (x.t === '俗语' ? ['sayings', 'quotes'] : ['quotes', 'sayings']).map(id => (window.HSK_TOOLS || []).find(T => T.id === id));
+    Promise.all(tools.map(T => SAY[T.id].data() ? 0 : loadScript(T.groups[0].src))).then(() => {
+      for (const same of [y => y === z, y => y.length > 3 && z.includes(y)]) for (const T of tools) {
+        const i = SAY[T.id].data().findIndex(c => same(bare(c.zh)));
+        if (i >= 0) { syG[T.id] = SAY[T.id].data()[i].th ? 'th-' + SAY[T.id].data()[i].th : 'all'; go(`/tool/${T.id}/${i}`); return; }
+      }
+      go('/tool/quotes/g-th-study');
+    }, () => toast(t('ld_fail'), 'warn'));
   }
   // shared bits for Home + Me
   const ring = (pct, inner, cls = '') => { const r = 42, c = 2 * Math.PI * r; return `<div class="ring ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rt"/><circle cx="50" cy="50" r="${r}" class="rf" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pct / 100))}"/></svg><div class="ri">${inner}</div></div>`; };
@@ -581,8 +702,8 @@
     const NL = homeHsk ? nextLesson(SC) : null, nno = NL ? bookNo(NL) : 0, st = NL ? lessonState(SC, nno) : null;
     const useHsk = !!NL && homeHsk;
     const boxes = [];
-    if (!S.placement && ACC()) boxes.push(`<a class="trow tinted peach" href="#/placement">${WM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span></a>`);
-    boxes.push(`<a class="trow tinted sky" href="#/guide">${WM('导')}<span class="bubble">${I('explore')}</span><span class="ttx"><b>${t('guide_title')}</b><small>${t('guide_sub')}</small></span></a>`);
+    if (!S.placement && ACC()) boxes.push(`<a class="trow tinted peach" href="#/placement">${TWM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span><span class="go">${I('arrow_forward')}</span></a>`);
+    boxes.push(`<a class="trow tinted sky" href="#/guide">${TWM('导')}<span class="bubble">${I('explore')}</span><span class="ttx"><b>${t('guide_title')}</b><small>${t('guide_sub')}</small></span><span class="go">${I('arrow_forward')}</span></a>`);
     $app.innerHTML = `
       <div class="top">${brand()}
         <button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(S.settings.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button></div>
@@ -594,13 +715,12 @@
         <span class="tx"><b>${t('today_goal')} · ${multiG ? n(pct) + '%' : n(doneToday) + '/' + n(goal)}</b><small>${c.due ? t('home_due', { n: c.due }) : t('home_no_due')}</small></span>
         <span class="playbtn">${I('play_arrow', 'fill')}</span></a>
       ${useHsk ? '' : jadeCont()}
-      ${useHsk ? `<div class="section-t">${t('continue_l')}</div>
-      <a class="card cont sm" href="#/hsk/${SC}/lesson/${nno}" style="--b:${lvc.color};--bd:${lvc.deep}">${WM(lvc.ch)}
+      ${useHsk ? `<a class="card cont sm lvcard mt" href="#/hsk/${SC}/lesson/${nno}" style="--b:${lvc.color};--bd:${lvc.deep}">${LART(HSK_ART[SC])}
         <div class="cont-row"><div class="cont-main"><div class="cont-eb">HSK ${SC} · ${t('lesson_n', { n: nno })}</div>
           <div class="cont-zh zh">${esc(NL.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="cont-tr">${esc(lessonName(NL))}</div>`}</div>
           <span class="cont-go">${I('play_arrow', 'fill')}</span></div>
         <div class="cont-prog"><div class="mini-prog"><i style="width:${st.pct}%"></i></div><span>${st.pct}%</span></div></a>` : ''}
-      <div class="tgrid mt ${boxes.length === 1 ? 'one' : ''}">${boxes.join('')}</div>`;
+      <div class="tgrid mt one">${boxes.join('')}</div>`;
   }, 'home');
 
   // Home "continue" for the Chinese course (the HSK 3.0 book course is students-only)
@@ -615,8 +735,7 @@
     const P = D.plan.filter(p => jLesson(D, p.code));
     const p = P.find(x => !jLocked(D, x.code) && !jState(x.code, jLesson(D, x.code)).passed) || P[P.length - 1];
     const L = jLesson(D, p.code), st = jState(p.code, L);
-    return `<div class="section-t">${t('continue_l')}</div>
-      <a class="card cont sm" href="#/jade/${lv}/${p.code}" style="--b:#2f9a70;--bd:#17664a">${WM('学')}
+    return `<a class="card cont sm lvcard mt" href="#/jade/${lv}/${p.code}" style="${jcolCss(lv)}">${LART('l' + lv)}
         <div class="cont-row"><div class="cont-main"><div class="cont-eb">${t('jd_title')} · ${p.test ? t('jd_test') : p.review ? t('jd_review') : t('lesson_n', { n: +p.code.slice(3) })}</div>
           <div class="cont-zh zh">${esc(p.zh)}</div>${S.settings.lang === 'zh' ? '' : `<div class="cont-tr">${esc(p.my)}</div>`}</div>
           <span class="cont-go">${I('play_arrow', 'fill')}</span></div>
@@ -638,6 +757,19 @@
     { lv: 8, id: '8', n: 5600, color: '#474E66', deep: '#2E3346', ch: '八' },
     { lv: 9, id: '9', n: 5600, color: '#383A4F', deep: '#222333', ch: '九' },
   ];
+  // our own course: one colour per level, the same as the printed coursebooks (project doc book-cover.md): [deep, main, light, pale]
+  const JCOL = [['#155A43', '#1F7A57', '#BFE2CF', '#DCEFE4'], ['#005385', '#006CA9', '#B3D6F4', '#D6E7F7'], ['#823126', '#A54436', '#F9C6BB', '#FCDFD9'],
+    ['#5C3E78', '#785399', '#DECBEC', '#ECE2F3'], ['#6A4300', '#895900', '#ECCCA7', '#F5E2CE'], ['#005869', '#007387', '#A5DBE3', '#CFEAEE'],
+    ['#842A4D', '#A93B65', '#F8C4D2', '#FBDEE6'], ['#5D3A25', '#70462D', '#E6CDBF', '#F0E3DC'], ['#3E454E', '#4E5560', '#CED2D7', '#E3E5E8']];
+  const jcolCss = lv => `--b:${JCOL[lv - 1][1]};--bd:${JCOL[lv - 1][0]}`;
+  // inside a level the whole page takes its colour (style.css, html[data-jlv])
+  function jadeTheme(path) {
+    const m = path.match(/^\/jade\/([1-9])(\/|$)/), el = document.documentElement;
+    if (!m) { if (el.dataset.jlv) { delete el.dataset.jlv; ['deep', 'main', 'light', 'pale'].forEach(k => el.style.removeProperty('--lv-' + k)); } return; }
+    if (el.dataset.jlv === m[1]) return;
+    el.dataset.jlv = m[1];
+    ['deep', 'main', 'light', 'pale'].forEach((k, i) => el.style.setProperty('--lv-' + k, JCOL[m[1] - 1][i]));
+  }
   // levels that have content in the app (HSK 2: lessons only, filled step by step)
   const READY = Object.fromEntries(dataLevels().map(k => [k, true]));
   const lvDone = lv => (LEVEL_INFO[lv] || {}).ready || 0;
@@ -658,26 +790,25 @@
   route('/learn', () => {
     setScope(1);
     const row = (href, act, ch, b, bd, title, sub, locked) => `<a class="lvrow crsrow ${locked ? 'locked' : ''}" ${href ? `href="${href}"` : `data-act="${act}"`} style="--b:${b};--bd:${bd}">
-        <span class="wm" aria-hidden="true">${ch}</span><span class="lvnum zh">${ch}</span>
-        <span class="lvtx"><b>${title}</b><span>${sub}</span></span><span class="go">${I(locked ? 'lock' : 'arrow_forward')}</span></a>`;
+        ${WM(ch)}${ch === '学' ? CLOGO(0) : `<span class="lvnum zh">${ch}</span>`}
+        <span class="lvtx"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="go">${I(locked ? 'lock' : 'arrow_forward')}</span></a>`;
     const open = hskOpen();
     $app.innerHTML = `
       <div class="page-title"><h1>${t('crs_title')}</h1></div>
       <p class="muted" style="margin:-8px 2px 16px">${t('crs_sub')}</p>
       <div class="lvlist">
-        ${row('#/jade', '', '学', '#2f9a70', '#17664a', t('jd_title'), t('jd_card_sub'), false)}
+        ${row('#/jade', '', '学', '#2f9a70', '#17664a', t('jd_title'), '', false)}
         ${row(open ? '#/hsk' : '', 'hsk_locked', '书', '#8a6a3c', '#5e4524', t('crs_hsk'), t(open ? 'crs_hsk_sub' : 'hsk_students_only'), !open)}
       </div>`;
   }, 'learn');
   route('/jade', () => {
     const lvRow = L => { const ok = JADE_LEVELS.includes(L.lv);
-      return `<a class="lvrow ${ok ? '' : 'locked'}" ${ok ? `href="#/jade/${L.lv}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
-        <span class="wm" aria-hidden="true">${L.ch}</span><span class="lvnum zh">${L.ch}</span>
+      return `<a class="lvrow ${ok ? '' : 'locked'}" ${ok ? `href="#/jade/${L.lv}"` : 'data-act="soon"'} style="${jcolCss(L.lv)}">
+        ${WM(L.ch)}${CLOGO(L.lv)}
         <span class="lvtx"><b>${t('jd_level', { n: L.lv })}${ok ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${L.n.toLocaleString('en')} words · ${[20, 20, 20, 40, 40, 40, 50, 50, 50][L.lv - 1]} lessons</span></span>
         <span class="go">${I(ok ? 'arrow_forward' : 'lock')}</span></a>`; };
     const seen = new Set(), lv = LEVELS.filter(L => !seen.has(L.lv) && seen.add(L.lv));
     $app.innerHTML = `${header(t('jd_title'), '#/learn')}
-      <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('jd_list_sub')}</p>
       <div class="lvlist">${lv.map(lvRow).join('')}</div>`;
   }, 'learn');
   route('/hsk', () => {
@@ -687,7 +818,7 @@
       const ready = lvReady(L);
       return `<a class="book ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : `data-act="soon"`} style="--b:${L.color};--bd:${L.deep}">
         <span class="book-tab">${ready ? I('folder_open', 'fill') : I('lock')}</span>
-        <span class="wm" aria-hidden="true">${L.ch}</span>
+        ${WM(L.ch)}
         <span class="book-hsk">HSK</span><span class="book-lv">${L.id}${L.ab ? '<small>A+B</small>' : ''}</span>
         <span class="book-sub">${lvInfo(L)}</span>
         ${ready ? '' : `<span class="book-meta">${t('coming_soon')}</span>`}
@@ -697,7 +828,7 @@
     const lvRow = L => {
       const ready = lvReady(L);
       return `<a class="lvrow ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
-        <span class="wm" aria-hidden="true">${L.ch}</span>
+        ${WM(L.ch)}
         <span class="lvnum zh">${L.ch}</span>
         <span class="lvtx"><b>HSK ${lvName(L)}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${lvInfo(L)}</span></span>
         <span class="go">${I(ready && !(GUEST && !OPEN_ALL && L.lv !== 1) ? 'arrow_forward' : 'lock')}</span></a>`;
@@ -836,9 +967,9 @@
     const pl = SC >= 2 && !ACC() && !GUEST, pr = (html, on) => on && pl ? html.replace('<a class="card row-link', '<a class="card row-link plocked').replace(go_, `<span class="crown">${I('workspace_premium', 'fill')}</span>`) : html;
     $app.innerHTML = `
       ${header('HSK ' + SC, '#/hsk')}
-      <div class="card hero-book" style="${lvColor()}">${WM(L.ch)}
+      <div class="card hero-book lvcard" style="${lvColor()}">${LART(HSK_ART[SC])}
         <div style="font-size:12px;opacity:.85;letter-spacing:.1em;font-weight:800">HSK ${SC} · 2025 SYLLABUS</div>
-        <div class="zh" style="font-size:${SC === 1 ? 38 : 34}px;font-weight:900;margin:6px 0">${LV_HERO[SC] || ''}</div>
+        <div class="zh" style="font-size:28px;line-height:1.35;font-weight:900;margin:6px 0">${LV_HERO[SC] || ''}</div>
         <div>${SC === 1 ? t('course_meta', { a: WORDS.length, b: WORDS.length * 2 }) : t('h2_meta', { n: LV_BOOKN[SC] || WORDS.length, l: lvTotal(SC) })}</div>
       </div>
       <div class="section-t">${t('modules')}</div>
@@ -909,6 +1040,9 @@
       <div class="card lessonlist">${LESSONS.map(lessonRow).join('')}</div>`;
   }, 'learn');
 
+  // words answered wrong and not remembered yet, the hardest first (all courses)
+  const weakWords = () => Object.keys(S.cards).map(k => [BY_KEY[k], S.cards[k]]).filter(([w, c]) => w && c.wrong > 0 && c.box < KNOWN_BOX).sort((a, b) => (b[1].wrong - b[1].right / 2) - (a[1].wrong - a[1].right / 2) || (b[1].last || '').localeCompare(a[1].last || '')).map(x => x[0]);
+
   /* ================= STUDY (flashcards) ================= */
   let session = null;
   function buildSession(mode, q = {}) {
@@ -919,6 +1053,7 @@
     let ids;
     if (mode === 'review') ids = due;
     else if (mode === 'new') ids = fresh.slice(0, 10);
+    else if (mode === 'weak') ids = weakWords().slice(0, 20).map(w => w.id);
     else if (mode === 'saved') ids = WORDS.filter(w => S.saved.includes(wk(w))).map(w => w.id);
     else if (mode === 'lesson') { const L = LESSONS.find(x => x.n === +q.l) || LESSONS[0]; ids = L.ids.slice(); }
     else if (mode === 'random') ids = shuffle(WORDS.map(w => w.id)).slice(0, 20);
@@ -944,7 +1079,7 @@
     const w = BY_ID[s.ids[s.i]];
     const saved = S.saved.includes(wk(w));
     const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
-    const titles = { quest: 's_quest', new: 's_new', review: 's_review', saved: 's_saved', random: 'random_words', az: 'az_order' };
+    const titles = { weak: 'mw_t', quest: 's_quest', new: 's_new', review: 's_review', saved: 's_saved', random: 'random_words', az: 'az_order' };
     const sL = LESSONS.find(x => x.n === s.l);
     const ttl = s.mode === 'lesson' ? (sL ? (!SCALL() && SC > 1 ? 'HSK ' + SC + ' · ' : '') + lessonLabel(sL) : '') : t(titles[s.mode] || 'fc');
     $app.innerHTML = `
@@ -958,14 +1093,14 @@
         </div>
         <div class="center"><button class="linkbtn" data-act="grade" data-g="known">${t('already_known')}</button></div>`
       : `<div class="hint">${t('tap_card')}</div>`}`;
-    if (!s.flipped && S.settings.autoplay) speak(w.hz);
+    if (!s.flipped && S.settings.autoplay) speak(w.hz, 1, w.py);
   }
   const STAR = w => w && w.extra ? `<sup class="star" title="${t('extra_word_sub', { lv: String(w.lv || 1) })}">*</sup>` : '';
   function frontHtml(w) {
-    return `<div class="card fc" data-act="flip">${WM(w.hz.slice(0, 1))}
+    return `<div class="card fc" data-act="flip">${WM('云')}
       <span class="tag no">${esc(wPlace(w))}</span>
       <div class="big">${esc(w.hz)}${STAR(w)}</div>${pyHtml(w)}
-      <button class="round" data-act="speak" data-text="${esc(w.hz)}" aria-label="audio">${I('volume_up')}</button>
+      <button class="round" data-act="speak" data-text="${esc(w.hz)}" data-who="${esc(w.py)}" aria-label="audio">${I('volume_up')}</button>
       <a class="pill mt" href="#/write/${w.id}" data-stop="1">${I('draw')} ${t('write_it').replace('✎ ', '')}</a>
     </div>`;
   }
@@ -973,7 +1108,7 @@
     return `<div class="card fc back">
       <div class="head"><div class="hz">${esc(w.hz)}${STAR(w)}</div>
         <div style="flex:1"><div style="font-size:18px">${esc(w.py)}</div><div class="muted" style="font-size:12px">${[w.posMy, w.pos !== w.posMy ? w.pos : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
-        <button class="round sm" data-act="speak" data-text="${esc(w.hz)}">${I('volume_up')}</button></div>
+        <button class="round sm" data-act="speak" data-text="${esc(w.hz)}" data-who="${esc(w.py)}">${I('volume_up')}</button></div>
       <div class="meaning">${esc(w.my)}</div><div class="en">${esc(w.en)}</div>
       <div class="section-t" style="margin-top:16px">${t('examples')}</div>
       ${w.ex.map(exHtml).join('')}
@@ -1000,7 +1135,7 @@
   const matchQ = (w, q) => { if (!q) return true; const qp = plain(q); return w.hz.includes(q) || (qp && w.pyPlain.replace(/v/g, 'u').includes(qp)) || w.en.toLowerCase().includes(q) || w.my.includes(q); };
   const wordRows = (list, emptyMsg, showLevel) => `<div class="card" style="padding:4px 14px"><div class="words">
       ${list.length ? list.map(w => `<a class="wrow" href="#/word/${w.id}"><span class="hz">${esc(w.hz)}${STAR(w)}</span>
-        <span class="mid"><span class="py">${esc(w.py)}${showLevel ? ` · <span class="lvtag">${w.real ? t('jd_real_tag') : 'HSK ' + w.level}</span>` : ''}</span><div class="mm">${esc(w.my)}</div><div class="en">${esc(w.en)}</div></span>
+        <span class="mid"><span class="py">${esc(w.py)}${showLevel ? ` · <span class="lvtag">${w.real ? t('jd_real_tag') : w.jade ? t('jd_title') + ' ' + t('jd_level', { n: w.lv }) : 'HSK ' + (w.level || w.lv)}</span>` : ''}</span><div class="mm">${esc(w.my)}</div><div class="en">${esc(w.en)}</div></span>
         ${w.lessons ? `<span class="lnums" title="${t('lesson_n', { n: w.lessons.join(', ') })}">${w.lessons.map(x => `<i>${n(x)}</i>`).join('')}</span>` : ''}${w.extra ? `<span class="xbadge" title="${t('extra_word_sub', { lv: String(w.lv) })}">${t('extra_word')}</span>` : ''}
         <span class="dot ${status(w.id)}"></span></a>`).join('') : `<div class="empty">${emptyMsg}</div>`}
     </div></div>`;
@@ -1052,7 +1187,7 @@
       const lv = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
       $app.innerHTML = `
         ${header(t('dict'), '#/')}
-        <div class="card dark" style="margin-bottom:14px">${WM('典')}<div style="font-weight:800;font-size:18px">${t('dict_all')}</div><div class="sub" style="font-size:13.5px">${t('dict_all_sub', { n: DICT.length })}</div></div>
+        <div class="card lvcard" style="margin-bottom:14px;--b:#1F7A57;--bd:#155A43">${LART('jade')}<div style="font-weight:800;font-size:18px">${t('dict_all')}</div><div class="sub" style="font-size:13.5px">${t('dict_all_sub', { n: DICT.length })}</div></div>
         <div class="searchbox">${I('search')}<input class="search" id="dq" placeholder="${t('search_ph')}" value="${esc(dictQuery)}" autocomplete="off"></div>
         ${dropdown('dlevel', lv.map(k => [k, k ? 'HSK ' + k : t('f_all'), !(!k || DICT.some(w => w.level === k))]), dictLevel)}
         <div id="sres">${results()}</div>`;
@@ -1061,10 +1196,26 @@
     draw();
   }, 'explore');
   route('/words', () => go('/dict'), null);
+  // saved things by kind: words, then every tool that has a bookmark button. #/saved?sc=N (from a course page) = only that level's words
+  const MARK_TOOLS = ['idioms', 'sayings', 'quotes', 'slang', 'poems', 'twisters', 'measure', 'polyphone', 'redup', 'jinfan', 'radicals'];
+  const markRow = ([k, v]) => { const c = k.indexOf(':'); return `<a class="wrow" href="#/tool/${k.slice(0, c)}/${k.slice(c + 1).split('/').map(x => /%[0-9A-F]{2}/i.test(x) ? x : encodeURIComponent(x)).join('/')}"><span class="mid"><span class="mkz zh">${esc(v[1])}</span><span class="py">${esc(v[2])}</span><div class="mm">${esc(v[3])}</div></span></a>`; };
+  const savedWords = () => S.saved.map(k => BY_KEY[k]).filter(Boolean).reverse();
   route('/saved', (q) => {
     if (q.sc) setScope(q.sc);
-    const list = S.saved.map(k => BY_KEY[k]).filter(w => w && (SC === 'all' || (SC === 'jade' ? w.jade : w.lv === SC && !w.jade)));
-    $app.innerHTML = `${header(t('saved_title') + scTitle(), scBack())}<div class="muted" style="font-size:12.5px;margin:0 4px 8px">${t('n_words', { n: list.length })}</div>${wordRows(list, t('save_hint', { i: I('bookmark', 'inl') }), false)}`;
+    if (SC !== 'all') {
+      const list = S.saved.map(k => BY_KEY[k]).filter(w => w && (SC === 'jade' ? w.jade : w.lv === SC && !w.jade));
+      $app.innerHTML = `${header(t('saved_title') + scTitle(), scBack())}<div class="muted" style="font-size:12.5px;margin:0 4px 8px">${t('n_words', { n: list.length })}</div>${wordRows(list, t('save_hint', { i: I('bookmark', 'inl') }), false)}`;
+      return;
+    }
+    const words = savedWords(), name = id => { const T = (window.HSK_TOOLS || []).find(x => x.id === id); return T ? toolName(T) : id; };
+    const G = [['words', t('sv_words'), words.length, () => wordRows(words, '', true)]].concat(MARK_TOOLS.map(id => { const L = marksOf(id); return [id, name(id), L.length, () => `<div class="card" style="padding:4px 14px"><div class="words">${L.map(markRow).join('')}</div></div>`]; }))
+      .filter(g => g[2] || ['words', 'idioms', 'sayings', 'quotes'].includes(g[0]));
+    const cur = G.some(g => g[0] === q.c) ? q.c : 'all', all = G.reduce((a, g) => a + g[2], 0);
+    const chip = (id, nm, c) => `<a class="chip ${cur === id ? 'on' : ''}" href="#/saved?sc=all&c=${id}" data-act="svcat">${nm} <b>${n(c)}</b></a>`;
+    const show = G.filter(g => g[2] && (cur === 'all' || cur === g[0]));
+    $app.innerHTML = `${header(t('sv_title'), '#/explore')}
+      <div class="chips svchips">${chip('all', t('f_all'), all)}${G.map(g => chip(g[0], g[0] === 'words' ? g[1] : `<span class="zh">${esc((window.HSK_TOOLS.find(T => T.id === g[0]) || {}).zh || g[0])}</span>`, g[2])).join('')}</div>
+      ${show.map(g => `${cur === 'all' ? `<div class="section-t cysec">${g[1]} · ${n(g[2])}</div>` : '<div style="height:12px"></div>'}${g[3]()}`).join('') || `<div class="card empty mt">${t('sv_none', { i: I('bookmark', 'inl') })}</div>`}`;
   }, 'learn');
 
   /* ================= WORD DETAIL ================= */
@@ -1076,7 +1227,7 @@
       ${header(`${esc(wPlace(w))}${w.real ? ` <span class="xbadge">${t('jd_real_tag')}</span>` : ''}${w.extra ? ` <span class="xbadge">${t('extra_word')}</span>` : ''}`, '#/hsk/' + w.lv + '/words', `<button class="iconbtn ${saved ? 'on' : ''}" data-act="save" data-id="${w.id}">${I('bookmark', saved ? 'fill' : '')}</button>`)}
       ${w.warn ? `<div class="tip warn mt">${I('error')}<span>${t('jd_rude')}</span></div>` : ''}
       ${backHtml(w)}
-      <div class="grid2 mt"><a class="btn ghost" href="#/write/${w.id}">${I('draw')} ${t('write_btn').replace('✎ ', '')}</a><button class="btn ghost" data-act="speak" data-text="${esc(w.hz)}">${I('volume_up')} ${t('listen_btn').replace('🔊 ', '')}</button></div>
+      <div class="grid2 mt"><a class="btn ghost" href="#/write/${w.id}">${I('draw')} ${t('write_btn').replace('✎ ', '')}</a><button class="btn ghost" data-act="speak" data-text="${esc(w.hz)}" data-who="${esc(w.py)}">${I('volume_up')} ${t('listen_btn').replace('🔊 ', '')}</button></div>
       <div class="center mt"><span class="tag ${st === 'known' ? 'good' : ''}">${t('st_' + st)}</span></div>
       <div class="grid2 mt">
         ${wi > 0 ? `<a class="btn ghost" href="#/word/${LW[wi - 1].id}">${t('prev')}</a>` : '<span></span>'}
@@ -1098,7 +1249,7 @@
     $app.innerHTML = `
       ${header(t('quiz') + scTitle(), scBack())}
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
-        <div><div class="section-t" style="margin:0">XP</div><div style="font-size:26px;font-weight:800">${n(S.xp)}</div></div>
+        <div><div class="section-t" style="margin:0">${t('ink')}</div><div style="font-size:26px;font-weight:800">${n(S.xp)}</div></div>
         <div class="center"><div class="section-t" style="margin:0">${t('best')}</div><div style="font-size:26px;font-weight:800">${n(S.quizBest)}/${n(10)}</div></div></div></div>
       ${quizPool === 'lesson' ? `<div class="card tinted mint mt" style="font-size:14px">${I('checklist')} ${t('q_lesson_all')}</div>` : `<div class="section-t">${t('q_types')}</div>
       <div class="checks">${QTYPES.map(k => `<label class="check ${quizTypes.includes(k) ? 'on' : ''}" data-act="qtype" data-k="${k}">${I(quizTypes.includes(k) ? 'check_circle' : 'radio_button_unchecked', quizTypes.includes(k) ? 'fill' : '')}<span><b>${t('q_' + k)}</b><br><span class="muted" style="font-size:12.5px">${t('qs_' + k)}</span></span></label>`).join('')}</div>`}
@@ -1147,9 +1298,9 @@
     const q = qz.qs[qz.i], w = q.w;
     let prompt = '', body = '';
     if (q.type === 'meaning' || q.type === 'pinyin' || q.type === 'type') {
-      prompt = `<div class="big">${esc(w.hz)}${STAR(w)}</div>${q.type === 'meaning' && S.settings.showPinyin ? `<div class="muted">${esc(w.py)}</div>` : ''}${q.type === 'type' ? `<div class="muted">${esc(w.my)}</div>` : ''}<div class="mt"><button class="round sm" data-act="speak" data-text="${esc(w.hz)}">${I('volume_up')}</button></div>`;
+      prompt = `<div class="big">${esc(w.hz)}${STAR(w)}</div>${q.type === 'meaning' && S.settings.showPinyin ? `<div class="muted">${esc(w.py)}</div>` : ''}${q.type === 'type' ? `<div class="muted">${esc(w.my)}</div>` : ''}<div class="mt"><button class="round sm" data-act="speak" data-text="${esc(w.hz)}" data-who="${esc(w.py)}">${I('volume_up')}</button></div>`;
     } else if (q.type === 'reverse') prompt = `<div class="mmq">${esc(meaning(w))}</div>`;
-    else if (q.type === 'listen') prompt = `<button class="round" data-act="speak" data-text="${esc(w.hz)}" style="width:84px;height:84px">${I('volume_up')}</button><div class="muted mt">${t('replay_hint')}</div>`;
+    else if (q.type === 'listen') prompt = `<button class="round" data-act="speak" data-text="${esc(w.hz)}" data-who="${esc(w.py)}" style="width:84px;height:84px">${I('volume_up')}</button><div class="muted mt">${t('replay_hint')}</div>`;
     else if (q.type === 'sentence') prompt = `<div class="sent">${esc(q.e.zh).split(esc(w.hz)).join('<b style="color:var(--accent)">＿＿</b>')}</div><div class="muted mt">${esc(q.e.my)}</div>`;
     if (q.type === 'type') {
       body = `<input class="typein mt" id="typein" placeholder="nihao" autocomplete="off" autocapitalize="off" spellcheck="false" ${qz.answered ? 'disabled' : ''} value="${qz.answered ? esc(qz.typed || '') : ''}">
@@ -1172,7 +1323,7 @@
       <div class="toprog"><i style="width:${qz.rev && qz.i >= qz.firstN ? 100 : qz.i / qz.qs.length * 100}%"></i></div>
       ${qz.rev && qz.i >= qz.firstN && !qz.answered && qz.i === qz.firstN ? `<div class="fixnote">${I('replay')} ${t('rv_fix_tx')}</div>` : ''}
       <div class="card q-prompt">${WM('考')}<div class="lab">${t('l_' + q.type)}</div>${prompt}</div>${body}${fb}`;
-    if (!qz.answered && q.type === 'listen') setTimeout(() => speak(w.hz), 250);
+    if (!qz.answered && q.type === 'listen') setTimeout(() => speak(w.hz, 1, w.py), 250);
     const ti = document.getElementById('typein');
     if (ti && !qz.answered) { ti.focus(); ti.addEventListener('keydown', e => { if (e.key === 'Enter') answerQ(ti.value); }); }
   }
@@ -1186,7 +1337,7 @@
     if (ok && first) qz.score++; else if (!ok && first) qz.wrong.push(q.w.id);
     if (!ok && qz.rev) (qz.redo = qz.redo || []).push({ id: q.w.id, type: q.type });
     { const qc = card(q.w.id); if (!ok && qc) { qc.due = today(); qc.box = Math.min(qc.box, 1); save(); } }
-    if (ok) speak(q.w.hz);
+    if (ok) speak(q.w.hz, 1, q.w.py);
     drawQ(q.type === 'type' ? null : +val);
   }
   // result buttons. Lesson path: full marks → next + home; half or more → again + next + home; under half → again + home.
@@ -1207,7 +1358,7 @@
     save();
     $app.innerHTML = `
       ${header(t('result'), '#/quiz')}
-      <div class="card score"><div class="num">${n(qz.score)}<span class="muted" style="font-size:28px">/${n(qz.rev ? qz.firstN : qz.qs.length)}</span></div><div class="muted">+${n(xp)} XP</div></div>
+      <div class="card score"><div class="num">${n(qz.score)}<span class="muted" style="font-size:28px">/${n(qz.rev ? qz.firstN : qz.qs.length)}</span></div><div class="muted">+${n(xp)} ${t('ink')}</div></div>
       ${qz.wrong.length ? `<div class="section-t">${t('wrong_words')}</div>
         <div class="card" style="padding:4px 14px"><div class="words">${qz.wrong.map(id => { const w = BY_ID[id]; return `<a class="wrow" href="#/word/${id}"><span class="hz">${esc(w.hz)}</span><span class="mid"><span class="py">${esc(w.py)}</span><div class="mm">${esc(w.my)}</div></span></a>`; }).join('')}</div></div>` : ''}
       ${qz.rev ? `<a class="btn block mt" href="${qz.rev.href}" data-replace="1">${I('arrow_forward')} ${t('rv_next')}</a>`
@@ -1359,8 +1510,8 @@
         bonus: LBONUS[L.n] ? `${LBONUS[L.n].title} · ${LBONUS[L.n].titleMy}` : ''
       };
       $app.innerHTML = `${header((CUR > 1 ? 'HSK ' + CUR + ' · ' : '') + t('lesson_n', { n: L.n }), '#/hsk/' + CUR + '/lessons')}
-        <div class="card hero-book lhero" style="${lvColor()}">${WM(['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'][L.n - 1])}
-          <div class="zh" style="font-size:30px;font-weight:900">${esc(L.zh)}</div>
+        <div class="card hero-book lhero lvcard" style="${lvColor()}">${LART(HSK_ART[CUR])}
+          <div class="zh" style="font-size:26px;line-height:1.35;font-weight:900">${esc(L.zh)}</div>
           ${S.settings.lang === 'zh' ? '' : `<div style="opacity:.92">${esc(lessonName(L))}</div>`}</div>
         <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
         <div class="list mt">${LPARTS.filter(([k]) => has(k)).map(([k, ic, ch, tint]) => `<a class="card row-link tinted ${tint}" href="#/hsk/${CUR}/lesson/${L.n}/${k}">${WM(ch)}<div class="bubble">${I(ic)}</div><div class="tx"><b>${partLabel(k)}</b><span>${esc(sub[k])}</span></div>${go_}</a>`).join('')}</div>`;
@@ -1601,17 +1752,16 @@
     if (!jadeNeed(lv)) return;
     const D = jadeD(lv);
     $app.innerHTML = `${header(t('jd_title') + ' · ' + t('jd_level', { n: lv }), '#/jade')}
-      <p class="muted" style="margin:0 4px 12px;font-size:13.5px">${t('jd_list_sub')}</p>
       <div class="lessonlist">${D.plan.map((p, k) => {
         const L = jLesson(D, p.code), ok = !!L, lk = ok && jLocked(D, p.code), open = ok && !lk, st = ok ? jState(p.code, L) : null;
         const ph = p.part && (k === 0 || D.plan[k - 1].part !== p.part) ? `<div class="section-h" style="margin:${k ? 18 : 4}px 2px 8px">${esc(t('jd_level', { n: p.part }))}</div>` : '';
         const num = p.test ? I('emoji_events') : p.review ? I('replay') : n(+p.code.slice(3));
         return `${ph}<a class="lessonrow ${ok ? '' : 'dim'} ${ok && !open ? 'locked' : ''}" ${open ? `href="#/jade/${lv}/${p.code}"` : `data-act="${ok ? 'lesson_locked' : 'soon'}"`}>
           <span class="lnum">${num}</span>
-          <span class="ltx"><b class="zh">${esc(p.zh)}</b>${S.settings.lang === 'zh' ? '' : `<span class="ltr">${esc(p.my)}</span>`}
-          ${ok ? `<span class="lprog"><span class="mini-prog"><i style="width:${st.pct}%"></i></span><em>${st.pct}%</em></span>` : `<span>${t('coming_soon')}</span>`}</span>
+          <span class="ltx"><b class="zh">${esc(p.zh)}</b></span>
+          ${ok ? `<span class="lprog side"><span class="mini-prog"><i style="width:${st.pct}%"></i></span><em>${st.pct}%</em></span>` : `<span class="muted" style="font-size:12.5px">${t('coming_soon')}</span>`}
           ${open ? I('chevron_right') : I('lock')}</a>`;
-      }).join('')}</div>`;
+      }).join('')}</div>${joLine(lv)}`;
   }, 'learn');
   const JPARTS = [['vocab', 'translate', '词', 'lav'], ['text', 'menu_book', '课', 'sky'], ['grammar', 'lightbulb', '法', 'butter'], ['talk', 'forum', '说', 'peach'], ['hanzi', 'draw', '写', 'rose'], ['practice', 'edit_note', '练', 'mint'], ['book', 'auto_stories', '书', 'lav']];
   let jx = null, jxShowPy = true, jxShowTr = true;
@@ -1641,23 +1791,13 @@
     if (jx && jx.code !== code) jx = null;
     const title = L.test ? t('jd_test') : L.review ? t('jd_review') : t('lesson_n', { n: +code.slice(3) });
     if (!part) {
-      const best = (S.jadeBest || {})[code];
-      const sub = {
-        vocab: t('n_words', { n: L.words.length }) + (L.star && L.star.length ? ' · ★' + n(L.star.length) : ''),
-        text: t('jd_text_n', { n: L.texts.length }),
-        grammar: L.grammar.map(g => g.t.split(' — ')[0]).join(' · '),
-        talk: t('jd_talk_sub'),
-        hanzi: (L.hanzi || []).map(h => h.ch).join(' '),
-        practice: t('l_practice_n', { n: L.exercises.length }) + (best != null ? ' · ' + t('l_best', { n: best }) : ''),
-        book: t('l_book_sub')
-      };
       const intro = L.intro ? `<div class="card mt">${WM('拼')}<p class="muted" style="margin:0;font-size:14px;line-height:1.7">${esc(L.intro.more)}</p>${jPinyinBtn()}</div>` : '';
       $app.innerHTML = `${header(t('jd_title') + ' · ' + title, '#/jade/' + lv)}
-        <div class="card hero-book lhero jadehero">${WM('学')}
-          <div class="zh" style="font-size:30px;font-weight:900">${esc(L.zh)}</div>
+        <div class="card hero-book lhero lvcard" style="${jcolCss(lv)}">${LART('l' + lv)}
+          <div class="zh" style="font-size:26px;line-height:1.35;font-weight:900">${esc(L.zh)}</div>
           <div style="opacity:.92">${esc(L.py)}</div>${L.mm && S.settings.lang !== 'zh' ? `<div style="opacity:.92;font-size:14.5px;margin-top:4px">${esc(L.mm)}</div>` : ''}</div>
         <div class="card mt"><div class="section-t" style="margin:0 0 6px">${I('flag')} ${t('l_goals')}</div><ul class="goals">${(L.goals || [L.cando]).map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
-        <div class="list mt">${JPARTS.filter(([k]) => has(k)).map(([k, ic, ch, tint]) => `<a class="card row-link tinted ${tint}" href="${base}/${k}">${WM(ch)}<div class="bubble">${I(ic)}</div><div class="tx"><b>${t(k === 'talk' ? 'jd_talk' : 'l_' + k)}</b><span>${esc(sub[k])}</span></div>${go_}</a>`).join('')}</div>
+        <div class="list mt">${JPARTS.filter(([k]) => has(k)).map(([k, ic, ch, tint]) => `<a class="card row-link tinted ${tint}" href="${base}/${k}">${WM(ch)}<div class="bubble">${I(ic)}</div><div class="tx"><b>${t(k === 'talk' ? 'jd_talk' : 'l_' + k)}</b></div>${go_}</a>`).join('')}</div>
         ${intro}`;
       return;
     }
@@ -1668,20 +1808,20 @@
     const toggles = `<div class="ltoggles"><button class="chip ${jxShowPy ? 'on' : ''}" data-act="jpy">Pinyin</button>${S.settings.lang === 'zh' ? '' : `<button class="chip ${jxShowTr ? 'on' : ''}" data-act="jtr">${t('l_tr')}</button>`}</div>`;
     let body = '';
     if (part === 'vocab') {
-      body = `<p class="muted vintro">${t('l_vocab_sub')}</p>${toggles}<div class="card dlg"><div class="vgrid">${L.words.map((v, i) => `<div class="vcard" data-act="speak" data-text="${esc(v.hz)}">
+      body = `<p class="muted vintro">${t('l_vocab_sub')}</p>${toggles}<div class="card dlg"><div class="vgrid">${L.words.map((v, i) => `<div class="vcard" data-act="speak" data-text="${esc(v.hz)}" data-who="${esc(v.py)}">
           <div class="vmain"><span class="vno">${lnum(i)}</span>
           <div class="vword"><div class="vpy">${esc(v.py)}</div><div class="vhz zh">${esc(v.hz)}</div></div>
           <div class="vmy"><span class="vpos">${esc(v.pos)}</span><div>${esc(v.my)}</div></div></div>
           <div class="vex" data-act="speak" data-text="${esc(v.ex.zh)}">${pyL(v.ex.py)}<div class="zh">${esc(v.ex.zh).split(esc(v.hz)).join(`<b>${esc(v.hz)}</b>`)}</div>${trL(v.ex.my)}</div></div>`).join('')}</div></div>
         ${L.star && L.star.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">★ ${t('jd_star')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_star_sub')}</p>
-          ${L.star.map(s => `<div class="prow" data-act="speak" data-text="${esc(s.hz)}"><span class="zh">${esc(s.hz)}</span><span class="muted">${esc(s.py)}</span><span>${esc(s.my)}</span></div>`).join('')}</div>` : ''}
+          ${L.star.map(s => `<div class="prow" data-act="speak" data-text="${esc(s.hz)}" data-who="${esc(s.py)}"><span class="zh">${esc(s.hz)}</span><span class="muted">${esc(s.py)}</span><span>${esc(s.my)}</span></div>`).join('')}</div>` : ''}
         <a class="btn block mt" href="${base}/text">${t('l_to_text')} ${I('arrow_forward')}</a>`;
     } else if (part === 'text') {
       const P = D.people || {};
       body = toggles + L.texts.map((T, i) => `<div class="card dlg" data-blk="j${i}">
           <div class="dlg-h"><b>${esc(T.title.split(' · ')[0])}</b><span class="muted">${esc(T.title.split(' · ')[1] || '')}</span><button class="trackbtn" data-act="jplay" data-i="${i}">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button></div>
           <p class="scene">${esc(T.scene)}</p>
-          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
+          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}" data-who="${esc(ln.sp)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
             <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.note ? `<div class="jb jbn">${T.note}</div>` : ''}</div>`).join('')
         + `<a class="btn block mt" href="${base}/${has('grammar') ? 'grammar' : 'practice'}">${t('next')} ${I('arrow_forward')}</a>`;
@@ -1699,19 +1839,19 @@
       const talkDlg = (L.talk || []).map((T, i) => `<div class="card dlg mt" data-blk="t${i}">
           <div class="dlg-h"><b>${esc(T.title)}</b>${T.lines.length ? `<button class="trackbtn" data-act="jplay" data-i="${i}" data-src="talk">${I('play_circle', 'fill')}<span>${t('l_play')}</span></button>` : ''}</div>
           ${T.note && !T.html ? `<p class="scene">${esc(T.note)}</p>` : ''}
-          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}">
+          ${T.lines.map(ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl ${ln.sp !== T.lines[0].sp ? 'r' : ''}" data-act="speak" data-text="${esc(ln.zh)}" data-who="${esc(ln.sp)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
             <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div>${trL(ln.my)}</div></div>`; }).join('')}${T.note && T.html ? `<div class="jb jbn">${T.note}</div>` : ''}${T.img ? `<img class="talkimg" src="${esc(T.img)}" alt="" loading="lazy">` : ''}</div>`).join('');
       body = toggles + (L.swap.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 8px">${I('swap_horiz')} ${t('jd_swap')}</div>
           ${L.swap.map(s => `<div class="exl" data-act="speak" data-text="${esc(s.b.split(' / ')[0])}">${I('volume_up')}<div><div class="zh dzh">${esc(s.a)} → ${esc(s.b)}</div>${s.my ? `<div class="dtr">${esc(s.my)}</div>` : ''}</div></div>`).join('')}</div>` : '')
         + (L.real && L.real.length ? `<div class="card mt"><div class="section-t" style="margin:0 0 4px">${I('forum')} ${t('jd_talk')}</div><p class="muted" style="font-size:13px;margin:0 0 8px">${t('jd_talk_note')}</p>
-          ${L.real.map(r => `<div class="exl" data-act="speak" data-text="${esc(r.zh.replace(/[（(][^）)]*[）)]/g, ''))}">${I('volume_up')}<div><b class="zh dzh">${esc(r.zh)}</b><div class="dtr">${esc(r.my)}</div></div></div>`).join('')}</div>` : '')
+          ${L.real.map(r => `<div class="exl" ${/[က-႟]/.test(r.zh) ? `>${I('info')}` : `data-act="speak" data-text="${esc(r.zh.replace(/[（(][^）)]*[）)]/g, ''))}">${I('volume_up')}`}<div><b class="zh dzh">${esc(r.zh)}</b><div class="dtr">${esc(r.my)}</div></div></div>`).join('')}</div>` : '')
         + (talkDlg ? `<div class="section-t" style="margin:18px 4px 0">${I('chat')} ${t('jd_talk_dlg')}</div>${L.talkIntro ? `<div class="jb jbn" style="margin:8px 4px 0">${L.talkIntro}</div>` : ''}${talkDlg}` : '')
         + (L.tip ? `<div class="tip mt">${I('record_voice_over')}<span><b>${t('jd_pron')}:</b> ${esc(L.tip)}</span></div>` : '')
         + `<a class="btn block mt" href="${base}/${has('hanzi') ? 'hanzi' : 'practice'}">${t(has('hanzi') ? 'l_hanzi' : 'l_practice')} ${I('arrow_forward')}</a>`;
     } else if (part === 'book') {
       const P = D.people || {}, B = Object.assign({ texts: L.texts.map(T => ({ t: T.title.split(' · ')[0], my: T.title.split(' · ')[1], lines: T.lines })), talks: (L.talk || []).filter(T => T.lines.length).map(T => ({ t: T.title, lines: T.lines })) }, L.book);
-      const bk = ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl" data-act="speak" data-text="${esc(ln.zh)}">
+      const bk = ln => { const p = P[ln.sp] || [ln.sp]; return `<div class="dl" data-act="speak" data-text="${esc(ln.zh)}" data-who="${esc(ln.sp)}">
             <div class="who"><span class="av">${esc(p[0].slice(-1))}</span><span class="nm zh">${esc(p[0])}</span></div>
             <div class="bub">${pyL(ln.py)}<div class="dzh zh">${esc(ln.zh)}</div><div class="dtr">${esc(ln.my)}</div></div></div>`; };
       body = `<p class="muted vintro">${t('l_book_intro')}</p><div class="ltoggles"><button class="chip ${jxShowPy ? 'on' : ''}" data-act="jpy">Pinyin</button></div>`
@@ -1812,7 +1952,7 @@
     const L = jxCur(); if (!L) return; const tk = btn && btn.dataset.src === 'talk', T = (tk ? L.talk : L.texts)[i], id = (tk ? 't' : 'j') + i;
     if (playing === id) { playing = null; stopAudio(); markJ(); return; }
     stopAudio(); playing = id; markJ();
-    for (let k = 0; k < T.lines.length; k++) { if (playing !== id) return; hiLine(id, k); await tts(T.lines[k].zh); }
+    for (let k = 0; k < T.lines.length; k++) { if (playing !== id) return; hiLine(id, k); await speak(T.lines[k].zh, 1, T.lines[k].sp); }
     hiLine(id, -1); if (playing === id) { playing = null; markJ(); }
   }
   function markJ() { document.querySelectorAll('[data-act=jplay]').forEach(b => { const on = (b.dataset.src === 'talk' ? 't' : 'j') + b.dataset.i === playing; b.classList.toggle('on', on); b.innerHTML = I(on ? 'stop_circle' : 'play_circle', 'fill') + `<span>${t(on ? 'l_stop' : 'l_play')}</span>`; }); }
@@ -1937,26 +2077,26 @@
 
   /* ================= EXPLORE ================= */
   // Tools page: short rows, two side by side (icon + name only)
-  const trow = (href, tint, icon, ch, title, locked = false) => { const g = !locked && !OPEN_ALL && (GUEST || !PREM()); return `<a class="trow tinted ${tint}${locked ? ' locked' : ''}${g ? ' glocked' : ''}" ${locked ? 'data-act="soon_tool"' : `href="${href}"`}>${WM(ch)}<span class="bubble">${I(icon)}${locked || g ? `<span class="tlock">${I('lock')}</span>` : ''}</span><b>${title}</b></a>`; };
+  const trow = (href, tint, icon, ch, title, locked = false) => { const g = !locked && !OPEN_ALL && (GUEST || !PREM()); return `<a class="trow tinted ${tint}${locked ? ' locked' : ''}${g ? ' glocked' : ''}" ${locked ? 'data-act="soon_tool"' : `href="${href}"`}>${TWM(ch)}<span class="bubble">${I(icon)}${locked || g ? `<span class="tlock">${I('lock')}</span>` : ''}</span><b>${title}</b>${locked ? '' : `<span class="go">${I('arrow_forward')}</span>`}</a>`; };
   route('/explore', () => {
     setScope('all');
     const tc = S.toolCourse === 'hsk' ? 'hsk' : S.toolCourse === 'jade' ? 'jade' : (S.lastCourse === 'hsk' && hskOpen() ? 'hsk' : 'jade');
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('find_new')}</div><h1>${t('explore')}</h1></div>
         <a class="iconbtn" style="background:var(--t-lav);color:var(--c-lav);border-color:transparent" href="#/progress">${I('insights')}</a></div>
-      <div class="tgrid">
+      <div class="tgrid one">
         ${trow('#/dict', 'teal', 'dictionary', '典', t('dict'))}
-        ${trow('#/saved?sc=all', 'butter', 'bookmark', '藏', t('saved_title'))}
+        ${trow('#/saved?sc=all', 'butter', 'bookmark', '藏', t('sv_title'))}
       </div>
       <div class="seg mt" style="display:flex;margin:18px 0 6px">
         <button style="flex:1" class="${tc === 'jade' ? 'on' : ''}" data-act="tcourse" data-v="jade">${I('school')} ${t('jd_title')}</button>
         <button style="flex:1" class="${tc === 'hsk' ? 'on' : ''}" data-act="tcourse" data-v="hsk">${I(hskOpen() ? 'menu_book' : 'lock')} HSK 3.0</button></div>
       <div class="section-t">${t('tools_practice')}</div>
-      ${tc === 'jade' ? `<div class="tgrid">
+      ${tc === 'jade' ? `<div class="tgrid one">
         ${trow('#/write?sc=jade', 'rose', 'draw', '写', t('write'))}
         ${trow('#/quiz?sc=jade', 'mint', 'quiz', '考', t('quiz'))}
         ${trow('#/listen?sc=jade', 'sky', 'headphones', '听', t('listen_t'))}
-      </div><p class="muted" style="font-size:13px;margin:8px 4px 0">${t('jd_tools_sub')}</p>` : `<div class="tgrid">
+      </div><p class="muted" style="font-size:13px;margin:8px 4px 0">${t('jd_tools_sub')}</p>` : `<div class="tgrid one">
         ${trow('#/write?sc=all', 'rose', 'draw', '写', t('write'))}
         ${trow('#/placement', 'peach', 'stairs', '测', t('pt_title'))}
         ${trow('#/quiz?sc=all', 'mint', 'quiz', '考', t('quiz'))}
@@ -1964,7 +2104,7 @@
         ${trow('#/game', 'butter', 'sports_esports', '戏', t('game'), true)}
       </div>`}
       <div class="section-t">${t('tools_cn')}</div>
-      <div class="tgrid">${(window.HSK_TOOLS || []).map(T => trow('#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
+      <div class="tgrid one">${(window.HSK_TOOLS || []).map(T => trow('#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
 `;
   }, 'explore');
   /* ================= LISTENING PRACTICE (pick question types, like Quiz) ================= */
@@ -2150,7 +2290,7 @@
     S.xp += xp; dayRec().quiz++; save();
     $app.innerHTML = `
       ${header(t('result'), '#/listen')}
-      <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(xp)} XP</div></div>
+      <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(xp)} ${t('ink')}</div></div>
       <div class="grid2 mt"><a class="btn ghost" href="#/listen">${t('ls_change')}</a><button class="btn" data-act="lsagain">${t('again')}</button></div>`;
   }
 
@@ -2161,7 +2301,7 @@
   // content translation: Burmese or English (Chinese UI follows the meaning-language setting)
   const trTx = o => { if (!o) return ''; const en = S.settings.lang === 'en' || (S.settings.lang === 'zh' && S.settings.meaning === 'en'); return en ? (o.e || o.m || '') : (o.m || o.e || ''); };
   const grpTitle = g => !g.t ? '' : S.settings.lang === 'zh' ? g.t.zh : `${esc(g.t.zh)} · ${esc(trTx(g.t))}`;
-  const spk = (text, inner, cls = '') => `<button class="tl-say ${cls}" data-act="speak" data-text="${esc(text)}">${inner}</button>`;
+  const spk = (text, inner, cls = '', who = '') => `<button class="tl-say ${cls}" data-act="speak" data-text="${esc(text)}"${who ? ` data-who="${esc(who)}"` : ''}>${inner}</button>`;
   const exLine = x => `<div class="tl-ex">${spk(x.zh, I('volume_up'))}<div><div class="zh">${esc(x.zh)}</div>${x.py ? `<div class="py">${esc(x.py)}</div>` : ''}${trTx(x) ? `<div class="muted">${esc(trTx(x))}</div>` : ''}</div></div>`;
   // 成语 card: characters one by one, meaning, how Burmese says it, usage pattern, examples, tip, similar/opposite idioms
   const CY_TAG = { b: '褒义', p: '贬义', n: '中性' };
@@ -2273,12 +2413,13 @@
     if (!cyNeed(T)) return;
     if (k === 'guide') return idiomGuide(T);
     if (k.startsWith('g-')) return idiomGroup(T, k.slice(2));
+    if (/^h-/.test(k)) { const j = window.HSK_CHENGYU.findIndex(x => x.hz === decodeURIComponent(k.slice(2))); return goReplace('/tool/' + T.id + (j < 0 ? '' : '/' + j)); }
     const L = window.HSK_CHENGYU, i = +k, c = L[i];
     if (!c) return goReplace('/tool/' + T.id);
     const ord = cyList().map(x => x[1]), p = ord.indexOf(i), prv = ord[p - 1], nxt = ord[p + 1];
     const nav = (j, icon, label) => j != null && L[j] ? `<button class="btn ghost" style="flex:1" data-act="cygo" data-h="/tool/${T.id}/${j}">${icon === 'chevron_left' ? I(icon) + ' ' : ''}<span class="zh">${esc(label)}</span>${icon === 'chevron_right' ? ' ' + I(icon) : ''}</button>` : '<span style="flex:1"></span>';
     $app.innerHTML = `
-      ${header(toolName(T), '#/tool/' + T.id)}
+      ${header(toolName(T), '#/tool/' + T.id, mkBtn(T.id, 'h-' + c.hz, c.hz, c.py, trTx(c.my || c.tr)))}
       <div class="cytopinfo muted">${p >= 0 ? `${n(p + 1)} / ${n(ord.length)} · ` : ''}${c.ths.map(v => t('cy_th_' + v)).join(' · ')}</div>
       ${idiomCard(Object.assign({}, c, { lv: cyLvName(c.lv) }))}
       ${p >= 0 ? `<div style="display:flex;gap:10px;margin-top:14px">${nav(prv, 'chevron_left', L[prv] ? L[prv].hz : '')}${nav(nxt, 'chevron_right', L[nxt] ? L[nxt].hz : '')}</div>` : ''}`;
@@ -2369,16 +2510,25 @@
     if (!k) return syIndex(T);
     if (k === 'guide') return guidePage(T, SAY[T.id].guide(), t('sy_guide_' + T.id), t('sy_guide_go'));
     if (k.startsWith('g-')) return syGroupPage(T, decodeURIComponent(k.slice(2)));
+    if (/^h-/.test(k)) { const j = SAY[T.id].data().findIndex(x => x.zh === decodeURIComponent(k.slice(2))); return goReplace('/tool/' + T.id + (j < 0 ? '' : '/' + j)); }
     const L = SAY[T.id].data(), i = +k, c = L[i];
     if (!c) return goReplace('/tool/' + T.id);
     let ord = syList(T).map(x => x[1]);
     if (!ord.includes(i)) { syG[T.id] = 'all'; ord = L.map((_, j) => j); }
     const p = ord.indexOf(i), nav = (j, dir) => j == null ? '<span style="flex:1"></span>' : `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/${j}">${dir < 0 ? I('chevron_left') + ' ' + t('sy_prev') : t('sy_next') + ' ' + I('chevron_right')}</button>`;
     $app.innerHTML = `
-      ${header(toolName(T), '#/tool/' + T.id)}
+      ${header(toolName(T), '#/tool/' + T.id, mkBtn(T.id, 'h-' + c.zh, c.zh, c.pt.map(x => x[1]).join(' '), c.my || c.tr))}
       <div class="cytopinfo muted">${n(p + 1)} / ${n(ord.length)}${c.th ? ' · ' + t('sy_th_' + c.th) : ''}</div>
       ${syCard(T, c)}
-      <div style="display:flex;gap:10px;margin-top:14px">${nav(ord[p - 1], -1)}${nav(ord[p + 1], 1)}</div>`;
+      <div style="display:flex;gap:10px;margin-top:14px">${nav(ord[p - 1], -1)}${nav(ord[p + 1], 1)}</div>
+      ${syMore(T, c)}`;
+  }
+  // under a card: the same topic, the same speaker, everything
+  function syMore(T, c) {
+    const L = SAY[T.id].data(), row = (g, ic) => { const [title, f] = syGroup(g), k = L.filter(f).length;
+      return k > 1 ? `<a class="card row-link" href="#/tool/${T.id}/g-${encodeURIComponent(g)}"><span class="bubble ${T.tint}">${I(ic)}</span><div class="tx"><b>${title}</b><span>${t('sy_all_sub', { n: n(k) })}</span></div>${go_}</a>` : ''; };
+    return `<div class="section-t" style="margin:22px 4px 8px">${t('sy_more')}</div><div class="list">${c.th ? row('th-' + c.th, 'category') : ''}${c.by ? row('by-' + c.by, 'person') : ''}
+      <a class="card row-link" href="#/tool/${T.id}"><span class="bubble ${T.tint}">${I('apps')}</span><div class="tx"><b>${toolName(T)}</b></div>${go_}</a></div>`;
   }
   /* ---------- 拼音 (pinyin course): guide, lesson pages, syllable chart, practice — content in data/pinyin.js ---------- */
   const PY = () => window.HSK_PINYIN;
@@ -2638,7 +2788,7 @@
     if (L.i >= L.qs.length) {
       if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
       $app.innerHTML = `${header(t('result'), back)}
-        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} ${t('ink')}</div></div>
         <div class="grid2 mt"><a class="btn ghost" href="#/tool/${T.id}">${t('py_index')}</a><button class="btn" data-act="pqagain">${t('again')}</button></div>`;
       return;
     }
@@ -2728,7 +2878,7 @@
     const L = lcList(), i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/c-${encodeURIComponent(x.hz)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${esc(x.hz)}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
     const pr = LC().pairs.filter(p => p.t.split(/ · | /).includes(c.hz));
     $app.innerHTML = `
-      ${header(toolName(T), '#/tool/' + T.id)}
+      ${header(toolName(T), '#/tool/' + T.id, mkBtn(T.id, 'c-' + c.hz, c.hz, c.py, c.m))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
       <div class="card tl-card cy">
         <div class="tl-top">${spk('行只种打扇卷通场'.includes(c.hz) ? c.u[0].x[0][0] : c.hz, I('volume_up'))}<div><div class="py">${esc(c.py)}</div><div class="tl-hz zh">${esc(c.hz)}</div>
@@ -2790,7 +2940,7 @@
     if (L.i >= L.qs.length) {
       if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
       $app.innerHTML = `${header(t('result'), back)}
-        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} ${t('ink')}</div></div>
         <div class="grid2 mt"><a class="btn ghost" href="#/tool/${T.id}">${t('py_index')}</a><button class="btn" data-act="lqagain">${t('again')}</button></div>`;
       return;
     }
@@ -2929,27 +3079,50 @@
       ${BH().look.map(([tip, L]) => `<div class="card bhrow"><div class="bhl n${L.length}">${L.map(([c, py, m, w, wp, wm, hi]) => `<a href="${bhHref(c)}"><span class="bhbox">${bhSvg(bhGet(c), { hi: bhHi(hi) })}</span><span class="py">${esc(py)}</span><b>${esc(m)}</b><span class="zh">${esc(w)}</span><small>${esc(wp)}</small><small>${esc(wm)}</small></a>`).join('')}</div><div class="tip">${I('lightbulb')}<div>${pyF(tip)}</div></div></div>`).join('')}
       <a class="btn block" style="margin-top:14px" href="#/tool/${T.id}/q-look">${I('quiz')} ${t('py_do')}</a>`;
   }
-  // search by stroke order: 1 横提 · 2 竖竖钩 · 3 撇 · 4 点捺 · 5 every stroke with a turn (same keys as a phone's 笔画 keyboard)
-  const BH_KEYS = [['1', '一', '横'], ['2', '丨', '竖'], ['3', '丿', '撇'], ['4', '丶', '点'], ['5', '乛', '折']];
-  let bhQ = '', bhIdx = null;
-  const bhFindL = () => bhIdx || (bhIdx = window.HSK_BIHUA_FIND.split('|').map(x => { const [a, py] = x.split(' '); return { c: a[0], k: a.slice(1), py }; }));
+  // search by stroke order with the ten basic strokes; one key = one stroke. bhQ = key numbers in the order tapped.
+  // BH_KEYS: [number, name, a character that shows the stroke, which stroke of it]
+  const BH_KEYS = [['1', '横', '一', 0], ['2', '竖', '十', 1], ['3', '撇', '人', 0], ['4', '捺', '人', 1], ['5', '点', '六', 0], ['6', '提', '打', 2], ['8', '钩', '小', 0], ['7', '折', '口', 1], ['0', '卧钩', '心', 1], ['9', '斜钩', '我', 4]];
+  // keys that fit each stroke, then after “/” the keys people press by mistake for it (shown apart, as near matches)
+  const BH_FIT = { 横: '1/6', 竖: '2', 撇: '3/1', 捺: '4/5', 点: '5/43', 提: '6/1', 横折: '7', 横撇: '7/3', 横钩: '8/71', 横折钩: '78', 横折提: '7/68', 横折弯: '7', 横折弯钩: '78', 横斜钩: '789', 横撇弯钩: '78', 横折折撇: '7/3', 横折折折钩: '78', 横折折: '7', 横折折折: '7', 竖钩: '8/2', 竖提: '7/682', 竖折: '7', 竖弯: '7', 竖弯钩: '78', 竖折撇: '7', 竖折折: '7', 竖折折钩: '78', 弯钩: '8/2', 斜钩: '9/87', 卧钩: '0/87', 撇点: '7/5', 撇折: '7/6' };
+  let bhQ = '', bhIdx = null, bhFit = null;
+  const bhFindL = () => {
+    if (!bhFit) { bhFit = {}; BH().names.forEach((nm, i) => { bhFit[BH().k[i]] = BH_FIT[nm].split('/').concat(''); }); }
+    return bhIdx || (bhIdx = window.HSK_BIHUA_FIND.split('|').map(x => { const [a, py] = x.split(' '); return { c: a[0], k: a.slice(1), py }; }));
+  };
+  // how far the taps are from the start of this character: 0 = fits, 1, 2… = that many near misses, -1 = no
+  function bhMiss(k) {
+    if (k.length < bhQ.length) return -1;
+    let miss = 0;
+    for (let i = 0; i < bhQ.length; i++) { const f = bhFit[k[i]]; if (!f) return -1; if (f[0].includes(bhQ[i])) continue; if (!f[1].includes(bhQ[i])) return -1; miss++; }
+    return miss;
+  }
+  // one stroke drawn alone, cut out of a real character
+  const bhGlyph = ([, , c, i]) => {
+    const d = bhGet(c), P = (d.s[i].match(/-?\d+(\.\d+)?/g) || []).map(Number), X = P.filter((_, k) => !(k % 2)), Y = P.filter((_, k) => k % 2);
+    const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), w = Math.max(x1 - x0, y1 - y0, 330) * 1.08;
+    return `<svg class="bhs" viewBox="${(x0 + x1 - w) / 2} ${(900 - y1 + 900 - y0 - w) / 2} ${w} ${w}" aria-hidden="true"><g transform="translate(0,900) scale(1,-1)"><path d="${d.s[i]}"/></g></svg>`;
+  };
   function bhFindDraw() {
     const box = document.getElementById('bhq'), hit = document.getElementById('bhhit'); if (!box) return;
-    box.innerHTML = bhQ ? [...bhQ].map(k => `<span>${BH_KEYS[k - 1][1]}</span>`).join('') : `<em>${t('bh_find_ph')}</em>`;
+    box.innerHTML = bhQ ? [...bhQ].map(k => `<span>${bhGlyph(BH_KEYS.find(x => x[0] === k))}</span>`).join('') : `<em>${t('bh_find_ph')}</em>`;
     if (!bhQ) { hit.innerHTML = `<div class="tip">${I('lightbulb')}<div>${pyF(t('bh_find_ex'))}</div></div>`; return; }
-    const all = bhFindL().filter(x => x.k.startsWith(bhQ)), full = all.filter(x => x.k === bhQ), rest = all.filter(x => x.k !== bhQ);
+    const all = [], near = [];
+    bhFindL().forEach(x => { const m = bhMiss(x.k); if (!m) all.push(x); else if (m > 0 && m < 3) near.push([m + (x.k.length === bhQ.length ? 0 : 5), x]); });
+    const full = all.filter(x => x.k.length === bhQ.length), rest = all.filter(x => x.k.length !== bhQ.length);
     const cell = x => `<a href="${bhHref(x.c)}"><span class="py">${esc(x.py)}</span><b class="zh">${x.c}</b></a>`;
-    hit.innerHTML = !all.length ? `<div class="muted center" style="padding:24px 0">${t('bh_find_no')}</div>`
-      : `${full.length ? `<div class="cychl">${t('bh_find_full')}</div><div class="bhres">${full.map(cell).join('')}</div>` : ''}${rest.length ? `<div class="cychl">${t('bh_find_more', { n: rest.length })}</div><div class="bhres">${rest.slice(0, 60).map(cell).join('')}</div>` : ''}${rest.length > 60 ? `<p class="muted pynote">${t('bh_find_cut')}</p>` : ''}`;
+    const like = bhQ.length > 1 ? near.filter(x => x[0] < 3 || all.length < 30).sort((a, b) => a[0] - b[0]).slice(0, 18).map(x => x[1]) : [];
+    hit.innerHTML = (!all.length ? `<div class="muted center" style="padding:20px 0 ${like.length ? 4 : 20}px">${t('bh_find_no')}</div>`
+      : `${full.length ? `<div class="cychl">${t('bh_find_full')}</div><div class="bhres">${full.map(cell).join('')}</div>` : ''}${rest.length ? `<div class="cychl">${t('bh_find_more', { n: rest.length })}</div><div class="bhres">${rest.slice(0, 60).map(cell).join('')}</div>` : ''}${rest.length > 60 ? `<p class="muted pynote">${t('bh_find_cut')}</p>` : ''}`)
+      + (like.length ? `<div class="cychl">${t('bh_find_near')}</div><div class="bhres">${like.map(cell).join('')}</div>` : '');
   }
   function bhFind(T) {
     $app.innerHTML = `
       ${header(t('bh_find'), '#/tool/' + T.id)}
       <div class="card bhfind"><div class="bhq-r"><div id="bhq" class="bhq zh"></div><button class="iconbtn" data-act="bhkey" data-v="b" aria-label="${t('bh_back')}">${I('backspace')}</button></div>
-        <div class="bhkeys">${BH_KEYS.map(([k, g, nm]) => `<button data-act="bhkey" data-v="${k}"><b class="zh">${g}</b><span class="zh">${nm}</span></button>`).join('')}</div>
+        <div class="bhkeys">${BH_KEYS.map(k => `<button data-act="bhkey" data-v="${k[0]}">${bhGlyph(k)}<span class="zh">${k[1]}</span></button>`).join('')}</div>
         <button class="btn ghost sm" style="margin-top:12px" data-act="bhkey" data-v="c">${t('bh_clear')}</button></div>
       <div id="bhhit"></div>
-      <details class="card bhkeyh"><summary>${t('bh_keyh')}</summary><div>${pyBlocks([['tbl', [t('bh_key'), t('bh_keyw'), t('bh_exs')], [['一 横', '横、提', '一 打'], ['丨 竖', '竖、竖钩', '十 小'], ['丿 撇', '撇', '人'], ['丶 点', '点、捺', '六 人'], ['乛 折', t('bh_key5'), '口 女 我']]]])}</div></details>`;
+      <details class="card bhkeyh"><summary>${t('bh_keyh')}</summary><div>${pyBlocks([['tbl', [t('bh_key'), t('bh_keyw'), t('bh_exs')], [['横', '横', '一 三'], ['竖', '竖', '十 中'], ['撇', '撇', '人 八'], ['捺', '捺', '人 大'], ['点', '点', '六 心'], ['提', '提', '打 江'], ['钩', '竖钩、横钩、弯钩', '小 你 了'], ['折', '横折、横撇、竖折、撇折、撇点', '口 又 山 么 女'], ['折 / 钩', '横折钩、竖弯钩、横折弯钩、横撇弯钩', '月 儿 九 阳'], ['卧钩', '卧钩', '心 必'], ['斜钩', '斜钩', '我 成']]]])}<div class="tip">${I('lightbulb')}<div>${pyF(t('bh_key5'))}</div></div></div></details>`;
     bhFindDraw();
   }
   let bhCur = null;
@@ -3006,7 +3179,7 @@
     if (L.i >= L.qs.length) {
       if (!L.done) { L.done = true; S.xp += L.score * 10; dayRec().quiz++; save(); }
       $app.innerHTML = `${header(t('result'), back)}
-        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} XP</div></div>
+        <div class="card score"><div class="num">${n(L.score)}<span class="muted" style="font-size:28px">/${n(L.qs.length)}</span></div><div class="muted">+${n(L.score * 10)} ${t('ink')}</div></div>
         <div class="grid2 mt"><a class="btn ghost" href="#/tool/${L.T.id}">${t('py_index')}</a><button class="btn" data-act="tqagain">${t('again')}</button></div>`;
       return;
     }
@@ -3106,7 +3279,7 @@
     const i = L.indexOf(x), nav = (y, d) => y ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/i-${y.id}">${d < 0 ? I('chevron_left') : ''}<span class="pynav zh">${esc(y.zh)}</span>${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
     rkCur = x; const all = x.l.every((_, k) => rkHas(x, k + 1)), g = RK().groups.find(y => y.k === x.g), noAud = !all && !x.l.some((_, k) => rkHas(x, k + 1));
     $app.innerHTML = `
-      ${header(`<span class="zh">${esc(x.zh)}</span>`, `#/tool/${T.id}/${rkFrom}`)}
+      ${header(`<span class="zh">${esc(x.zh)}</span>`, `#/tool/${T.id}/${rkFrom}`, mkBtn(T.id, 'i-' + x.id, x.zh, x.l[0][1], x.m))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)} · ${t('rk_lv' + x.lv)}${x.src === 't' ? ' · ' + t('rk_trad') : ''}</div>
       <div id="rkc" class="${rkPy ? '' : 'nopy'} ${rkMy ? '' : 'nomy'}">
       <div class="card rkbox"><div class="rkh"><b>${esc(g.t)}</b>${rkLegend(x.g)}</div>
@@ -3239,7 +3412,7 @@
     const p = cdPat(c.k), L = CD().items.filter(x => x.k === c.k), i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/w-${encodeURIComponent(x.hz)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${esc(x.hz)}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
     const pr = CD().pairs.filter(x => x.t.replace(/ \(.*?\)/g, '').split(' · ').includes(c.hz)), same = CD().items.filter(x => x !== c && c.b && x.b === c.b);
     $app.innerHTML = `
-      ${header(toolName(T), '#/tool/' + T.id)}
+      ${header(toolName(T), '#/tool/' + T.id, mkBtn(T.id, 'w-' + c.hz, c.hz, c.py, c.m))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
       <div class="card tl-card cy">
         <div class="tl-top">${spk(c.hz, I('volume_up'))}<div><div class="py">${esc(c.py)}</div><div class="tl-hz zh">${esc(c.hz)}</div>
@@ -3354,7 +3527,7 @@
     const i = L.indexOf(c), nav = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/${T.id}/c-${encodeURIComponent(x.c)}">${d < 0 ? I('chevron_left') : ''} <span class="zh">${x.c}</span> ${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>';
     const tn = c.r.filter(r => dyToned(r.p)), same = DY().same.filter(s => s.w.includes(c.c));
     $app.innerHTML = `
-      ${header(toolName(T), '#/tool/' + T.id + (dyFrom ? '/' + dyFrom : ''))}
+      ${header(toolName(T), '#/tool/' + T.id + (dyFrom ? '/' + dyFrom : ''), mkBtn(T.id, 'c-' + c.c, c.c, c.r.map(r => r.p).join(' / '), c.r.map(r => r.m).join(' / ')))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
       <div class="card tl-card dyhead"><div class="dybig zh">${c.c}</div><div class="dyh"><div class="dyps">${c.r.map((r, j) => `<i class="dyp d${j}">${esc(r.p)}</i>`).join('')}</div>
           <div class="cy-tags"><a class="cy-lv" href="#/tool/${T.id}/k-${c.k}">${t('dyk_' + c.k)}</a></div>
@@ -3430,15 +3603,29 @@
   let jfRun = null;
   function jfPage(T, k) {
     if (!toolLoad(T, ['data/jinfan.js', 'data/jinfan-ui.js'], () => window.HSK_JINFAN && window.JF_UI)) return;
-    if (!jfRun) jfRun = window.JF_UI({ $app, header, toolName, toolRow, toolGuide, toolLoad, spk, syEx, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang });
+    if (!jfRun) jfRun = window.JF_UI({ $app, header, mkBtn, toolName, toolRow, toolGuide, toolLoad, spk, syEx, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang });
     jfRun(T, k);
   }
   /* ---------- 古诗: data/gushi.js (poems, built from tools/gushi) + data/gushi-ui.js (pages) + data/gushi-audio.js (recordings that exist) ---------- */
   let gsRun = null;
   function gsPage(T, k) {
     if (!toolLoad(T, ['data/gushi.js', 'data/gushi-audio.js', 'data/gushi-ui.js'], () => window.HSK_GUSHI && window.HSK_GUSHI_AUDIO && window.GS_UI)) return;
-    if (!gsRun) gsRun = window.GS_UI({ $app, header, toolName, toolRow, toolGuide, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, pyPlay, stopAudio, playFile: rkFile, toast });
+    if (!gsRun) gsRun = window.GS_UI({ $app, header, mkBtn, toolName, toolRow, toolGuide, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, pyPlay, stopAudio, playFile: rkFile, toast });
     gsRun(T, k);
+  }
+  /* ---------- 流行语: data/liuxing.js (words, built from tools/liuxing) + data/liuxing-ui.js (pages) + data/liuxing-audio.js (recordings that exist) ---------- */
+  let lxRun = null;
+  function lxPage(T, k) {
+    if (!toolLoad(T, ['data/liuxing.js', 'data/liuxing-audio.js', 'data/liuxing-ui.js'], () => window.HSK_LIUXING && window.HSK_LIUXING_AUDIO && window.LX_UI)) return;
+    if (!lxRun) lxRun = window.LX_UI({ $app, header, mkBtn, toolName, toolRow, toolGuide, spk, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, playFile: rkFile });
+    lxRun(T, k);
+  }
+  /* ---------- 偏旁部首: data/bushou.js (built from tools/pianpang) + data/bushou-ui.js (pages) + data/bushou-s0…9.js (example characters, opened by the pages) ---------- */
+  let bsRun = null;
+  function bsPage(T, k) {
+    if (!toolLoad(T, ['data/bushou.js', 'data/bihua-find.js', 'data/bushou-ui.js'], () => window.HSK_BUSHOU && window.HSK_BIHUA_FIND && window.BS_UI)) return;
+    if (!bsRun) bsRun = window.BS_UI({ $app, header, mkBtn, toolName, toolRow, toolGuide, spk, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, load: loadScript, play: bhPlay, snd: py => `<button class="tl-say" ${pyAct(pySylId(py))} aria-label="${esc(py)}">${I('volume_up')}</button>`, t0: t });
+    bsRun(T, k);
   }
   // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
   let toolTr = true;
@@ -3452,6 +3639,8 @@
     if (T.groups[0].kind === 'twister') return rkPage(T, '');
     if (T.groups[0].kind === 'redup') return cdPage(T, '');
     if (T.groups[0].kind === 'jinfan') return jfPage(T, '');
+    if (T.groups[0].kind === 'liuxing') return lxPage(T, '');
+    if (T.groups[0].kind === 'radicals') return bsPage(T, '');
     if (T.groups[0].kind === 'gushi') return gsPage(T, '');
     if (T.groups[0].kind === 'polyphone') return dyPage(T, '');
     const body = T.groups.map((g, gi) => {
@@ -3481,6 +3670,8 @@
     if (T.groups[0].kind === 'twister') return rkPage(T, k);
     if (T.groups[0].kind === 'redup') return cdPage(T, k);
     if (T.groups[0].kind === 'jinfan') return jfPage(T, k);
+    if (T.groups[0].kind === 'liuxing') return lxPage(T, k);
+    if (T.groups[0].kind === 'radicals') return bsPage(T, k);
     if (T.groups[0].kind === 'gushi') return gsPage(T, k);
     if (T.groups[0].kind === 'polyphone') return dyPage(T, k);
     const [gi, ii] = k.split('-').map(Number), c = T.groups[gi] && T.groups[gi].items[ii]; if (!c) return go('/tool/' + id);
@@ -3517,7 +3708,7 @@
       <div class="card stats3 mt" style="padding:4px">
         <div class="stat"><b>${n(c.learning)}</b><span>${t('f_learning')}</span></div>
         <div class="stat"><b>${n(streak())}</b><span>${t('days_streak')}</span></div>
-        <div class="stat"><b>${n(S.xp)}</b><span>XP</span></div></div>
+        <div class="stat"><b>${n(S.xp)}</b><span>${t('ink')}</span></div></div>
       <div class="section-t">${t('week_title')}</div>
       <div class="card"><div class="week">${days.map(d => `<div class="col"><em>${d.k ? n(d.k) : ''}</em><div class="b ${d.k ? '' : 'zero'}" style="height:${Math.max(4, d.k / mx * 80)}px"></div><small>${d.l}</small></div>`).join('')}</div></div>`;
   }, 'explore');
@@ -3535,28 +3726,76 @@
     return `<a class="card jpcard off mt" href="#/premium"><span class="jpgem">${I('diamond', 'fill')}</span>
       <span class="tx"><b>${t('jp_get')}</b><small>${t('jp_get_sub')}</small></span>${I('chevron_right')}</a>`;
   }
+  /* the learner's rank: 墨水 (ink, S.xp) is earned by practice — “肚子里有墨水” = well read. Names = the old imperial exams, lowest to highest */
+  const RANKS = [[0, '童生', 'tóngshēng'], [300, '秀才', 'xiùcai'], [1500, '举人', 'jǔrén'], [4000, '贡士', 'gòngshì'], [8000, '进士', 'jìnshì'], [15000, '探花', 'tànhuā'], [25000, '榜眼', 'bǎngyǎn'], [40000, '状元', 'zhuàngyuan']];
+  const rankOf = x => { let i = 0; while (RANKS[i + 1] && x >= RANKS[i + 1][0]) i++; return i; };
+  const badge = (f, cls = '') => `<img class="bdg ${cls}" src="img/badge/${f}.webp" alt="" loading="lazy">`;
+  const bestStreak = () => { let best = 0, run = 0, prev = 0; Object.keys(S.days).filter(dayActive).sort().forEach(d => { const x = Math.round(new Date(d + 'T12:00').getTime() / 864e5); run = x === prev + 1 ? run + 1 : 1; prev = x; best = Math.max(best, run); }); return best; };
+  const lessonsPassed = () => { const c = (b, tot) => Object.keys(b || {}).filter(k => !(tot || {})[k] || b[k] / tot[k] >= PASS).length; return c(S.jadeBest, S.jadeTot) + c(S.lessonBest, S.lessonTot); };
+  const studySec = () => Object.values(S.days).reduce((a, r) => a + (r.sec || 0), 0);
+  // 12 seals: [picture, 汉字, pinyin, i18n key, done, target]
+  function seals() {
+    const known = Object.values(S.cards).filter(c => c.box >= KNOWN_BOX).length, bs = bestStreak(), les = lessonsPassed(), D = jadeD(1);
+    const P1 = D ? D.plan.filter(p => jLesson(D, p.code)) : [], d1 = P1.filter(p => jState(p.code, jLesson(D, p.code)).passed).length;
+    return [['tea', '入门', 'rùmén', 'first', les, 1], ['carp', '勤学', 'qínxué', 'les', les, 20], ['gate', '过关', 'guòguān', 'lv1', d1, P1.length || 1],
+      ['lantern', '七日', 'qī rì', 'st7', bs, 7], ['moon', '圆满', 'yuánmǎn', 'st30', bs, 30], ['sun', '百日', 'bǎi rì', 'days', Object.keys(S.days).filter(dayActive).length, 100],
+      ['slips', '百词', 'bǎi cí', 'w', known, 100], ['shelf', '五百词', 'wǔbǎi cí', 'w', known, 500], ['peak', '千词', 'qiān cí', 'w', known, 1000],
+      ['target', '满分', 'mǎnfēn', 'full', S.quizBest, 10], ['orioles', '巧舌', 'qiǎoshé', 'tw', Object.keys(S.twist || {}).length, 1], ['ink', '墨香', 'mòxiāng', 'hr', Math.floor(studySec() / 3600), 10]];
+  }
+  // study calendar of one month (0 = this month, -1 = the one before …)
+  let meMon = 0;
+  function monthCal() {
+    const now = new Date(), f = new Date(now.getFullYear(), now.getMonth() + meMon, 1), y = f.getFullYear(), m = f.getMonth(), len = new Date(y, m + 1, 0).getDate(), dn = t('dow');
+    let cells = '', days = 0, sec = 0;
+    for (let i = 0; i < f.getDay(); i++) cells += '<i></i>';
+    for (let d = 1; d <= len; d++) { const k = dayStr(new Date(y, m, d)), r = S.days[k], on = dayActive(k), c = r ? r.learned + r.reviewed + r.quiz * 10 : 0; if (on) days++; sec += (r && r.sec) || 0; cells += `<span class="${on ? 'on' + (c >= 40 ? ' hi' : '') : ''} ${k === today() ? 'now' : ''}">${n(d)}</span>`; }
+    const mi = Math.round(sec / 60), tm = mi >= 60 ? t('me_hm', { h: Math.floor(mi / 60), m: mi % 60 }) : t('me_m', { m: mi });
+    return `<div class="mcal-h"><button class="iconbtn" data-act="memon" data-d="-1" aria-label="${t('prev')}">${I('chevron_left')}</button><b>${t('me_ym', { y: n(y), m: n(m + 1) })}</b><button class="iconbtn" data-act="memon" data-d="1" ${meMon >= 0 ? 'disabled' : ''} aria-label="${t('next')}">${I('chevron_right')}</button></div>
+      <div class="mcal">${dn.map(x => `<small>${x}</small>`).join('')}${cells}</div>
+      <div class="mcal-f"><span>${I('local_fire_department', 'fill')} ${t('me_streak', { n: streak() })}</span><span>${I('event_available')} ${t('me_days', { n: days })}</span>${mi ? `<span>${I('schedule')} ${tm}</span>` : ''}</div>`;
+  }
+  // new / learning / remembered of one level: own course levels, and the HSK levels when that course is open
+  const meSets = () => JADE_LEVELS.filter(l => (JW[l] || []).length).map(l => ['j' + l, `${t('jd_title')} · ${t('jd_level', { n: l })}`, JW[l]]).concat(hskOpen() ? Object.keys(LV).filter(k => (LV[k].words || []).length).map(k => ['h' + k, 'HSK ' + k, LV[k].words]) : []);
+  function meWords(id) {
+    const G = meSets(); if (!G.length) return '';
+    const seen = Object.keys(S.jadeSeen || {}).concat(Object.keys(S.jadeBest || {})), def = S.lastCourse === 'hsk' && hskOpen() ? 'h' + (S.curLv || 1) : 'j' + Math.max(1, ...JADE_LEVELS.filter(l => seen.some(c => c.startsWith('L' + l + '-'))));
+    const g = G.find(x => x[0] === id) || G.find(x => x[0] === def) || G[0], c = counts(g[2]), N = g[2].length || 1;
+    return `<select class="mesel" id="mesel" aria-label="${t('words')}">${G.map(x => `<option value="${x[0]}" ${x === g ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+      <div class="mebar"><i class="k" style="width:${c.known / N * 100}%"></i><i class="l" style="width:${c.learning / N * 100}%"></i></div>
+      <div class="meleg"><span class="k"><b>${n(c.known)}</b>${t('me_known')}</span><span class="l"><b>${n(c.learning)}</b>${t('f_learning')}</span><span class="f"><b>${n(c.fresh)}</b>${t('st_new')}</span></div>`;
+  }
+  route('/me/ranks', () => {
+    const cur = rankOf(S.xp);
+    $app.innerHTML = `${header(t('rk_t'), '#/me')}
+      <div class="card rkintro"><p>${t('rk_ink')}</p><p>${t('rk_how')}</p></div>
+      <div class="card mt rklist">${RANKS.map((r, i) => `<div class="${i === cur ? 'cur' : i > cur ? 'off' : ''}">${badge('r' + (i + 1))}<span class="tx"><b class="zh">${r[1]}</b> <span class="py">${r[2]}</span><small>${t('rk_' + (i + 1))}</small></span><em>${n(r[0])}</em></div>`).join('')}</div>`;
+  }, 'me');
   route('/me', () => {
     setScope(S.curLv || 1);
-    const all = counts(ALLW), cur = +S.curLv || 1;
-    const tileS = (icon, tint, v, l) => `<div class="mstat ${tint}"><span class="bubble">${I(icon, 'fill')}</span><b>${v}</b><small>${l}</small></div>`;
+    const ri = rankOf(S.xp), R = RANKS[ri], X = RANKS[ri + 1], W = weakWords(), sl = seals(), got = sl.filter(s => s[4] >= s[5]).length;
+    const P = goalParts();
     $app.innerHTML = `
       <div class="page-title title-row"><div><div class="eyebrow">${t('your_space')}</div><h1>${t('me')}</h1></div>
         <a class="iconbtn tint" href="#/settings" aria-label="${t('settings')}">${I('settings')}</a></div>
-      <div class="mehead">${ring(ALLW.length ? all.known / ALLW.length * 100 : 0, avatarHtml() + (PREM() ? `<span class="avcrown">${I('workspace_premium', 'fill')}</span>` : ''), 'big')}
-        <div class="mename">${esc(shownName() || t('no_name'))}</div>
-        ${GUEST ? '' : `<a class="chip" href="#/me/edit" data-act="ed_open">${I('edit')} ${t('edit')}</a>`}</div>
+      <div class="card mecard"><span class="wm a-mt" aria-hidden="true"></span>
+        <div class="metop"><span class="meav">${avatarHtml()}${PREM() ? `<span class="avcrown">${I('workspace_premium', 'fill')}</span>` : ''}</span>
+          <div class="tx"><div class="mename">${esc(shownName() || t('no_name'))}</div>${GUEST ? '' : `<a class="chip" href="#/me/edit" data-act="ed_open">${I('edit')} ${t('edit')}</a>`}</div></div>
+        <a class="merank" href="#/me/ranks">${badge('r' + (ri + 1))}<span class="tx"><span><b class="zh">${R[1]}</b> <span class="py">${R[2]}</span></span><small>${t('rk_' + (ri + 1))}</small>
+          <span class="inkbar"><i style="width:${X ? Math.max(2, (S.xp - R[0]) / (X[0] - R[0]) * 100) : 100}%"></i></span>
+          <small>${I('water_drop', 'fill')} ${t('ink')} ${n(S.xp)}${X ? ` · ${t('rk_next', { r: X[1], n: n(X[0] - S.xp) })}` : ''}</small></span>${I('chevron_right')}</a></div>
       ${window.HSKCloud && !HSKCloud.status().signedIn ? `<a class="card row-link tinted sky mt" href="#/settings/account"><div class="bubble">${I('cloud_sync')}</div><div class="tx"><b>${t('me_cloud_cta')}</b></div>${go_}</a>` : ''}
       ${jpCard()}
-      <div class="mt">${todayCard()}</div>
-      <div class="mstats mt">
-        ${tileS('local_fire_department', 'peach', n(streak()), t('days_streak'))}
-        ${tileS('bolt', 'butter', n(S.xp), 'XP')}
-        ${tileS('bookmark', 'sky', n(S.saved.length), t('saved_n'))}
-        ${tileS('emoji_events', 'mint', `${n(S.quizBest)}/${n(10)}`, t('best'))}
-      </div>
-      <div class="section-t">${t('week_title')}</div>
-      <a class="card" href="#/progress" style="display:block">${weekChart()}</a>
-      <div class="center muted mt" style="font-size:12.5px">${t('footer', { v: DATA.version })}</div>`;
+      <div class="section-t">${t('me_words')}</div>
+      <div class="card" id="mewords">${meWords()}</div>
+      ${P.length > 1 ? `<div class="section-t">${t('today_goal')}</div><div class="card"><div class="goals" style="margin:0">${P.map(g => `<div class="grow"><span>${t('g_' + g.k)}</span><span class="mini-prog"><i style="width:${Math.min(100, g.done / g.target * 100)}%"></i></span><b>${n(g.done)}/${n(g.target)}</b></div>`).join('')}</div></div>` : ''}
+      <div class="section-t">${t('mw_t')}</div>
+      ${W.length ? `<div class="card meweak">${W.slice(0, 5).map(w => `<a href="#/word/${w.id}"><b class="zh">${esc(w.hz)}</b><span class="tx"><span class="py">${esc(w.py)}</span><small>${esc(meaning(w))}</small></span><em>${t('mw_x', { n: card(w.id).wrong })}</em></a>`).join('')}
+        <a class="btn block" href="#/study?mode=weak&sc=all&fresh=1">${I('replay')} ${t('mw_go', { n: Math.min(20, W.length) })}</a></div>` : `<div class="card muted" style="font-size:14px;line-height:1.75">${t('mw_none')}</div>`}
+      <div class="section-t">${t('me_cal')}</div>
+      <div class="card">${monthCal()}</div>
+      <div class="section-t">${t('me_seals')} · ${n(got)}/${n(sl.length)}</div>
+      <div class="card seals">${sl.map(s => { const ok = s[4] >= s[5]; return `<div class="${ok ? '' : 'off'}">${badge(s[0])}<b class="zh">${s[1]}</b><span class="py">${s[2]}</span><small>${t('sl_' + s[3], { n: s[5] })}</small>${ok ? '' : `<em>${n(Math.min(s[4], s[5]))}/${n(s[5])}</em>`}</div>`; }).join('')}</div>`;
+    const box = document.getElementById('mewords'), bind = () => { const s = document.getElementById('mesel'); if (s) s.addEventListener('change', () => { box.innerHTML = meWords(s.value); bind(); }); }; bind();
   }, 'me');
 
   /* ================= SETTINGS ================= */
@@ -3564,8 +3803,8 @@
     $app.innerHTML = `
       ${header(t('settings'), '#/me')}
       <div class="card menu">
-        ${window.HSKCloud ? menuRow('#/settings/account', 'sky', 'cloud_sync', t('acct_title'), HSKCloud.status().signedIn ? t('acct_sub_in', { email: esc(HSKCloud.status().email) }) : t('acct_sub_out')) : ''}
-        ${menuRow('#/settings/profile', 'peach', 'person', t('pf_title'), GUEST ? 'GUEST' : window.HSKCloud && HSKCloud.status().signedIn ? esc(S.settings.name || HSKCloud.status().email) : t('pf_sub'))}
+        ${window.HSKCloud ? menuRow('#/settings/account', 'sky', 'cloud_sync', t('acct_title'), HSKCloud.status().signedIn ? t('acct_sub_in', { email: esc(HSKCloud.status().login) }) : t('acct_sub_out')) : ''}
+        ${menuRow('#/settings/profile', 'peach', 'person', t('pf_title'), GUEST ? 'GUEST' : window.HSKCloud && HSKCloud.status().signedIn ? esc(S.settings.name || HSKCloud.status().login) : t('pf_sub'))}
         ${menuRow('#/settings/display', 'lav', 'palette', t('display_settings'), t('display_sub'))}
         ${menuRow('#/settings/learning', 'mint', 'tune', t('learning_settings'), t('learning_sub'))}
         ${menuRow('#/settings/data', 'rose', 'cloud_download', t('data_settings'), t('data_sub'))}
@@ -3623,8 +3862,8 @@
     if (admCodes === null && !admErr) HSKCloud.adminList().then(L => { admCodes = L; try { localStorage.setItem('hskmm.hskopen', '1'); } catch (e) { /* ignore */ } render(); }, e => { admErr = (e && e.code) || 'error'; render(); });
     const row = c => { const until = c.days && c.claimedAt ? c.claimedAt + c.days * 864e5 : 0;
       return `<div class="admrow ${c.uid ? 'used' : ''}"><div class="admc"><b>${esc(c.id)}</b><small>${c.days ? c.days + ' ရက်' : 'သက်တမ်းမကုန်'}${c.note ? ' · ' + esc(c.note) : ''}</small>
-        ${c.uid ? `<small>✔ ${esc(c.email || c.uid)} · ${fmtDate(c.claimedAt)}${until ? ' → ' + fmtDate(until) + (until < Date.now() ? ' (ကုန်)' : '') : ''}</small>` : '<small class="free">မသုံးရသေး</small>'}</div>
-        <div class="admb">${c.uid ? `<button class="chip" data-act="adm_dev" data-uid="${c.uid}" data-email="${esc(c.email || '')}">${I('devices')}</button><button class="chip" data-act="adm_reset" data-id="${c.id}">Reset</button>` : `<button class="chip" data-act="copy" data-text="${c.id}">${I('content_copy')}</button>`}<button class="chip" data-act="adm_del" data-id="${c.id}">${I('delete')}</button></div></div>`; };
+        ${c.uid ? `<small>✔ ${esc(HSKCloud.shownLogin(c.email) || c.uid)} · ${fmtDate(c.claimedAt)}${until ? ' → ' + fmtDate(until) + (until < Date.now() ? ' (ကုန်)' : '') : ''}</small>` : '<small class="free">မသုံးရသေး</small>'}</div>
+        <div class="admb">${c.uid ? `<button class="chip" data-act="adm_dev" data-uid="${c.uid}" data-email="${esc(HSKCloud.shownLogin(c.email))}">${I('devices')}</button><button class="chip" data-act="adm_reset" data-id="${c.id}">Reset</button>` : `<button class="chip" data-act="copy" data-text="${c.id}">${I('content_copy')}</button>`}<button class="chip" data-act="adm_del" data-id="${c.id}">${I('delete')}</button></div></div>`; };
     $app.innerHTML = `
       ${header('Admin · Redeem codes', '#/me')}
       <div class="card">
@@ -3657,7 +3896,7 @@
       <p><b>နေ့စဉ်:</b> ပင်မ စာမျက်နှာက <b>ပန်းတိုင်</b> ကို နှိပ်ပြီး ပြန်နွှေးစရာ ကတ်တွေကို အရင်လုပ်ပါ — မေ့ခါနီး စကားလုံးတွေကို အချိန်မှန်မှာ ပြန်ပြပေးပါတယ်။ တစ်နေ့ ၁၅–၃၀ မိနစ်၊ တစ်ပတ် သင်ခန်းစာ ၂ ခန်းနှုန်းဆိုရင် HSK 1 ကို ၂ လခန့်နဲ့ ပြီးနိုင်ပါတယ်။</p>
       <p><b>Tools:</b> အဘိဓာန်၊ စာလုံးရေး၊ နားထောင်လေ့ကျင့်ခန်း၊ Quiz တွေကို သင်ခန်းစာနဲ့ တွဲသုံးပါ။ စာလုပ်ချိန် မမေ့အောင် ပရိုဖိုင် → ⚙️ → <b>စာလုပ်ချိန် သတိပေးချက်</b> ထည့်ထားနိုင်ပါတယ်။</p>` },
     { id: 'install', icon: 'install_mobile', tint: 'sky', title: 'ဖုန်း Home screen ပေါ် တင်နည်း', body: `
-      <p>Jade Chinese က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
+      <p>学 Chinese က browser နဲ့ ဖွင့်ရတဲ့ app ပါ။ Home screen ပေါ် တင်ထားရင် တခြား app တွေလို တန်းဖွင့်လို့ရပြီး screen အပြည့် ပေါ်ပါတယ်။</p>
       <p><b>iPhone / iPad</b></p>
       <ol><li><b>Safari</b> နဲ့ <b>jadehsk.github.io</b> ကို ဖွင့်ပါ။</li><li>အောက်ခြေက <b>Share</b> ခလုတ် (လေးထောင့်ကွက်ထဲက အပေါ်မြား) ကို နှိပ်ပါ။</li><li><b>Add to Home Screen</b> → <b>Add</b> ကို နှိပ်ပါ။</li></ol>
       <p><b>Android</b></p>
@@ -3794,7 +4033,7 @@
     ['viber', 'call', 'lav', v => 'viber://chat?number=' + encodeURIComponent(v.replace(/\s/g, ''))],
     ['facebook', 'thumb_up', 'sky', v => /^https?:/.test(v) ? v : 'https://facebook.com/' + v],
     ['phone', 'phone', 'mint', v => 'tel:' + v.replace(/\s/g, '')],
-    ['email', 'mail', 'peach', v => 'mailto:' + v + '?subject=' + encodeURIComponent('Jade Chinese')],
+    ['email', 'mail', 'peach', v => 'mailto:' + v + '?subject=' + encodeURIComponent('学 Chinese')],
     ['wechat', 'forum', 'mint', null],
     ['tiktok', 'music_note', 'rose', v => 'https://www.tiktok.com/@' + v.replace(/^@/, '')],
     ['douyin', 'music_note', 'butter', null],
@@ -3836,6 +4075,7 @@
     if (!nameCh && !avCh) { go('/me'); return; }
     if (nameCh) { st.name = name; st.nameAt = Date.now(); if (window.HSKCloud) HSKCloud.setName(name); }
     if (avCh) { st.avatar = Object.assign({}, edDraft.av); st.avatarAt = Date.now(); }
+    if (window.HSKCloud && HSKCloud.touch) HSKCloud.touch();
     save(); edDraft = null; toast(t('ed_saved'), 'ok'); goBack('#/me');
   }
   route('/me/edit', () => {
@@ -3879,9 +4119,9 @@
       ${GUEST ? '' : `<a class="card pfrow" href="#/me/edit" data-act="ed_open">${avatarHtml()}<span class="tx"><b>${esc(shownName() || t('no_name'))}</b><small>${t('ed_title')}</small></span>${go_}</a>`}
       <div class="section-t">${t('pf_account')}</div>
       <div class="card" style="padding:6px 18px">${c.signedIn ? `
-        <div class="set-row"><div class="tx"><b>${t('acct_email')}</b><span>${esc(c.email)}</span></div>${I('mail')}</div>
-        <div class="set-row"><div class="tx"><b>${t('pf_method')}</b><span>${pw ? t('pf_m_password') : c.provider ? t('pf_m_google') : '—'}</span></div>${I(pw ? 'password' : 'account_circle')}</div>
-        <div class="set-row"><div class="tx"><b>${t('pf_pw')}</b><span>${pw ? t('pf_pw_sub') : t('pf_pw_google')}</span></div>${pw ? `<button class="btn ghost" data-act="pf_pw">${I('send')}</button>` : ''}</div>
+        <div class="set-row"><div class="tx"><b>${c.isUser ? t('acct_email') : 'Email'}</b><span>${esc(c.login)}</span></div>${I(c.isUser ? 'person' : 'mail')}</div>
+        <div class="set-row"><div class="tx"><b>${t('pf_method')}</b><span>${pw ? (c.isUser ? t('pf_m_password') : 'Email') : c.provider ? t('pf_m_google') : '—'}</span></div>${I(pw ? 'password' : 'account_circle')}</div>
+        <div class="set-row"><div class="tx"><b>${t('pf_pw')}</b><span>${pw ? t('pf_pw_sub') : t('pf_pw_google')}</span></div>${pw ? `<button class="btn ghost" data-act="pf_pw" aria-label="${t('pf_pw')}">${I('edit')}</button>` : ''}</div>
         <div class="set-row"><a href="#/settings/account" style="font-weight:800;color:var(--accent)">${t('acct_title')} →</a></div>` : `
         <div class="set-row"><div class="tx"><b>${t('pf_guest')}</b><span>${t('acct_sub_out')}</span></div></div>
         <div class="set-row"><a class="btn block" href="#/settings/account">${I('login')} ${t('pf_guest_go')}</a></div>`}
@@ -3947,7 +4187,7 @@
         return `<div class="set-row"><div class="tx"><b>HSK ${k}</b><span>${t('lessons_ready', { a: lvDone(k), b: lvTotal(k) })}</span></div>${done
           ? `<span class="pill" style="padding:4px 12px">${I('check')} ${t('off_saved')}</span>`
           : `<button class="iconbtn" data-act="offlv" data-lv="${k}" aria-label="${t('off_title')} HSK ${k}">${I('download')}</button>`}</div>`;
-      }).join('')}</div>`;
+      }).join('')}${JADE_LEVELS.map(joRow).join('')}</div>`;
     document.getElementById('imp').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
@@ -3959,28 +4199,28 @@
     });
   }, 'me');
 
-  /* ---------- first run: sign in / sign up / guest ---------- */
-  // every launch without an account starts here (a guest session is not remembered)
+  /* ---------- first run: sign in / sign up ---------- */
+  // every launch without an account starts here (guest use was removed 2026-12-28; GUEST stays false)
   function markWelcome() { GUEST = false; }
   function needWelcome() { return !GUEST && !(window.HSKCloud && HSKCloud.status().signedIn); }
-  function startGuest() { GUEST = true; S = applyDevice(JSON.parse(JSON.stringify(DEFAULTS))); goReplace('/'); }
+  const googleBtn = busy => `<button class="btn ghost block" data-act="cl_google" ${busy ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> ${t('acct_google')}</button>`;
   route('/welcome', () => {
     if (!needWelcome()) { goReplace('/'); return; }
     if (window.HSKCloud) HSKCloud.preload();
     const s = S.settings;
     $app.innerHTML = `
       <div class="welcome">
-        <div class="seg wl-lang">${['my', 'zh', 'en'].map(l => `<button class="${s.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}">${window.I18N[l].langName}</button>`).join('')}</div>
+        <div class="wl-top"><button class="iconbtn" data-act="theme" aria-label="${t('theme')}">${I(s.theme === 'dark' ? 'light_mode' : 'dark_mode')}</button>
+        <div class="seg wl-lang">${['my', 'zh', 'en'].map(l => `<button class="${s.lang === l ? 'on' : ''}" data-act="lang" data-v="${l}">${window.I18N[l].langName}</button>`).join('')}</div></div>
         <div class="wl-hero">
-          <img class="wl-sq lg-l" src="icons/logo-square.png" alt="Jade Chinese"><img class="wl-sq lg-d" src="icons/logo-square-dark.png" alt="Jade Chinese">
+          <img class="wl-sq lg-l" src="icons/logo-square.png" alt="学 Chinese"><img class="wl-sq lg-d" src="icons/logo-square-dark.png" alt="学 Chinese">
           <h1>${t('wl_title')}</h1>
           <p class="muted">${t('wl_sub')}</p>
         </div>
         <div class="wl-actions">
           <a class="btn block" href="#/settings/account?first=in">${I('login')} ${t('wl_login')}</a>
           <a class="btn ghost block" href="#/settings/account?first=up">${I('person_add')} ${t('wl_signup')}</a>
-          <button class="wl-guest" data-act="wl_guest">${t('wl_guest')}</button>
-          <p class="muted wl-note">${t('wl_guest_note')}</p>
+          ${googleBtn(window.HSKCloud && HSKCloud.status().phase === 'busy')}
         </div>
       </div>`;
   }, null);
@@ -3989,6 +4229,20 @@
   const cloudErr = code => { const k = 'cerr_' + code, s = t(k); return s === k ? t('cerr_unknown') : s; };
   const cloudSilent = e => e && ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(e.code);
   const fmtTime = ms => { const d = new Date(ms); return `${today() === dayStr(d) ? '' : dayStr(d) + ' '}${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  let clDraft = '';   // the typed username survives a redraw (the password is typed again)
+  const pwBox = (id, ph, ac, show) => `<div class="pwbox mt"><input class="search" id="${id}" type="${show ? 'text' : 'password'}" autocomplete="${ac}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${ph}"><button type="button" class="iconbtn" data-act="pw_eye" data-for="${id}" aria-label="${t('pw_show')}">${I(show ? 'visibility_off' : 'visibility')}</button></div>`;
+  function sheetOpen(title, body) {
+    closePick();
+    const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+    bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${title}"><div class="sheet-grab"></div><div class="sheet-t">${title}</div><div class="sheet-list">${body}</div></div>`;
+    document.body.appendChild(bg); requestAnimationFrame(() => bg.classList.add('open'));
+    return bg;
+  }
+  // right after sign-up: the only moment both can be shown together (there is no email to recover them with)
+  const signupSheet = (u, pw) => sheetOpen(t('su_h'), `<div class="card subox"><div><small>${t('acct_email')}</small><b>${esc(u)}</b></div><div><small>${t('su_pw')}</small><b>${esc(pw)}</b></div></div>
+    <p class="muted" style="margin:4px 4px 8px;font-size:14px;line-height:1.7">${t('su_tx')}</p><button class="btn block" data-act="sheet_x">${I('check')} ${t('su_ok')}</button>`);
+  const pwSheet = () => sheetOpen(t('pf_pw'), `${pwBox('pw_o', t('pw_old'), 'current-password')}${pwBox('pw_n', t('pw_new'), 'new-password', true)}<button class="btn block mt" data-act="pf_pw_ok">${t('pf_pw')}</button>`)
+    .addEventListener('click', ev => { if (ev.target.id === 'sheet') closePick(); });
   route('/settings/account', (q) => {
     HSKCloud.preload();
     const first = q && q.first, up = first === 'up' || (q && q.mode === 'up');
@@ -4002,7 +4256,7 @@
       const st = c.phase === 'busy' ? t('acct_busy') : c.phase === 'restoring' ? t('acct_restoring') : c.phase === 'error' ? cloudErr(c.err) : c.lastSync ? t('acct_last', { t: fmtTime(c.lastSync) }) : t('acct_never');
       body = `
       <div class="card">
-        <div class="set-row"><div class="tx"><b>${t('acct_signed')}</b><span>${esc(c.email || c.name)}</span></div>${I('verified_user')}</div>
+        <div class="set-row"><div class="tx"><b>${t('acct_signed')}</b><span>${esc(c.login || c.name)}</span></div>${I('verified_user')}</div>
         <div class="set-row"><div class="tx"><b>${I(c.phase === 'error' ? 'cloud_off' : busy ? 'cloud_sync' : 'cloud_done')} ${esc(st)}</b></div>
           <button class="btn ghost" data-act="cl_sync" ${busy ? 'disabled' : ''}>${I('sync')} ${t('acct_sync')}</button></div>
         <div class="set-row col"><button class="btn bad block" data-act="cl_out">${I('logout')} ${t('acct_out')}</button>
@@ -4012,15 +4266,15 @@
       body = `
       <div class="card">
         <p style="margin:0 0 14px;line-height:1.7">${t('acct_intro')}</p>
-        <button class="btn ghost block" data-act="cl_google" ${busy ? 'disabled' : ''}><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> ${t('acct_google')}</button>
-        <div class="center muted" style="margin:16px 0 10px;font-size:13.5px">${t('acct_or')}</div>
-        ${up ? `<input class="search" id="cl_nm" maxlength="30" autocomplete="name" placeholder="${t('acct_name')}" value="${esc(S.settings.name || '')}">` : ''}
-        <input class="search${up ? ' mt' : ''}" id="cl_em" type="email" autocomplete="email" inputmode="email" placeholder="${t('acct_email')}">
-        <input class="search mt" id="cl_pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${t('acct_pw')}">
+        <input class="search" id="cl_em" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${up ? 20 : 80}" placeholder="${up ? t('acct_email') : t('acct_user_ph')}" value="${esc(clDraft)}">
+        ${up ? `<p class="muted pwhint">${t('acct_user_rule')}</p>` : ''}
+        ${pwBox('cl_pw', t('acct_pw'), up ? 'new-password' : 'current-password', up)}
         <button class="btn block" style="margin-top:14px" data-act="${up ? 'cl_up' : 'cl_in'}" ${busy ? 'disabled' : ''}>${up ? t('acct_up') : t('acct_in')}</button>
         <div class="center mt" style="font-size:14px"><span class="muted">${up ? t('acct_have') : t('acct_no')}</span> <a href="${modeHref(up ? 'in' : 'up')}" data-replace="1" style="font-weight:800;color:var(--accent)">${up ? t('acct_in') : t('acct_up')}</a></div>
         ${up ? '' : `<div class="center mt"><button class="linkbtn muted" data-act="cl_forgot" style="background:none;border:0;text-decoration:underline;font-size:13.5px">${t('acct_forgot')}</button></div>`}
         ${busy ? `<div class="center mt muted">${t('acct_restoring')}</div>` : c.err ? `<div class="center mt" style="color:var(--bad);font-size:14px">${esc(cloudErr(c.err))}</div>` : ''}
+        <div class="center muted" style="margin:16px 0 10px;font-size:13.5px">${t('acct_or')}</div>
+        ${googleBtn(busy)}
       </div>`;
     }
     $app.innerHTML = `
@@ -4030,10 +4284,10 @@
       ${tip('vpn_lock', t('acct_vpn'), 'warn')}`;
   }, 'me');
   function cloudAct(p, okMsg) {
-    render();
-    return p.then(() => { if (okMsg) toast(okMsg); adoptName(); if (HSKCloud.status().signedIn && /[?&]first=/.test(location.hash)) { markWelcome(); goReplace('/'); return; } render(); }, e => { if (!cloudSilent(e)) toast(cloudErr(e && e.code)); render(); });
+    rerenderKeepSafe();
+    return p.then(() => { if (okMsg) toast(okMsg); adoptName(); if (HSKCloud.status().signedIn && /[?&]first=/.test(location.hash)) { markWelcome(); goReplace('/'); return; } render(); }, e => { if (!cloudSilent(e)) toast(cloudErr(e && e.code), 'warn'); rerenderKeepSafe(); });
   }
-  const clVals = () => ({ em: (document.getElementById('cl_em') || {}).value || '', pw: (document.getElementById('cl_pw') || {}).value || '', nm: ((document.getElementById('cl_nm') || {}).value || '').trim().slice(0, 30) });
+  const clVals = () => { const v = { em: ((document.getElementById('cl_em') || {}).value || '').trim(), pw: (document.getElementById('cl_pw') || {}).value || '' }; clDraft = v.em; return v; };
   // take the account's name when the app has none yet (Google name, or the name given at sign-up)
   function adoptName() { if (GUEST && HSKCloud.status().signedIn) { GUEST = false; save(); } if (!S.settings.name && window.HSKCloud) { const nm = HSKCloud.status().name; if (nm) { S.settings.name = nm.slice(0, 30); save(); } } }
   if (window.HSKCloud) HSKCloud.init({
@@ -4050,8 +4304,8 @@
   });
   function rerenderKeepSafe() {
     const a = document.activeElement, em = clVals(); render();
-    const e1 = document.getElementById('cl_em'), p1 = document.getElementById('cl_pw'), n1 = document.getElementById('cl_nm');
-    if (e1) e1.value = em.em; if (p1) p1.value = em.pw; if (n1 && em.nm) n1.value = em.nm;
+    const e1 = document.getElementById('cl_em'), p1 = document.getElementById('cl_pw');
+    if (e1) e1.value = em.em; if (p1) p1.value = em.pw;
     if (a && a.id) { const b = document.getElementById(a.id); if (b) b.focus(); }
   }
 
@@ -4070,7 +4324,7 @@
   });
   function doAct(act, el, e) {
     switch (act) {
-      case 'speak': e.stopPropagation(); if (el.classList.contains('cy-sp') && playing === 'cyst') { const b = document.querySelector('#cyst [data-act=cyplay]'); if (b) cyPlay(); } speak(el.dataset.text); break;
+      case 'speak': e.stopPropagation(); if (el.classList.contains('cy-sp') && playing === 'cyst') { const b = document.querySelector('#cyst [data-act=cyplay]'); if (b) cyPlay(); } if (playing && jxCur()) { playing = null; markJ(); } speak(el.dataset.text, 1, el.dataset.who); break;
       case 'pickopen': openPick(el.dataset.pick); break;
       case 'picksel': { const P = PICKS[el.dataset.pick]; closePick(); if (P) doAct(P.act, { dataset: { v: String(P.opts[+el.dataset.i][0]) } }, e); break; }
       case 'soon': toast(t('coming_soon_toast')); break;
@@ -4089,6 +4343,12 @@
         const id = CK(+el.dataset.id), i = S.saved.indexOf(id);
         if (i >= 0) { S.saved.splice(i, 1); toast(t('saved_off')); } else { S.saved.push(id); toast(t('saved_on'), 'ok'); }
         S.savedAt = Date.now(); save(); el.classList.toggle('on', i < 0); el.innerHTML = I('bookmark', i < 0 ? 'fill' : ''); break;
+      }
+      case 'memon': meMon = Math.min(0, meMon + +el.dataset.d); rerenderKeep(); break;
+      case 'svcat': e.preventDefault(); goReplace(el.getAttribute('href').slice(1)); break;
+      case 'mark': {
+        const k = el.dataset.k, on = !markOn(k); S.marks = S.marks || {}; S.marks[k] = on ? [Date.now(), el.dataset.z, el.dataset.p, el.dataset.m] : [-Date.now()];
+        save(); toast(t(on ? 'saved_on' : 'saved_off'), on ? 'ok' : undefined); el.classList.toggle('on', on); el.innerHTML = I('bookmark', on ? 'fill' : ''); break;
       }
       case 'theme': S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; saveDevice(); save(); applyTheme(); render(); break;
       case 'settheme': S.settings.theme = el.dataset.v; saveDevice(); save(); applyTheme(); render(); break;
@@ -4184,8 +4444,9 @@
       case 'goal': S.settings.dailyGoal = +el.dataset.n; save(); render(); break;
       case 'pgoal': if (!ACC()) { go('/premium'); break; } S.settings.goals = Object.assign({}, S.settings.goals || {}, { [el.dataset.k]: +el.dataset.n }); save(); render(); break;
       case 'meaning': S.settings.meaning = el.dataset.v; save(); render(); break;
+      case 'josave': joSave(+el.dataset.lv); break;
+      case 'jodel': joDel(+el.dataset.lv); break;
       case 'rate': S.settings.rate = +el.dataset.v; save(); render(); speak('你好，欢迎学习汉语！'); break;
-      case 'wl_guest': startGuest(); break;
       case 'soon_tool': toast(t('coming_soon_toast_tool')); break;
       case 'tooltr': toolTr = !toolTr; render(); break;
       case 'cynum': cyNum = el.dataset.v; rerenderKeep(); break;
@@ -4231,10 +4492,29 @@
       case 'rktime': rkClock(); break;
       case 'cygo': cyStop(); goReplace(el.dataset.h); window.scrollTo(0, 0); break;
       case 'cl_google': cloudAct(HSKCloud.google()); break;
-      case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.emailIn(v.em.trim(), v.pw)); break; }
-      case 'cl_up': { const v = clVals(); if (!v.nm) { toast(t('acct_need_name'), 'warn'); const f = document.getElementById('cl_nm'); if (f) f.focus(); break; } cloudAct(HSKCloud.emailUp(v.em.trim(), v.pw, v.nm).then(() => { S.settings.name = v.nm; save(); })); break; }
-      case 'pf_pw': { const e = HSKCloud.status().email; if (e) cloudAct(HSKCloud.resetPw(e), t('acct_reset_sent')); break; }
-      case 'cl_forgot': { const v = clVals(); if (!v.em.trim()) { toast(t('acct_need_email')); break; } cloudAct(HSKCloud.resetPw(v.em.trim()), t('acct_reset_sent')); break; }
+      case 'cl_in': { const v = clVals(); cloudAct(HSKCloud.signIn(v.em, v.pw)); break; }
+      case 'cl_up': {
+        const v = clVals(); let ok = false;
+        cloudAct(HSKCloud.signUp(v.em, v.pw).then(() => { ok = true; clDraft = ''; if (!S.settings.name) S.settings.name = v.em; save(); }))
+          .then(() => { if (ok) setTimeout(() => signupSheet(v.em.toLowerCase(), v.pw), 350); });   // after the page change, which closes sheets
+        break;
+      }
+      case 'pw_eye': { const f = document.getElementById(el.dataset.for); if (f) { const on = f.type === 'password'; f.type = on ? 'text' : 'password'; el.innerHTML = I(on ? 'visibility_off' : 'visibility'); } break; }
+      case 'sheet_x': closePick(); break;
+      case 'sayopen': sayingOpen(); break;
+      case 'pf_pw': pwSheet(); break;
+      case 'pf_pw_ok': {
+        const val = id => (document.getElementById(id) || {}).value || '';
+        el.disabled = true;
+        HSKCloud.changePw(val('pw_o'), val('pw_n')).then(() => { closePick(); toast(t('pw_done'), 'ok'); }, e => { el.disabled = false; toast(cloudErr(e.code), 'warn'); });
+        break;
+      }
+      case 'cl_forgot': {
+        const v = clVals();
+        if (v.em.includes('@')) cloudAct(HSKCloud.resetPw(v.em), t('acct_reset_sent'));
+        else sheetOpen(t('acct_forgot'), `<p style="margin:0 4px 10px;line-height:1.8">${t('acct_forgot_user')}</p><button class="btn block" data-act="sheet_x">OK</button>`);
+        break;
+      }
       case 'cl_sync': cloudAct(HSKCloud.syncNow(), t('acct_ok')); break;
       case 'cl_out': cloudAct(HSKCloud.signOut().then(() => { S = applyDevice(JSON.parse(JSON.stringify(DEFAULTS))); saveLocal(); goReplace('/welcome'); })); break;
       case 'export': {

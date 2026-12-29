@@ -2,7 +2,7 @@
    Poems and texts: data/gushi.js, built by tools/gushi/build.py. Routes: #/tool/poems/ guide | start | list | lines | poets | practice | g-<group> | a-<poet> | p-<number> | q-<type>
    Sound: single characters = recorded syllables of the pinyin tool. Whole couplets need files audio/gushi/<number>-<couplet>.mp3, listed in data/gushi-audio.js. The phone's own voice is not used. */
 window.GS_UI = function (A) {
-  const { $app, header, toolName, toolRow, toolGuide, pyF, I, esc, n, go_, goReplace, tqStart, tqReset, shuf, rand, plain, lang, pyPlay, stopAudio, playFile, toast } = A;
+  const { $app, header, mkBtn, toolName, toolRow, toolGuide, pyF, I, esc, n, go_, goReplace, tqStart, tqReset, shuf, rand, plain, lang, pyPlay, stopAudio, playFile, toast } = A;
   const D = window.HSK_GUSHI, AU = window.HSK_GUSHI_AUDIO || {}, byId = new Map(D.items.map(x => [x.id, x]));
   const TX = {
     my: { guide: '唐诗 ဆိုတာ ဘာလဲ', guide_s: 'ဘယ်ကစဖတ်၊ ဘယ်လိုရွတ်၊ သင်္ကေတတွေ ဘာဆိုလိုလဲ', go: 'အရင်ဆုံးဖတ်ရန် ၃၀', start: 'အရင်ဆုံးဖတ်ရန် ၃၀', start_s: 'လူသိအများဆုံး ကဗျာတွေ၊ အလွယ်ကနေ စီထားတယ်', list: 'ကဗျာရှာ', list_s: 'ခေါင်းစဉ်၊ ကဗျာဆရာ၊ စာကြောင်း၊ pinyin နဲ့ ရှာလို့ရ', find: '静夜思၊ libai၊ 明月၊ လမင်း', none: 'မတွေ့ပါ', lines: 'နာမည်ကျော် စာကြောင်းများ', lines_s: 'တရုတ်လူတွေ ဘယ်အချိန်မှာ သုံးကြလဲ — {n} ခု', poets: 'ကဗျာဆရာများ', poets_s: '{n} ယောက် — ဘယ်သူဘယ်ဝါလဲ', prac: 'လေ့ကျင့်ခန်း', prac_s: 'နောက်စာကြောင်း၊ ကွက်လပ်၊ အဓိပ္ပာယ်၊ ကဗျာဆရာ',
@@ -140,7 +140,7 @@ a.gsf { display: block; text-decoration: none; color: inherit; }
     const cells = (l, r) => { const P = l[1].split(' '); let k = 0; return [...l[0]].filter(c => c !== '，').map(c => `<button data-r="${r}" data-k="${k}" data-p="${esc(P[k])}"><em>${esc(P[k++])}</em><b>${esc(c)}</b></button>`).join(''); };
     const wide = l => Math.min(7, Math.max(5, [...l].filter(c => c !== '，').length));
     $app.innerHTML = `
-      ${header(`<span class="zh">${esc(t0)}</span>`, `${base}/${from}`)}
+      ${header(`<span class="zh">${esc(t0)}</span>`, `${base}/${from}`, mkBtn('poems', 'p-' + x.id, x.t + ' · ' + x.a, x.tp.join(' '), x.tm))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)} · ${t('no', { n: n(x.id) })} · ${gName(g)}</div>
       <div id="gsc" class="${showPy ? '' : 'nopy'} ${showMy ? '' : 'nomy'}">
       <div class="card gsp"><div class="gsh"><div class="py">${esc(x.tp.join(' '))}</div><h2>${esc(t0)}${sub ? `<small>（${esc(sub)}</small>` : ''}</h2><div class="gsm">${esc(x.tm)}</div>

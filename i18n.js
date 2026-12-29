@@ -1,7 +1,7 @@
 /* UI strings — 3 languages. Lesson content (meanings, examples) is not translated here. */
 window.I18N = {
   my: {
-    ld_loading: 'ဖွင့်နေတယ်…', ld_fail: 'ဒေတာ ဖွင့်လို့ မရဘူး — အင်တာနက် ချိတ်ပြီး ထပ်စမ်းပါ', ld_retry: 'ထပ်စမ်းမယ်', off_title: 'အင်တာနက်မရှိလည်း သုံးနိုင်အောင် သိမ်းမယ်', off_sub: 'Level တစ်ခုရဲ့ သင်ခန်းစာနဲ့ စကားလုံးတွေကို ဖုန်းထဲ သိမ်းထားမယ်။ ဖွင့်ဖူးတဲ့ level တွေကိုတော့ အလိုလို သိမ်းပြီးသား။ Video နဲ့ အသံဖိုင်တွေကတော့ အင်တာနက် လိုတယ်။', off_saved: 'သိမ်းပြီး', off_done: 'HSK {lv} ကို သိမ်းပြီးပြီ',
+    ld_loading: 'ဖွင့်နေတယ်…', ld_fail: 'ဒေတာ ဖွင့်လို့ မရဘူး — အင်တာနက် ချိတ်ပြီး ထပ်စမ်းပါ', ld_retry: 'ထပ်စမ်းမယ်', jo_t: 'သင်ရိုး Level {n} အသံ', jo_sub: 'အင်တာနက်မရှိလည်း ဖွင့်လို့ရအောင် ဖုန်းထဲ သိမ်းမယ် ({mb} MB လောက်)', jo_on: 'ဖုန်းထဲ သိမ်းပြီးပြီ', jo_btn: 'သိမ်းမယ်', jo_done: 'Level {n} အသံ သိမ်းပြီးပြီ', jo_part: 'အကုန် မသိမ်းနိုင်သေးဘူး — အင်တာနက် စစ်ပြီး ထပ်နှိပ်ပါ', jo_deleted: 'သိမ်းထားတဲ့ အသံ ဖျက်ပြီးပြီ', jo_no: 'ဒီ browser မှာ သိမ်းလို့ မရဘူး', jo_net: 'အသံဖွင့်လို့ မရဘူး — အင်တာနက် စစ်ပါ', off_title: 'အင်တာနက်မရှိလည်း သုံးနိုင်အောင် သိမ်းမယ်', off_sub: 'Level တစ်ခုရဲ့ သင်ခန်းစာနဲ့ စကားလုံးတွေကို ဖုန်းထဲ သိမ်းထားမယ်။ ဖွင့်ဖူးတဲ့ level တွေကိုတော့ အလိုလို သိမ်းပြီးသား။ Video နဲ့ အသံဖိုင်တွေကတော့ အင်တာနက် လိုတယ်။', off_saved: 'သိမ်းပြီး', off_done: 'HSK {lv} ကို သိမ်းပြီးပြီ',
     extra_word: "စာအုပ်ထပ်ဆောင်း",
     extra_word_sub: "《新HSK教程{lv}》 စာအုပ်ထဲမှာ ပါပေမယ့် HSK {lv} စံစာရင်း ပြင်ပက စကားလုံး",
     l_retry: "ပြန်ဖြေမယ်",
@@ -31,7 +31,7 @@ window.I18N = {
     l_text: "ဖတ်စာ",
     l_grammar: "သဒ္ဒါ",
     l_practice: "လေ့ကျင့်ခန်း",
-    crs_title: "သင်ရိုးများ", crs_sub: "သင်ယူချင်တဲ့ သင်ရိုးကို ရွေးပါ။", crs_hsk: "HSK 3.0 သင်ရိုး", crs_hsk_sub: "《新HSK教程》 စာအုပ်အတိုင်း · HSK 1–4", hsk_students_only: "သင်တန်းသားများအတွက်သာ", ct_sub0: "အသုံးပြုပုံ မေးမြန်းရန်", ct_intro0: "App အသုံးပြုပုံနဲ့ တခြားမေးချင်တာကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းပါ။", jd_tools_soon: "တရုတ်စာ သင်ရိုး စကားလုံးတွေနဲ့ လေ့ကျင့်တဲ့ tools တွေ မကြာမီ ထည့်မယ်။ ", jd_real_tag: "လက်တွေ့သုံး", jd_rude: "နားလည်ရုံ — ရိုင်းတယ်/ပေါ့ပေါ့ပြောတာမို့ ကိုယ်တိုင် မသုံးပါနဲ့။", jd_tools_sub: "သင်ပြီးသား (ဖွင့်ပြီးသား) သင်ခန်းစာတွေထဲက စကားလုံးတွေနဲ့ပဲ လေ့ကျင့်ပေးတယ်။", jd_rand_studied: "သင်ပြီးသား သင်ခန်းစာတွေထဲက ကျပန်း", jd_test: "Level စာမေးပွဲ", rv_skip_test: "ကျော်မယ်", jd_talk_dlg: "ဥပမာ စကားပြော", jd_title: "တရုတ်စာ သင်ရိုး", jd_new: "အသစ်", jd_card_sub: "ကိုယ်ပိုင်သင်ရိုး · 2025 HSK syllabus · လက်တွေ့ပြောပုံပါ", jd_level: "Level {n}", jd_list_sub: "Jade Chinese ရဲ့ ကိုယ်ပိုင်သင်ရိုး — စကားလုံးနဲ့ grammar က 2025 HSK syllabus အတိုင်း၊ ဇာတ်လမ်းနဲ့ ရှင်းပြချက်က ကိုယ်ပိုင်။ လေ့ကျင့်ခန်း ၈၀% ရမှ နောက်သင်ခန်းစာ ပွင့်မယ်။", jd_review: "ပြန်နွှေး", jd_text_n: "课文 {n} ပုဒ် · ဖုန်းအသံနဲ့ နားထောင်", jd_talk: "တကယ်ပြောပုံ", jd_talk_sub: "အစားထိုးပြောပုံ · native တွေ တကယ်ပြောပုံ · slang · အသံထွက်", jd_talk_note: "စာအုပ်ပုံစံနဲ့ လက်တွေ့ပြောပုံ ကွာတာတွေ — နားလည်ထားပြီး အခြေအနေကြည့်သုံးပါ။", jd_swap: "ဘယ်လို အစားထိုးပြောရလဲ", jd_pron: "အသံထွက်", jd_star: "လက်တွေ့သုံး စကားလုံး", jd_star_sub: "Syllabus ထက် ကျော်တဲ့ အသုံးများ စကားလုံး — သိထားရင်ရပြီ၊ လေ့ကျင့်ခန်းမှာ မစစ်ဘူး။", jd_practice_sub: "မှန်တာ ၈၀% နဲ့အထက် ရရင် နောက်သင်ခန်းစာ ပွင့်မယ်။ အဖြေ ရွေးစရာတွေ ရောမွှေထားတယ်။", jd_need90: "နောက်သင်ခန်းစာ ဖွင့်ဖို့ ၈၀% လိုတယ် — ထပ်ကြိုးစားကြည့်ပါ။", jd_next_lesson: "နောက်သင်ခန်းစာ", jd_to_list: "သင်ခန်းစာစာရင်း", jd_ex_listen: "နားထောင်ပြီး အဓိပ္ပာယ်ရွေးပါ", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Pinyin ကို ပိုအသေးစိတ် လေ့လာချင်ရင်", jd_pinyin_more: "Tone၊ ဗျည်း၊ သရ တစ်ခုချင်းကို နှိပ်ပြီး နားထောင်လို့ရတဲ့ Pinyin သင်ခန်းကို Tools ထဲမှာ ထည့်ထားမယ်။",
+    crs_title: "သင်ရိုးများ", crs_sub: "သင်ယူချင်တဲ့ သင်ရိုးကို ရွေးပါ။", crs_hsk: "HSK 3.0 သင်ရိုး", crs_hsk_sub: "《新HSK教程》 စာအုပ်အတိုင်း · HSK 1–4", hsk_students_only: "သင်တန်းသားများအတွက်သာ", ct_sub0: "အသုံးပြုပုံ မေးမြန်းရန်", ct_intro0: "App အသုံးပြုပုံနဲ့ တခြားမေးချင်တာကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းပါ။", jd_tools_soon: "တရုတ်စာ သင်ရိုး စကားလုံးတွေနဲ့ လေ့ကျင့်တဲ့ tools တွေ မကြာမီ ထည့်မယ်။ ", jd_real_tag: "လက်တွေ့သုံး", jd_rude: "နားလည်ရုံ — ရိုင်းတယ်/ပေါ့ပေါ့ပြောတာမို့ ကိုယ်တိုင် မသုံးပါနဲ့။", jd_tools_sub: "သင်ပြီးသား (ဖွင့်ပြီးသား) သင်ခန်းစာတွေထဲက စကားလုံးတွေနဲ့ပဲ လေ့ကျင့်ပေးတယ်။", jd_rand_studied: "သင်ပြီးသား သင်ခန်းစာတွေထဲက ကျပန်း", jd_test: "Level စာမေးပွဲ", rv_skip_test: "ကျော်မယ်", jd_talk_dlg: "ဥပမာ စကားပြော", jd_title: "တရုတ်စာ သင်ရိုး", jd_new: "အသစ်", jd_level: "Level {n}", jd_review: "ပြန်နွှေး", jd_talk: "တကယ်ပြောပုံ", jd_talk_note: "စာအုပ်ပုံစံနဲ့ လက်တွေ့ပြောပုံ ကွာတာတွေ — နားလည်ထားပြီး အခြေအနေကြည့်သုံးပါ။", jd_swap: "ဘယ်လို အစားထိုးပြောရလဲ", jd_pron: "အသံထွက်", jd_star: "လက်တွေ့သုံး စကားလုံး", jd_star_sub: "Syllabus ထက် ကျော်တဲ့ အသုံးများ စကားလုံး — သိထားရင်ရပြီ၊ လေ့ကျင့်ခန်းမှာ မစစ်ဘူး။", jd_practice_sub: "မှန်တာ ၈၀% နဲ့အထက် ရရင် နောက်သင်ခန်းစာ ပွင့်မယ်။ အဖြေ ရွေးစရာတွေ ရောမွှေထားတယ်။", jd_need90: "နောက်သင်ခန်းစာ ဖွင့်ဖို့ ၈၀% လိုတယ် — ထပ်ကြိုးစားကြည့်ပါ။", jd_next_lesson: "နောက်သင်ခန်းစာ", jd_to_list: "သင်ခန်းစာစာရင်း", jd_ex_listen: "နားထောင်ပြီး အဓိပ္ပာယ်ရွေးပါ", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Pinyin ကို ပိုအသေးစိတ် လေ့လာချင်ရင်", jd_pinyin_more: "Tone၊ ဗျည်း၊ သရ တစ်ခုချင်းကို နှိပ်ပြီး နားထောင်လို့ရတဲ့ Pinyin သင်ခန်းကို Tools ထဲမှာ ထည့်ထားမယ်။",
     l_goals: "ဒီသင်ခန်းစာ ပြီးရင်",
     l_tr: "ဘာသာပြန်",
     l_track: "အသံ {k}",
@@ -137,10 +137,9 @@ window.I18N = {
     exported: 'ဖိုင် ထုတ်ပြီးပါပြီ', imported: 'မှတ်တမ်း ပြန်ထည့်ပြီးပါပြီ', bad_file: 'ဖိုင် မှားနေပါတယ်', deleted: 'ဖျက်ပြီးပါပြီ',
     saved_on: 'သိမ်းလိုက်ပါပြီ', saved_off: 'သိမ်းထားခြင်းမှ ဖယ်လိုက်ပါပြီ',
     no_tts: 'ဤ browser တွင် အသံဖတ်စနစ် မရှိပါ', no_zh_voice: 'ဤစက်တွင် တရုတ်အသံ မတွေ့ပါ',
-    footer: 'Jade Chinese · data {v} · HSK 2025 syllabus',
   },
   en: {
-    ld_loading: 'Loading…', ld_fail: 'Could not load — connect to the internet and try again', ld_retry: 'Try again', off_title: 'Save for offline use', off_sub: 'Keep a level\'s lessons and words on this device. Levels you have opened are saved automatically. Videos and audio still need the internet.', off_saved: 'Saved', off_done: 'HSK {lv} saved for offline use',
+    ld_loading: 'Loading…', ld_fail: 'Could not load — connect to the internet and try again', ld_retry: 'Try again', jo_t: 'Course Level {n} audio', jo_sub: 'Save on this device to listen without internet (about {mb} MB)', jo_on: 'Saved on this device', jo_btn: 'Save', jo_done: 'Level {n} audio saved', jo_part: 'Not everything was saved — check the internet and tap again', jo_deleted: 'Saved audio deleted', jo_no: 'This browser cannot save audio', jo_net: 'Could not play — check the internet', off_title: 'Save for offline use', off_sub: 'Keep a level\'s lessons and words on this device. Levels you have opened are saved automatically. Videos and audio still need the internet.', off_saved: 'Saved', off_done: 'HSK {lv} saved for offline use',
     extra_word: "Book extra",
     extra_word_sub: "In 《新HSK教程{lv}》 but outside the official HSK {lv} list",
     l_retry: "Try again",
@@ -170,7 +169,7 @@ window.I18N = {
     l_text: "Texts",
     l_grammar: "Grammar",
     l_practice: "Practice",
-    crs_title: "Courses", crs_sub: "Choose a course to study.", crs_hsk: "HSK 3.0 course", crs_hsk_sub: "Follows the New HSK Course books · HSK 1–4", hsk_students_only: "For our students only", ct_sub0: "Help and questions", ct_intro0: "Ask how to use the app, or anything else, through any of these.", jd_tools_soon: "Practice tools for the Chinese course are coming soon.", jd_real_tag: "Real-life", jd_rude: "Understand it only — rude or too casual to use yourself.", jd_tools_sub: "Practice uses words from the lessons you have opened so far.", jd_rand_studied: "Random from lessons so far", jd_test: "Level test", rv_skip_test: "Skip", jd_talk_dlg: "Example dialogues", jd_title: "Chinese course", jd_new: "New", jd_card_sub: "Our own course · 2025 HSK syllabus · real-life Chinese", jd_level: "Level {n}", jd_list_sub: "Our own course — words and grammar follow the 2025 HSK syllabus; stories and explanations are our own. Score 80% in practice to open the next lesson.", jd_review: "Review", jd_text_n: "{n} dialogues · device voice", jd_talk: "Real talk", jd_talk_sub: "Other ways to say it · how natives really talk · slang · pronunciation", jd_talk_note: "Where textbook Chinese and everyday Chinese differ — understand them and use them when they fit.", jd_swap: "Say it another way", jd_pron: "Pronunciation", jd_star: "Real-life words", jd_star_sub: "Common words beyond the syllabus — good to know, not tested.", jd_practice_sub: "Get 80% or more to open the next lesson. Options are shuffled.", jd_need90: "You need 80% to open the next lesson — try again.", jd_next_lesson: "Next lesson", jd_to_list: "Lesson list", jd_ex_listen: "Listen and choose the meaning", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Want to study pinyin in more detail?", jd_pinyin_more: "A pinyin course where you tap each tone, initial and final to hear it is coming to Tools.",
+    crs_title: "Courses", crs_sub: "Choose a course to study.", crs_hsk: "HSK 3.0 course", crs_hsk_sub: "Follows the New HSK Course books · HSK 1–4", hsk_students_only: "For our students only", ct_sub0: "Help and questions", ct_intro0: "Ask how to use the app, or anything else, through any of these.", jd_tools_soon: "Practice tools for the Chinese course are coming soon.", jd_real_tag: "Real-life", jd_rude: "Understand it only — rude or too casual to use yourself.", jd_tools_sub: "Practice uses words from the lessons you have opened so far.", jd_rand_studied: "Random from lessons so far", jd_test: "Level test", rv_skip_test: "Skip", jd_talk_dlg: "Example dialogues", jd_title: "Chinese course", jd_new: "New", jd_level: "Level {n}", jd_review: "Review", jd_talk: "Real talk", jd_talk_note: "Where textbook Chinese and everyday Chinese differ — understand them and use them when they fit.", jd_swap: "Say it another way", jd_pron: "Pronunciation", jd_star: "Real-life words", jd_star_sub: "Common words beyond the syllabus — good to know, not tested.", jd_practice_sub: "Get 80% or more to open the next lesson. Options are shuffled.", jd_need90: "You need 80% to open the next lesson — try again.", jd_next_lesson: "Next lesson", jd_to_list: "Lesson list", jd_ex_listen: "Listen and choose the meaning", jd_pinyin_tool: "Tools › 拼音 (Pinyin)", jd_pinyin_more_h: "Want to study pinyin in more detail?", jd_pinyin_more: "A pinyin course where you tap each tone, initial and final to hear it is coming to Tools.",
     l_goals: "After this lesson",
     l_tr: "Translation",
     l_track: "Track {k}",
@@ -276,10 +275,9 @@ window.I18N = {
     exported: 'File exported', imported: 'Progress imported', bad_file: 'That file is not valid', deleted: 'Deleted',
     saved_on: 'Saved', saved_off: 'Removed from saved',
     no_tts: 'This browser cannot speak', no_zh_voice: 'No Chinese voice on this device',
-    footer: 'Jade Chinese · data {v} · HSK 2025 syllabus',
   },
   zh: {
-    ld_loading: '加载中…', ld_fail: '加载失败，请联网后再试', ld_retry: '重试', off_title: '离线保存', off_sub: '把某一级的课文和词语保存在本机。打开过的级别会自动保存。视频和音频仍需联网。', off_saved: '已保存', off_done: 'HSK {lv} 已离线保存',
+    ld_loading: '加载中…', ld_fail: '加载失败，请联网后再试', ld_retry: '重试', jo_t: '课程第 {n} 级音频', jo_sub: '保存到本机，没有网络也能听（约 {mb} MB）', jo_on: '已保存在本机', jo_btn: '保存', jo_done: '第 {n} 级音频已保存', jo_part: '还没有全部保存，请检查网络后再点一次', jo_deleted: '已删除保存的音频', jo_no: '此浏览器不能保存音频', jo_net: '无法播放，请检查网络', off_title: '离线保存', off_sub: '把某一级的课文和词语保存在本机。打开过的级别会自动保存。视频和音频仍需联网。', off_saved: '已保存', off_done: 'HSK {lv} 已离线保存',
     extra_word: "超纲词",
     extra_word_sub: "《新HSK教程{lv}》中的超纲词",
     l_retry: "重新作答",
@@ -309,7 +307,7 @@ window.I18N = {
     l_text: "课文",
     l_grammar: "语法",
     l_practice: "练习",
-    crs_title: "课程", crs_sub: "选择要学习的课程。", crs_hsk: "HSK 3.0 课程", crs_hsk_sub: "按《新HSK教程》· HSK 1–4", hsk_students_only: "仅限本校学员", ct_sub0: "使用帮助", ct_intro0: "关于使用方法或其他问题，可以通过下面的方式咨询。", jd_tools_soon: "汉语课程的练习工具即将推出。", jd_real_tag: "实用", jd_rude: "了解即可——不礼貌或太随便，自己别用。", jd_tools_sub: "练习只用你已经学过（打开过）的课里的词。", jd_rand_studied: "已学课文中随机", jd_test: "等级测试", rv_skip_test: "跳过", jd_talk_dlg: "对话示例", jd_title: "汉语课程", jd_new: "新", jd_card_sub: "自编课程 · 2025 HSK 大纲 · 真实用法", jd_level: "第 {n} 级", jd_list_sub: "自编课程：词汇和语法按 2025 HSK 大纲，课文和讲解是自己写的。练习达到 80% 开启下一课。", jd_review: "复习", jd_text_n: "{n} 篇课文 · 手机朗读", jd_talk: "真实说法", jd_talk_sub: "换个说法 · 地道说法 · 网络用语 · 发音", jd_talk_note: "课本说法和日常说法的区别——理解后按场合使用。", jd_swap: "换个说法", jd_pron: "发音", jd_star: "实用词", jd_star_sub: "大纲以外的常用词——了解即可，不考。", jd_practice_sub: "正确率 80% 以上开启下一课。选项顺序随机。", jd_need90: "需要 80% 才能开启下一课——再试一次。", jd_next_lesson: "下一课", jd_to_list: "课程列表", jd_ex_listen: "听后选择意思", jd_pinyin_tool: "工具 › 拼音", jd_pinyin_more_h: "想更详细地学拼音？", jd_pinyin_more: "工具里将推出拼音课：声调、声母、韵母，点一下就能听。",
+    crs_title: "课程", crs_sub: "选择要学习的课程。", crs_hsk: "HSK 3.0 课程", crs_hsk_sub: "按《新HSK教程》· HSK 1–4", hsk_students_only: "仅限本校学员", ct_sub0: "使用帮助", ct_intro0: "关于使用方法或其他问题，可以通过下面的方式咨询。", jd_tools_soon: "汉语课程的练习工具即将推出。", jd_real_tag: "实用", jd_rude: "了解即可——不礼貌或太随便，自己别用。", jd_tools_sub: "练习只用你已经学过（打开过）的课里的词。", jd_rand_studied: "已学课文中随机", jd_test: "等级测试", rv_skip_test: "跳过", jd_talk_dlg: "对话示例", jd_title: "汉语课程", jd_new: "新", jd_level: "第 {n} 级", jd_review: "复习", jd_talk: "真实说法", jd_talk_note: "课本说法和日常说法的区别——理解后按场合使用。", jd_swap: "换个说法", jd_pron: "发音", jd_star: "实用词", jd_star_sub: "大纲以外的常用词——了解即可，不考。", jd_practice_sub: "正确率 80% 以上开启下一课。选项顺序随机。", jd_need90: "需要 80% 才能开启下一课——再试一次。", jd_next_lesson: "下一课", jd_to_list: "课程列表", jd_ex_listen: "听后选择意思", jd_pinyin_tool: "工具 › 拼音", jd_pinyin_more_h: "想更详细地学拼音？", jd_pinyin_more: "工具里将推出拼音课：声调、声母、韵母，点一下就能听。",
     l_goals: "学习目标",
     l_tr: "翻译",
     l_track: "音频 {k}",
@@ -415,7 +413,6 @@ window.I18N = {
     exported: '已导出', imported: '已导入学习记录', bad_file: '文件无效', deleted: '已删除',
     saved_on: '已收藏', saved_off: '已取消收藏',
     no_tts: '此浏览器不支持朗读', no_zh_voice: '本机没有中文语音',
-    footer: 'Jade Chinese · 数据 {v} · 2025 HSK 大纲',
   },
 };
 
@@ -562,13 +559,13 @@ Object.assign(window.I18N.my, {
   rm_how: 'ဘယ်လို အလုပ်လုပ်လဲ',
   rm_n1: 'ခလုတ်နှိပ်ရင် ဖုန်းရဲ့ calendar app က "Add / ထည့်မယ်" ကို မေးလိမ့်မယ်။ ထည့်လိုက်ရင် နေ့တိုင်း notification နဲ့ အသံ လာမယ်။',
   rm_n2: 'Android မှာ ဖိုင် download ဖြစ်သွားရင် အဲ့ဖိုင်ကို နှိပ်ပြီး calendar နဲ့ ဖွင့်ပါ။',
-  rm_n3: 'အချိန်ပြောင်းချင်ရင် calendar ထဲက "Jade HSK" (သို့) "Jade Chinese" event အဟောင်းတွေကို အရင်ဖျက်ပြီးမှ အသစ်ထည့်ပါ။',
+  rm_n3: 'အချိန်ပြောင်းချင်ရင် calendar ထဲက "Jade HSK"၊ "Jade Chinese" (သို့) "学 Chinese" event အဟောင်းတွေကို အရင်ဖျက်ပြီးမှ အသစ်ထည့်ပါ။',
   rm_n4: 'Calendar က စာလုပ်ပြီးမပြီး မသိနိုင်လို့ ထပ်သတိပေးချက်တွေက စာလုပ်ပြီးရင်လည်း လာနိုင်တယ် — ကျော်လိုက်ရုံပါပဲ။',
   fb_title: 'Feedback ပေးမယ်', fb_quick: 'ဒီမှာ အမှားတွေ့လား', fb_quick_ph: 'ဘာမှားနေလဲ၊ ဘယ်လိုပြင်သင့်လဲ ရေးပေးပါ…', fb_auto: 'ဒီနေရာကို အလိုအလျောက် တွဲပို့ပေးမယ်', fb_sub: 'အမှား၊ အကြံပြုချက်၊ လိုချင်တာ ရေးပို့ပါ', fb_intro: 'App ကို ပိုကောင်းအောင် ဘာပြင်သင့်လဲ၊ ဘာအမှားတွေ့လဲ ရေးပို့ပေးပါ။ တိုက်ရိုက် ဖတ်ပါတယ်။',
   fb_cat: 'အမျိုးအစား', fb_c_bug: 'အမှား', fb_c_idea: 'အကြံ', fb_c_content: 'သင်ခန်းစာ', fb_c_other: 'တခြား', fb_msg: 'စာ',
   fb_ph: 'ဥပမာ — HSK 2 သင်ခန်းစာ ၅ မှာ pinyin မှားနေတယ်…', fb_send: 'ပို့မယ်', fb_note: 'သင့်နာမည်၊ email နဲ့ app version ပါ ပါသွားမယ်။ တရုတ် network မှာ VPN လိုတယ်။',
   fb_login: 'Login ဝင်ထားမှ feedback ပို့လို့ရပါတယ်', fb_login_sub: 'ပြန်ဖြေချင်ရင် ဆက်သွယ်လို့ရအောင်ပါ', fb_short: 'နည်းနည်း ပိုရေးပေးပါ', fb_wait: 'ခဏနေမှ ထပ်ပို့ပါ', fb_ok: 'ပို့ပြီးပါပြီ — ကျေးဇူးတင်ပါတယ်', fb_fail: 'မပို့နိုင်ဘူး — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ',
-  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Jade+၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: 'Jade Chinese ကို ဆက်သွယ်ပါ', ct_intro: 'Jade+ / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
+  ct_title: 'ဆက်သွယ်ရန်', ct_sub: 'Jade+၊ subscription၊ အသုံးပြုပုံ မေးမြန်းရန်', ct_head: '学 Chinese ကို ဆက်သွယ်ပါ', ct_intro: 'Jade+ / subscription ဝယ်ယူမှုနဲ့ app အသုံးပြုပုံ အသေးစိတ်ကို အောက်က နည်းလမ်းတစ်ခုခုနဲ့ မေးမြန်းနိုင်ပါတယ်။',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'ဖုန်း', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: '抖音 Douyin', ct_copy: 'ကူးမယ်', ct_copied: 'ကူးပြီးပါပြီ'
 });
 Object.assign(window.I18N.en, {
@@ -578,13 +575,13 @@ Object.assign(window.I18N.en, {
   rm_how: 'How it works',
   rm_n1: 'Tap the button and your calendar app asks to add the events. After that you get a notification with sound every day.',
   rm_n2: 'On Android, if a file downloads, tap it and open it with your calendar.',
-  rm_n3: 'To change the time, delete the old "Jade HSK" or "Jade Chinese" events in your calendar first, then add the new ones.',
+  rm_n3: 'To change the time, delete the old "Jade HSK", "Jade Chinese" or "学 Chinese" events in your calendar first, then add the new ones.',
   rm_n4: 'The calendar cannot see whether you already studied, so follow-ups may still come — just dismiss them.',
   fb_title: 'Send feedback', fb_quick: 'Found a mistake here?', fb_quick_ph: 'What is wrong, or what should it be?', fb_auto: 'This place is attached automatically', fb_sub: 'Bugs, ideas, requests', fb_intro: 'Tell us what to fix or improve. Every message is read.',
   fb_cat: 'Type', fb_c_bug: 'Bug', fb_c_idea: 'Idea', fb_c_content: 'Lessons', fb_c_other: 'Other', fb_msg: 'Message',
   fb_ph: 'e.g. HSK 2, lesson 5: wrong pinyin…', fb_send: 'Send', fb_note: 'Your name, email and the app version are included. In China you need a VPN.',
   fb_login: 'Sign in to send feedback', fb_login_sub: 'So we can reply to you', fb_short: 'Please write a little more', fb_wait: 'Please wait a minute before sending again', fb_ok: 'Sent — thank you!', fb_fail: 'Could not send — check your connection and try again',
-  ct_title: 'Contact', ct_sub: 'Jade+, subscription, help', ct_head: 'Contact Jade Chinese', ct_intro: 'Ask about Jade+ / subscriptions or how to use the app through any of these.',
+  ct_title: 'Contact', ct_sub: 'Jade+, subscription, help', ct_head: 'Contact 学 Chinese', ct_intro: 'Ask about Jade+ / subscriptions or how to use the app through any of these.',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: 'Phone', ct_email: 'Email', ct_wechat: 'WeChat', ct_tiktok: 'TikTok', ct_douyin: 'Douyin', ct_copy: 'Copy', ct_copied: 'Copied'
 });
 Object.assign(window.I18N.zh, {
@@ -594,13 +591,13 @@ Object.assign(window.I18N.zh, {
   rm_how: '说明',
   rm_n1: '点按钮后，手机日历会问你是否添加。添加后每天都会有通知和提示音。',
   rm_n2: '安卓手机如果下载了文件，点开它并用日历打开。',
-  rm_n3: '想改时间，先在日历里删掉旧的“Jade HSK”或“Jade Chinese”日程，再添加新的。',
+  rm_n3: '想改时间，先在日历里删掉旧的“Jade HSK”“Jade Chinese”或“学 Chinese”日程，再添加新的。',
   rm_n4: '日历不知道你学没学，所以学完后可能还会提醒，忽略就行。',
   fb_title: '意见反馈', fb_quick: '这里有错误吗？', fb_quick_ph: '哪里不对？应该怎么改？', fb_auto: '会自动附上这个位置', fb_sub: '错误、建议、需求', fb_intro: '告诉我们哪里要改、哪里可以更好。每条都会认真看。',
   fb_cat: '类型', fb_c_bug: '错误', fb_c_idea: '建议', fb_c_content: '课程', fb_c_other: '其他', fb_msg: '内容',
   fb_ph: '例如：HSK 2 第 5 课拼音错了……', fb_send: '发送', fb_note: '会附上你的名字、邮箱和版本号。在中国需要 VPN。',
   fb_login: '登录后才能发送反馈', fb_login_sub: '方便我们回复你', fb_short: '请再多写一点', fb_wait: '请稍等一分钟再发', fb_ok: '已发送，谢谢！', fb_fail: '发送失败，请检查网络后再试',
-  ct_title: '联系我们', ct_sub: 'Jade+、订阅、使用帮助', ct_head: '联系 Jade Chinese', ct_intro: '关于 Jade+ / 订阅和使用方法，可以通过下面的方式咨询。',
+  ct_title: '联系我们', ct_sub: 'Jade+、订阅、使用帮助', ct_head: '联系 学 Chinese', ct_intro: '关于 Jade+ / 订阅和使用方法，可以通过下面的方式咨询。',
   ct_telegram: 'Telegram', ct_viber: 'Viber', ct_facebook: 'Facebook', ct_phone: '电话', ct_email: '邮箱', ct_wechat: '微信', ct_tiktok: 'TikTok', ct_douyin: '抖音', ct_copy: '复制', ct_copied: '已复制'
 });
 /* Edit profile, guest lock, AI tab */
@@ -691,9 +688,9 @@ Object.assign(window.I18N.my, { l_hanzi: '汉字 ရေးလေ့ကျင့�
 Object.assign(window.I18N.en, { l_hanzi: 'Write characters', l_hanzi_sub: 'Characters to write in this lesson. Tap one to watch the stroke order, then write it.', l_hanzi_all: 'Write all of them', jd_wrong: 'Wrong', jd_right: 'Right' });
 Object.assign(window.I18N.zh, { l_hanzi: '汉字书写', l_hanzi_sub: '本课要会写的汉字。点一个字看笔顺，然后跟着写。', l_hanzi_all: '全部连着写', jd_wrong: '错', jd_right: '对' });
 
-Object.assign(window.I18N.my, { l_book: 'စာအုပ် ဘာသာပြန်နဲ့ အဖြေ', l_book_sub: 'ဖတ်စာအုပ်ထဲက 课文၊ 真实口语၊ ဖတ်စာ၊ အဖြေ', l_book_intro: 'ဖတ်စာအုပ် (Chinese Course 1) ထဲက ဒီသင်ခန်းစာရဲ့ 课文၊ 真实口语 နဲ့ လေ့ကျင့်ခန်းထဲက ဖတ်စာကို မြန်မာလို ဘာသာပြန်ထားတယ်။ အောက်ဆုံးမှာ လေ့ကျင့်ခန်း အဖြေ ပါတယ်။ အရင် ကိုယ်တိုင် ဖတ်ပြီး လုပ်ပြီးမှ ဒီမှာ တိုက်စစ်ပါ။', l_book_read: 'ဖတ်စာ (练习)', l_book_ans: 'လေ့ကျင့်ခန်း အဖြေ' });
-Object.assign(window.I18N.en, { l_book: 'Book translations & answers', l_book_sub: 'Coursebook texts, real talk, reading, answers', l_book_intro: 'Burmese translations of this lesson\'s texts, real-talk dialogues and the reading passage in the coursebook (Chinese Course 1). Read on your own first, then check here.', l_book_read: 'Reading (练习)', l_book_ans: 'Answer key' });
-Object.assign(window.I18N.zh, { l_book: '课本翻译与答案', l_book_sub: '课本中的课文、真实口语、阅读、答案', l_book_intro: '课本（Chinese Course 1）本课课文、真实口语和练习阅读的缅甸语翻译。请先自己读，再来这里核对。', l_book_read: '阅读（练习）', l_book_ans: '练习答案' });
+Object.assign(window.I18N.my, { l_book: 'စာအုပ် ဘာသာပြန်နဲ့ အဖြေ', l_book_intro: 'ဖတ်စာအုပ် (Chinese Course 1) ထဲက ဒီသင်ခန်းစာရဲ့ 课文၊ 真实口语 နဲ့ လေ့ကျင့်ခန်းထဲက ဖတ်စာကို မြန်မာလို ဘာသာပြန်ထားတယ်။ အောက်ဆုံးမှာ လေ့ကျင့်ခန်း အဖြေ ပါတယ်။ အရင် ကိုယ်တိုင် ဖတ်ပြီး လုပ်ပြီးမှ ဒီမှာ တိုက်စစ်ပါ။', l_book_read: 'ဖတ်စာ (练习)', l_book_ans: 'လေ့ကျင့်ခန်း အဖြေ' });
+Object.assign(window.I18N.en, { l_book: 'Book translations & answers', l_book_intro: 'Burmese translations of this lesson\'s texts, real-talk dialogues and the reading passage in the coursebook (Chinese Course 1). Read on your own first, then check here.', l_book_read: 'Reading (练习)', l_book_ans: 'Answer key' });
+Object.assign(window.I18N.zh, { l_book: '课本翻译与答案', l_book_intro: '课本（Chinese Course 1）本课课文、真实口语和练习阅读的缅甸语翻译。请先自己读，再来这里核对。', l_book_read: '阅读（练习）', l_book_ans: '练习答案' });
 Object.assign(window.I18N.my, { jd_try: 'စမ်းလုပ်ကြည့်ပါ', jd_try_ans: 'အဖြေ ကြည့်မယ်' });
 Object.assign(window.I18N.en, { jd_try: 'Try it', jd_try_ans: 'Show the answer' });
 Object.assign(window.I18N.zh, { jd_try: '试一试', jd_try_ans: '看答案' });
@@ -739,9 +736,9 @@ Object.assign(window.I18N.my, {
   bh_guide: '笔画 ဆိုတာ ဘာလဲ', bh_guide_sub: 'ဘာကြောင့် လေ့လာသင့်လဲ၊ အခြေခံ ၆ မျိုး — အရင်ဖတ်ပါ', bh_chart: 'စုတ်ချက်ဇယား', bh_chart_sub: '{n} မျိုး — နာမည်၊ အသံ၊ ဆွဲနည်း', bh_chart_note: 'လိမ္မော်ရောင်က အဲ့စုတ်ချက်ပါ။ စာလုံးကို နှိပ်ရင် ရေးပုံအပြည့်အစုံ ကြည့်လို့ရတယ်။',
   bh_rules: 'ရေးတဲ့အစဉ် (笔顺)', bh_rules_sub: 'အခြေခံစည်းမျဉ်း ၇ ခုနဲ့ ထပ်ဆောင်း ၆ ခု', bh_r1: 'အခြေခံ စည်းမျဉ်း', bh_r2: 'ထပ်ဆောင်း စည်းမျဉ်း', bh_tap: 'စာလုံးကို နှိပ်ရင် ရေးပုံကို ပြမယ်။',
   bh_hard: 'အစဉ်မှားတတ်တဲ့ စာလုံး', bh_hard_sub: '女၊ 火၊ 方၊ 出… {n} လုံး', bh_look: 'ဆင်တူစာလုံး', bh_look_sub: '土 / 士၊ 未 / 末၊ 己 / 已… {n} စု', bh_look_note: 'လိမ္မော်ရောင်က ကွာတဲ့နေရာပါ။',
-  bh_find: 'စုတ်ချက်နဲ့ ရှာမယ်', bh_find_sub: 'အသံမသိတဲ့ စာလုံးကို ရှာလို့ရတယ်', bh_find_ph: 'စာလုံးကို ရေးတဲ့အစဉ်အတိုင်း အောက်က ခလုတ်တွေ နှိပ်ပါ', bh_find_ex: 'ဥပမာ **人** ကို ရှာချင်ရင် 撇 → 点 (捺 ကိုလည်း 点 ခလုတ်နဲ့ နှိပ်ရတယ်)။ အကုန်နှိပ်စရာမလိုဘူး၊ ၄–၅ ချက်လောက်နဲ့ စာရင်းထဲမှာ ပေါ်လာမယ်။',
+  bh_find: 'စုတ်ချက်နဲ့ ရှာမယ်', bh_find_sub: 'အသံမသိတဲ့ စာလုံးကို ရှာလို့ရတယ်', bh_find_ph: 'စာလုံးကို ရေးတဲ့အစဉ်အတိုင်း အောက်က ခလုတ်တွေ နှိပ်ပါ', bh_find_ex: 'ဥပမာ **你** ကို ရှာချင်ရင် 撇 → 竖 → 撇 → 钩 → 钩။ အကုန်နှိပ်စရာမလိုဘူး၊ ၄ ချက်–၅ ချက်လောက်နဲ့ စာရင်းထဲမှာ ပေါ်လာမယ်။', bh_find_near: 'စုတ်ချက် နည်းနည်းကွာတဲ့ စာလုံး',
   bh_find_no: 'ဒီအစဉ်နဲ့ စာလုံး မတွေ့ဘူး။ နောက်ဆုံးတစ်ချက်ကို ဖျက်ပြီး ပြန်စမ်းကြည့်ပါ။', bh_find_full: 'စုတ်ချက် ကွက်တိ', bh_find_more: 'ဒီလိုစတဲ့ စာလုံး — {n} လုံး', bh_find_cut: 'အသုံးများတဲ့ ၆၀ လုံးကိုပဲ ပြထားတယ်။ စုတ်ချက် ဆက်နှိပ်ရင် ပိုကျဉ်းသွားမယ်။', bh_back: 'တစ်ချက်ဖျက်', bh_clear: 'အကုန်ဖျက်မယ်',
-  bh_keyh: 'ဘယ်စုတ်ချက်ကို ဘယ်ခလုတ်နှိပ်ရမလဲ', bh_key: 'ခလုတ်', bh_keyw: 'ပါတဲ့စုတ်ချက်', bh_exs: 'ဥပမာ', bh_key5: 'ချိုး၊ ကွေ့ ပါတဲ့ စုတ်ချက်အားလုံး', bh_run: 'ရေးပုံပြ', bh_write: 'ရေးကျင့်မယ်', bh_n: 'စုတ်ချက် {n} ချက်', bh_words: 'ဒီစာလုံးပါတဲ့ စကားလုံး',
+  bh_keyh: 'ဘယ်စုတ်ချက်ကို ဘယ်ခလုတ်နှိပ်ရမလဲ', bh_key: 'ခလုတ်', bh_keyw: 'ပါတဲ့စုတ်ချက်', bh_exs: 'ဥပမာ', bh_key5: '横折钩 လို ချိုးတာရော ချိတ်တာရော ပါတဲ့ စုတ်ချက်ကို 折 နှိပ်နှိပ်၊ 钩 နှိပ်နှိပ် ရတယ်။ 捺 နဲ့ 点 လို နည်းနည်းမှားနှိပ်မိရင်လည်း အောက်ဆုံးမှာ နီးစပ်တဲ့ စာလုံးကို ပြပေးမယ်။', bh_run: 'ရေးပုံပြ', bh_write: 'ရေးကျင့်မယ်', bh_n: 'စုတ်ချက် {n} ချက်', bh_words: 'ဒီစာလုံးပါတဲ့ စကားလုံး',
   bh_credit: 'စုတ်ချက်ပုံ: Make Me a Hanzi / Hanzi Writer (Arphic Public License)။ အသံ: Audio-CMN (CC BY-SA 4.0)။', bh_prac_sub: 'အရေအတွက်၊ အစဉ်၊ နာမည်၊ ဆင်တူစာလုံး',
   bq_count: 'ဘယ်နှစ်ချက် ရှိလဲ။', bq_first: 'ပထမဆုံး စုတ်ချက်က ဘာလဲ။', bq_next: 'နောက်ထပ် ဘယ်စုတ်ချက် ဆွဲရမလဲ။', bq_name: 'လိမ္မော်ရောင် စုတ်ချက်ရဲ့ နာမည်က ဘာလဲ။', bq_look: 'ဘယ်စာလုံး ထည့်ရမလဲ။',
   bq_count_t: 'ဘယ်နှစ်ချက်လဲ', bq_count_s: 'စာလုံးကြည့်ပြီး စုတ်ချက်ရေတွက်', bq_next_t: 'နောက်တစ်ချက်က ဘာလဲ', bq_next_s: 'ရေးတဲ့အစဉ်ကို စမ်းမယ်', bq_name_t: 'စုတ်ချက်နာမည်', bq_name_s: 'အရောင်ပြထားတဲ့ စုတ်ချက်ရဲ့ နာမည်ရွေး', bq_look_t: 'ဆင်တူစာလုံး', bq_look_s: 'အဓိပ္ပာယ်ကြည့်ပြီး စာလုံးမှန်ရွေး', bq_mix_t: 'ရောစပ်', bq_mix_s: 'အမျိုးအစားအားလုံး ရောပြီး ၁၀ ပုဒ်',
@@ -754,9 +751,9 @@ Object.assign(window.I18N.en, {
   bh_guide: 'What are strokes?', bh_guide_sub: 'Why learn them, the 6 basic strokes — read first', bh_chart: 'Stroke chart', bh_chart_sub: '{n} strokes — name, sound, how to write', bh_chart_note: 'The stroke is in orange. Tap a character to see how it is written.',
   bh_rules: 'Stroke order (笔顺)', bh_rules_sub: '7 basic rules and 6 more', bh_r1: 'Basic rules', bh_r2: 'More rules', bh_tap: 'Tap a character to see it written.',
   bh_hard: 'Often written in the wrong order', bh_hard_sub: '女, 火, 方, 出… {n} characters', bh_look: 'Look-alike characters', bh_look_sub: '土 / 士, 未 / 末, 己 / 已… {n} sets', bh_look_note: 'The difference is in orange.',
-  bh_find: 'Search by strokes', bh_find_sub: 'Find a character you cannot read', bh_find_ph: 'Tap the keys below in writing order', bh_find_ex: 'To find **人** tap 撇 → 点 (捺 uses the 点 key too). Four or five strokes are usually enough.',
+  bh_find: 'Search by strokes', bh_find_sub: 'Find a character you cannot read', bh_find_ph: 'Tap the keys below in writing order', bh_find_ex: 'To find **你** tap 撇 → 竖 → 撇 → 钩 → 钩. Four or five strokes are usually enough.', bh_find_near: 'Almost the same strokes',
   bh_find_no: 'No character starts like this. Delete the last stroke and try again.', bh_find_full: 'Exact match', bh_find_more: 'Starting like this — {n}', bh_find_cut: 'Only the 60 most common are shown. Add strokes to narrow it down.', bh_back: 'Delete one', bh_clear: 'Clear',
-  bh_keyh: 'Which key for which stroke?', bh_key: 'Key', bh_keyw: 'Strokes', bh_exs: 'Example', bh_key5: 'every stroke with a turn', bh_run: 'Show writing', bh_write: 'Practise writing', bh_n: '{n} strokes', bh_words: 'Words with this character',
+  bh_keyh: 'Which key for which stroke?', bh_key: 'Key', bh_keyw: 'Strokes', bh_exs: 'Example', bh_key5: 'For a stroke with both a turn and a hook, such as 横折钩, either 折 or 钩 works. Small slips (捺 or 点) still show near matches at the bottom.', bh_run: 'Show writing', bh_write: 'Practise writing', bh_n: '{n} strokes', bh_words: 'Words with this character',
   bh_credit: 'Stroke shapes: Make Me a Hanzi / Hanzi Writer (Arphic Public License). Audio: Audio-CMN (CC BY-SA 4.0).', bh_prac_sub: 'Count, order, names, look-alikes',
   bq_count: 'How many strokes?', bq_first: 'What is the first stroke?', bq_next: 'Which stroke comes next?', bq_name: 'What is the orange stroke called?', bq_look: 'Which character fits?',
   bq_count_t: 'How many strokes?', bq_count_s: 'Count the strokes', bq_next_t: 'What comes next?', bq_next_s: 'Test the stroke order', bq_name_t: 'Stroke names', bq_name_s: 'Name the coloured stroke', bq_look_t: 'Look-alikes', bq_look_s: 'Pick the right character by meaning', bq_mix_t: 'Mixed', bq_mix_s: '10 questions of every kind',
@@ -768,8 +765,8 @@ Object.assign(window.I18N.en, {
 Object.assign(window.I18N.zh, {
   bh_guide: '什么是笔画', bh_guide_sub: '为什么学、六种基本笔画', bh_chart: '笔画表', bh_chart_sub: '{n} 种笔画：名称、读音、写法', bh_chart_note: '橙色的是这一笔。点汉字看完整写法。',
   bh_rules: '笔顺规则', bh_rules_sub: '7 条基本规则和 6 条补充规则', bh_r1: '基本规则', bh_r2: '补充规则', bh_tap: '点汉字看写法。', bh_hard: '笔顺易错字', bh_hard_sub: '女、火、方、出……共 {n} 个', bh_look: '形近字', bh_look_sub: '土/士、未/末、己/已……共 {n} 组', bh_look_note: '橙色是不同的地方。',
-  bh_find: '按笔画查字', bh_find_sub: '不知道读音也能查', bh_find_ph: '按书写顺序点下面的键', bh_find_ex: '例如查 **人**：撇 → 点（捺也按“点”）。一般点四五笔就能找到。', bh_find_no: '没有找到。删掉最后一笔再试试。', bh_find_full: '笔画完全相同', bh_find_more: '这样开头的字：{n} 个', bh_find_cut: '只显示最常用的 60 个，继续点笔画可以缩小范围。', bh_back: '删一笔', bh_clear: '清空',
-  bh_keyh: '哪一笔按哪个键？', bh_key: '键', bh_keyw: '包括', bh_exs: '例字', bh_key5: '所有带转折的笔画', bh_run: '看写法', bh_write: '练写', bh_n: '共 {n} 画', bh_words: '组词', bh_credit: '字形数据：Make Me a Hanzi / Hanzi Writer（Arphic Public License）。录音：Audio-CMN（CC BY-SA 4.0）。', bh_prac_sub: '笔画数、笔顺、名称、形近字',
+  bh_find: '按笔画查字', bh_find_sub: '不知道读音也能查', bh_find_ph: '按书写顺序点下面的键', bh_find_ex: '例如查 **你**：撇 → 竖 → 撇 → 钩 → 钩。一般点四五笔就能找到。', bh_find_near: '笔画相近的字', bh_find_no: '没有找到。删掉最后一笔再试试。', bh_find_full: '笔画完全相同', bh_find_more: '这样开头的字：{n} 个', bh_find_cut: '只显示最常用的 60 个，继续点笔画可以缩小范围。', bh_back: '删一笔', bh_clear: '清空',
+  bh_keyh: '哪一笔按哪个键？', bh_key: '键', bh_keyw: '包括', bh_exs: '例字', bh_key5: '横折钩这样又有折又有钩的笔画，按“折”或“钩”都可以。捺和点按错了，下面也会列出相近的字。', bh_run: '看写法', bh_write: '练写', bh_n: '共 {n} 画', bh_words: '组词', bh_credit: '字形数据：Make Me a Hanzi / Hanzi Writer（Arphic Public License）。录音：Audio-CMN（CC BY-SA 4.0）。', bh_prac_sub: '笔画数、笔顺、名称、形近字',
   bq_count: '一共几画？', bq_first: '第一笔是什么？', bq_next: '下一笔是什么？', bq_name: '橙色的笔画叫什么？', bq_look: '应该填哪个字？', bq_count_t: '数笔画', bq_count_s: '看字数笔画', bq_next_t: '下一笔', bq_next_s: '考考笔顺', bq_name_t: '笔画名称', bq_name_s: '说出橙色笔画的名称', bq_look_t: '形近字', bq_look_s: '根据意思选字', bq_mix_t: '综合', bq_mix_s: '各种题型共 10 题',
   rk_guide: '什么是绕口令', rk_guide_sub: '为什么练、怎么练', rk_go: '开始练习', rk_trad: '传统', rk_trad_t: '传统绕口令', rk_trad_sub: '大家熟悉的 {n} 首', rk_trad_note: '口口相传，所以有不同的说法。', rk_quiz: '听音辨字', rk_quiz_sub: '听到的是哪个字？', rq_ask: '你听到的是哪个字？', rk_by_snd: '按发音', rk_by_lv: '按难度', rk_lv1: '容易', rk_lv2: '中等', rk_lv3: '难', rk_topy: '拼音课', rk_my: '翻译',
   rk_s1: '单字', rk_s2: '词组：每个说五遍', rk_s3: '整段：从慢速开始', rk_s4: '自己试试', rk_all: '全部播放', rk_play: '听', rk_slow: '慢', rk_norm: '正常', rk_fast: '快', rk_noaud: '这一句还没有录音。', rk_rec: '录音', rk_rec_sub: '只暂存在本机，不会上传', rk_recgo: '录音', rk_again: '重录', rk_mine: '我的录音', rk_cmp: '对比', rk_nomic: '这个浏览器不能录音。', rk_micno: '打不开麦克风，请检查权限。',
@@ -818,3 +815,24 @@ Object.assign(window.I18N.zh, {
   dy_same: '同形不同音', dy_same_sub: '东西 dōngxi 和 dōngxī，共{n}个', dy_same_note: '写法一样，读音不同，意思也不同。', dy_sent: '句子挑战', dy_sent_sub: '一句话里同一个字读两个音，共{n}句', dy_sent_note: '先自己读一读，再看答案。', dy_show: '看答案', dy_names: '姓名、地名里的多音字', dy_names_sub: '姓氏和城市名',
   dyq_word: '词语里的读音', dyqs_word: '这个词里读什么？', dyq_sent: '句子里的读音', dyqs_sent: '看句子选读音', dyq_pick: '按音选词', dyqs_pick: '选出读这个音的词', dyq_odd: '找不同', dyqs_odd: '哪个词读音不一样？', dyq_hear: '听音选词', dyqs_hear: '听音节，选词语', dyq_same: '同形词', dyqs_same: '睡着、东西、倒车……看句子判断', dyq_mix: '混合练习', dyqs_mix: '各种题型',
   dyq_ask: '“{x}”在这里怎么读？', dyq_pick_a: '哪个词里读这个音？', dyq_hear_a: '哪个词里读你听到的音？', dyq_odd_a: '哪个词的读音不一样？', dyq_rest: '其他的读' });
+Object.assign(window.I18N.my, { say_more: 'ဆက်လေ့လာမယ်', sy_more: 'ဆက်လေ့လာရန်' });
+Object.assign(window.I18N.en, { say_more: 'Learn more', sy_more: 'Keep exploring' });
+Object.assign(window.I18N.zh, { say_more: '继续学习', sy_more: '继续学' });
+Object.assign(window.I18N.my, { ink: 'မှင်', jo_line: 'Level {n} အသံဖိုင်', sv_title: 'သိမ်းထားတာများ', sv_words: 'စကားလုံး', sv_none: 'ဘာမှ မသိမ်းရသေးဘူး။ စကားလုံး၊ 成语၊ 名言 စာမျက်နှာတွေရဲ့ ညာဘက်အပေါ်က {i} ကို နှိပ်ပြီး သိမ်းပါ။', sv_empty: 'ဘာမှ မသိမ်းရသေးဘူး',
+  mw_t: 'ပြန်ကျက်ရမယ့် စကားလုံး', mw_x: '{n} ခါ မှား', mw_go: 'မှားတာ {n} လုံး ပြန်လေ့ကျင့်မယ်', mw_none: 'မှားထားတဲ့ စကားလုံး မရှိသေးဘူး။ Flashcards လေ့ကျင့်ရင်း မှားတာတွေကို ဒီမှာ စုပြပေးမယ်။',
+  me_words: 'စကားလုံး ဘယ်လောက်ရပြီလဲ', me_known: 'မှတ်မိပြီ', me_cal: 'စာလေ့လာတဲ့ ပြက္ခဒိန်', me_ym: '{y} ခုနှစ် {m} လပိုင်း', me_streak: '{n} ရက် ဆက်တိုက်', me_days: 'ဒီလ {n} ရက်', me_hm: '{h} နာရီ {m} မိနစ်', me_m: '{m} မိနစ်', me_seals: 'ဆုတံဆိပ်',
+  sl_first: 'ပထမဆုံး သင်ခန်းစာ အောင်', sl_les: 'သင်ခန်းစာ {n} ခု အောင်', sl_lv1: 'Level 1 အကုန် ပြီး', sl_st7: '{n} ရက် ဆက်တိုက်', sl_st30: '{n} ရက် ဆက်တိုက်', sl_days: 'လေ့လာရက် {n} ရက်', sl_w: '{n} လုံး မှတ်မိ', sl_full: 'Quiz အမှတ်ပြည့်', sl_tw: '绕口令 မှတ်တမ်းတင်', sl_hr: 'စုစုပေါင်း {n} နာရီ',
+  rk_t: 'အဆင့်များ', rk_next: '{r} ဖြစ်ဖို့ {n} လိုသေး', rk_ink: 'တရုတ်လူမျိုးတွေက စာတတ်တဲ့သူကို “肚子里有墨水” (dùzi li yǒu mòshuǐ) — “ဗိုက်ထဲမှာ မှင်ရှိတယ်” လို့ ပြောကြတယ်။ ဒါကြောင့် ဒီမှာလည်း လေ့ကျင့်လေ မှင်များလာလေပါပဲ။ အဆင့်နာမည်တွေက ရှေးခေတ် တရုတ်နန်းတွင်း စာမေးပွဲက အဆင့်တွေပါ။', rk_how: 'မှင်က quiz၊ သင်ခန်းစာ လေ့ကျင့်ခန်းနဲ့ tools ထဲက လေ့ကျင့်ခန်းတွေ မှန်တိုင်း ရတယ်။',
+  rk_1: 'စာမေးပွဲ စဖြေခါစ ကျောင်းသား', rk_2: 'ဒေသစာမေးပွဲ အောင်သူ', rk_3: 'ပြည်နယ်စာမေးပွဲ အောင်သူ', rk_4: 'မြို့တော်စာမေးပွဲ အောင်သူ', rk_5: 'နန်းတွင်းစာမေးပွဲ အောင်သူ', rk_6: 'နန်းတွင်းစာမေးပွဲ တတိယ', rk_7: 'နန်းတွင်းစာမေးပွဲ ဒုတိယ', rk_8: 'နန်းတွင်းစာမေးပွဲ ပထမ' });
+Object.assign(window.I18N.en, { ink: 'ink', jo_line: 'Level {n} audio', sv_title: 'Saved', sv_words: 'Words', sv_none: 'Nothing saved yet. Tap {i} at the top right of a word, 成语 or 名言 page.', sv_empty: 'Nothing saved yet',
+  mw_t: 'Words to work on', mw_x: '{n}× wrong', mw_go: 'Practise these {n}', mw_none: 'No mistakes yet. Words you get wrong in flashcards will be listed here.',
+  me_words: 'Your words', me_known: 'Remembered', me_cal: 'Study calendar', me_ym: '{y} / {m}', me_streak: '{n}-day streak', me_days: '{n} days this month', me_hm: '{h} h {m} min', me_m: '{m} min', me_seals: 'Seals',
+  sl_first: 'Pass your first lesson', sl_les: 'Pass {n} lessons', sl_lv1: 'Finish Level 1', sl_st7: '{n} days in a row', sl_st30: '{n} days in a row', sl_days: '{n} study days', sl_w: 'Remember {n} words', sl_full: 'Full marks in a quiz', sl_tw: 'Time a 绕口令', sl_hr: '{n} hours in total',
+  rk_t: 'Ranks', rk_next: '{n} to {r}', rk_ink: 'Chinese people say a well-read person has “肚子里有墨水” (dùzi li yǒu mòshuǐ), ink in the belly. The more you practise, the more ink you have. The ranks come from the old imperial exams.', rk_how: 'You earn ink for right answers in quizzes, lesson practice and the practice pages of the tools.',
+  rk_1: 'Still preparing for the exams', rk_2: 'Passed the local exam', rk_3: 'Passed the provincial exam', rk_4: 'Passed the capital exam', rk_5: 'Passed the palace exam', rk_6: 'Third in the palace exam', rk_7: 'Second in the palace exam', rk_8: 'First in the palace exam' });
+Object.assign(window.I18N.zh, { ink: '墨水', jo_line: '第 {n} 级音频', sv_title: '我的收藏', sv_words: '词语', sv_none: '还没有收藏。在词语、成语、名言页面点右上角的 {i} 就可以收藏。', sv_empty: '还没有收藏',
+  mw_t: '需要加强的词', mw_x: '错 {n} 次', mw_go: '练习这 {n} 个词', mw_none: '还没有错词。练习词卡时答错的词会出现在这里。',
+  me_words: '词语掌握情况', me_known: '已记住', me_cal: '学习日历', me_ym: '{y} 年 {m} 月', me_streak: '连续 {n} 天', me_days: '本月 {n} 天', me_hm: '{h} 小时 {m} 分钟', me_m: '{m} 分钟', me_seals: '成就印章',
+  sl_first: '通过第一课', sl_les: '通过 {n} 课', sl_lv1: '学完第 1 级', sl_st7: '连续 {n} 天', sl_st30: '连续 {n} 天', sl_days: '学习 {n} 天', sl_w: '记住 {n} 个词', sl_full: '测验满分', sl_tw: '绕口令计时一次', sl_hr: '累计 {n} 小时',
+  rk_t: '等级', rk_next: '距{r}还差 {n}', rk_ink: '中国人说一个人有学问，会说他“肚子里有墨水”。练习越多，墨水越多。等级名称来自古代的科举考试。', rk_how: '测验、课文练习和工具里的练习，答对就能得到墨水。',
+  rk_1: '准备应考的读书人', rk_2: '通过院试', rk_3: '通过乡试', rk_4: '通过会试', rk_5: '通过殿试', rk_6: '殿试第三名', rk_7: '殿试第二名', rk_8: '殿试第一名' });

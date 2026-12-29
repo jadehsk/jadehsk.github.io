@@ -1,15 +1,16 @@
 /* Offline cache: app files + stroke data/library fetched from jsDelivr.
    Level data (data/*.js) goes to its own cache that survives app updates, so levels opened or "saved for offline"
    keep working without internet. Audio/video (jadehsk.github.io/hskN-media/…) are never cached: they stream. */
-const CACHE = 'hskmm-v76';
+const CACHE = 'hskmm-v91';
 const DATA_CACHE = 'hskmm-data';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/levels.js', 'data/hsk1-people.js', 'data/placement.js', 'data/tools.js', 'data/sayings.js', 'data/contact.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon.svg', 'icons/logo-mark-192.png', 'icons/logo-horizontal.png', 'icons/logo-square.png', 'icons/logo-horizontal-dark.png', 'icons/logo-square-dark.png', 'icons/logo-mark-512.png', 'img/hands-1-10.svg', 'img/welcome-bg.jpg'];
+const KEEP = [CACHE, DATA_CACHE, 'hskmm-jade-audio']; // the last one: course recordings the learner saved
+const CORE = ['./', 'index.html', 'style.css', 'art.css', 'img/level/canola.webp', 'img/level/jade.webp', 'img/level/l1.webp', 'img/level/l2.webp', 'img/level/l3.webp', 'img/level/l4.webp', 'img/level/l5.webp', 'img/level/l6.webp', 'img/level/l7.webp', 'img/level/l8.webp', 'img/level/l9.webp', 'img/level/maple.webp', 'app.js', 'i18n.js', 'cloud.js', 'strokes.js', 'data/hsk1.js', 'data/levels.js', 'data/hsk1-people.js', 'data/placement.js', 'data/tools.js', 'data/sayings.js', 'data/contact.js', 'data/stroke-types.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon.svg', 'icons/logo-mark-192.png', 'icons/logo-horizontal.png', 'icons/logo-square.png', 'icons/logo-horizontal-dark.png', 'icons/logo-square-dark.png', 'icons/logo-mark-512.png', 'img/hands-1-10.svg', 'img/welcome-light.jpg', 'img/welcome-dark.jpg', 'icons/course/lv1.webp', 'icons/course/lv2.webp', 'icons/course/lv3.webp', 'icons/course/lv4.webp', 'icons/course/lv5.webp', 'icons/course/lv6.webp', 'icons/course/lv7.webp', 'icons/course/lv8.webp', 'icons/course/lv9.webp', 'icons/course/main.webp', 'img/badge/carp.webp', 'img/badge/gate.webp', 'img/badge/ink.webp', 'img/badge/lantern.webp', 'img/badge/moon.webp', 'img/badge/orioles.webp', 'img/badge/peak.webp', 'img/badge/r1.webp', 'img/badge/r2.webp', 'img/badge/r3.webp', 'img/badge/r4.webp', 'img/badge/r5.webp', 'img/badge/r6.webp', 'img/badge/r7.webp', 'img/badge/r8.webp', 'img/badge/shelf.webp', 'img/badge/slips.webp', 'img/badge/sun.webp', 'img/badge/target.webp', 'img/badge/tea.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== DATA_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !KEEP.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

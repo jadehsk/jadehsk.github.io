@@ -1,7 +1,7 @@
 /* Tools › 近义词·反义词: the pages. Kept out of app.js (loaded with data/jinfan.js on first open); app.js only passes its helpers in — see jfPage there.
    Words and texts: data/jinfan.js, built by tools/jinfan/build.py. Routes: #/tool/jinfan/ guide | list | practice | multi | cant | csyn | idi | x-<axis> | t-<topic> | s-<words> | a-<pair> | q-<type> */
 window.JF_UI = function (A) {
-  const { $app, header, toolName, toolRow, toolGuide, toolLoad, spk, syEx, pyF, I, esc, n, go_, goReplace, tqStart, tqReset, shuf, rand, plain, lang } = A;
+  const { $app, header, mkBtn, toolName, toolRow, toolGuide, toolLoad, spk, syEx, pyF, I, esc, n, go_, goReplace, tqStart, tqReset, shuf, rand, plain, lang } = A;
   const D = window.HSK_JINFAN;
   const TX = {
     my: { guide: '近义词၊ 反义词 ဆိုတာ ဘာလဲ', guide_s: 'ဘယ်လိုကွာလဲ၊ ဘယ်လိုရွေးမလဲ — အရင်ဖတ်ပါ', go: '近义词 တွေ စကြည့်မယ်', all: 'စကားလုံးရှာ', all_s: '近义词 {s} စု · 反义词 {a} တွဲ — HSK အဆင့်အလိုက်', find: '高兴၊ gaoxing၊ ပျော်', none: 'မတွေ့ပါ', other: 'အခြား', prac: 'လေ့ကျင့်ခန်း', prac_s: 'ဆန့်ကျင်ဘက်ရှာ၊ ကွက်လပ်ဖြည့်၊ မှန်တဲ့စကားလုံးရွေး', syn: '近义词 — အဓိပ္ပာယ်ဆင်တူ', syn_n: 'ဘာကွာလဲ ဆိုတဲ့အချက်အလိုက် ခွဲထားတယ်', ant: '反义词 — ဆန့်ကျင်ဘက်', more: 'စာလုံးကနေ မှတ်မယ်',
@@ -85,7 +85,7 @@ window.JF_UI = function (A) {
   const synRow = g => `<a class="card row-link cyrow" href="${to('s', g.id)}"><div class="tx"><b class="zh cyhz">${g.w.map(w => esc(w.hz)).join(' · ')}</b><span class="cymy">${esc(g.s)}</span></div>${go_}</a>`;
   const antRow = x => `<a class="card row-link cyrow" href="${to('a', x.id)}"><div class="tx"><div class="jfr"><b class="zh cyhz">${esc(x.a)}</b><i>↔</i><b class="zh cyhz">${esc(x.b)}</b></div><span class="cymy">${esc(x.ma)} ↔ ${esc(x.mb)}</span></div>${go_}</a>`;
   const nav = (L, i, p, lab) => { const b = (x, d) => x ? `<button class="btn ghost" style="flex:1;min-width:0" data-act="cygo" data-h="/tool/jinfan/${p}-${encodeURIComponent(x.id)}">${d < 0 ? I('chevron_left') : ''}<span class="pynav zh">${esc(lab(x))}</span>${d > 0 ? I('chevron_right') : ''}</button>` : '<span style="flex:1"></span>'; return `<div style="display:flex;gap:10px;margin-top:14px">${b(L[i - 1], -1)}${b(L[i + 1], 1)}</div>`; };
-  const half = (w, py, m) => `<button data-act="speak" data-text="${esc(w)}"><span class="py">${esc(py)}</span><b class="zh">${esc(w)}</b>${m ? `<span class="my">${esc(m)}</span>` : ''}</button>`;
+  const half = (w, py, m) => `<button data-act="speak" data-text="${esc(w)}" data-who="${esc(py)}"><span class="py">${esc(py)}</span><b class="zh">${esc(w)}</b>${m ? `<span class="my">${esc(m)}</span>` : ''}</button>`;
   const duo = (a, b, cls = '') => `<div class="jf2 ${cls}">${a}${I('sync_alt')}${b}</div>`;
 
   function index(T) {
@@ -124,13 +124,13 @@ window.JF_UI = function (A) {
   function synCard(T, g) {
     const L = D.syn.filter(x => x.x === g.x), i = L.indexOf(g), ants = [...new Set(g.w.flatMap(w => antOf(w.hz)))];
     $app.innerHTML = `
-      ${header(t('x_' + g.x), to('x', g.x))}
+      ${header(t('x_' + g.x), to('x', g.x), mkBtn('jinfan', decodeURIComponent(location.hash.split('/').pop()), g.w.map(w => w.hz).join(' / '), g.w.map(w => w.py).join(' / '), g.s))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
       <div class="card jfx"><div class="jfhero zh">${g.w.map(w => `<span>${esc(w.hz)}</span>`).join('<i>/</i>')}</div><div class="jfsum">${esc(g.s)}</div>
         <div class="jftags"><span class="cy-tag n">${t('diff')} — ${t('x_' + g.x)}</span></div></div>
       ${g.w.map(w => `<div class="card jfx jfw"><div class="jfw-h">${spk(w.hz, I('volume_up'))}<div><span class="py">${esc(w.py)}</span><b class="zh">${esc(w.hz)}</b></div>${w.lv ? `<span class="cy-lv">${LV(w.lv)}</span>` : ''}</div>
         <p>${pyF(w.m)}</p>${w.ex.map(e => syEx({ zh: e[0], py: e[1], m: e[2] })).join('')}</div>`).join('')}
-      ${g.same.length ? `<div class="card jfx"><div class="cy-lb">${t('same')}</div>${g.same.map(e => `<div class="tl-ex">${spk(e[0].replace(/\/[^，。了吃住]*/, ''), I('volume_up'))}<div><div class="zh">${esc(e[0])}</div><div class="muted">${esc(e[2])}</div></div></div>`).join('')}</div>` : ''}
+      ${g.same.length ? `<div class="card jfx"><div class="cy-lb">${t('same')}</div>${g.same.map(e => `<div class="tl-ex">${spk(e[0].replace(/\/[^，。了吃住下]*/, ''), I('volume_up'))}<div><div class="zh">${esc(e[0])}</div><div class="muted">${esc(e[2])}</div></div></div>`).join('')}</div>` : ''}
       ${g.tip ? `<div class="tip cy-tip">${I('lightbulb')}<div><b>${t('key')}</b><br>${pyF(g.tip)}</div></div>` : ''}
       ${g.bad.map(b => `<div class="card jfx"><div class="cy-lb">${t('wrong')}</div><div class="cy-gx bad">${I('close')}<div><s class="zh">${esc(b[0])}</s></div></div><div class="cy-gx good">${I('check')}<div>${zh(b[1])}<div class="py">${esc(b[2])}</div></div></div><div class="muted">${pyF(b[3])}</div></div>`).join('')}
       ${ants.length ? `<div class="section-t cysec">${t('seeant')}</div>${ants.map(antRow).join('')}` : ''}
@@ -139,7 +139,7 @@ window.JF_UI = function (A) {
   function antCard(T, x) {
     const L = D.ant.filter(y => y.t === x.t), i = L.indexOf(x), also = [...new Set([...antOf(x.a), ...antOf(x.b)])].filter(y => y !== x), syn = [...new Set([...synOf(x.a), ...synOf(x.b)])];
     $app.innerHTML = `
-      ${header(t('t_' + x.t), to('t', x.t))}
+      ${header(t('t_' + x.t), to('t', x.t), mkBtn('jinfan', decodeURIComponent(location.hash.split('/').pop()), x.a + ' ↔ ' + x.b, x.pa + ' ↔ ' + x.pb, x.ma + ' ↔ ' + x.mb))}
       <div class="cytopinfo muted">${n(i + 1)} / ${n(L.length)}</div>
       <div class="card jfx">${duo(half(x.a, x.pa, x.ma), half(x.b, x.pb, x.mb), x.a.length > 1 || x.b.length > 1 ? 'long' : '')}
         ${x.lv ? `<div class="jftags"><span class="cy-lv">${LV(x.lv)}</span></div>` : ''}
@@ -167,7 +167,7 @@ window.JF_UI = function (A) {
   const MIX = ['ant', 'pick', 'fill', 'syn', 'pick', 'fix', 'ant', 'pick', 'fill', 'pick'];
   // every word that may not stand next to w as a wrong option: its synonyms and near words
   const close = w => new Set([w, ...synOf(w).flatMap(g => g.w.map(x => x.hz)), ...D.near.filter(g => g.includes(w)).flat()]);
-  const say = (z, p, m) => `<div class="lcq-r">${spk(z, I('volume_up'))}<div><div class="zh"><b>${esc(z)}</b></div><div class="py">${esc(p)}</div>${m ? `<div class="muted">${esc(m)}</div>` : ''}</div></div>`;
+  const say = (z, p, m) => `<div class="lcq-r">${spk(z, I('volume_up'), '', p)}<div><div class="zh"><b>${esc(z)}</b></div><div class="py">${esc(p)}</div>${m ? `<div class="muted">${esc(m)}</div>` : ''}</div></div>`;
   const opts = (ok, bad) => shuf([ok, ...bad]).map(x => ({ x: zh(x), ok: x === ok }));
   // wrong options for the opposite of w (answer a): other opposites from other topics, same length
   function antBad(x, w, a, k) {
