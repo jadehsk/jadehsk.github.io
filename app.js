@@ -569,7 +569,7 @@
     document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
   const copyText = v => navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(v).catch(() => copyOld(v) ? 0 : Promise.reject()) : (copyOld(v) ? Promise.resolve() : Promise.reject());
   const LOGO_WORD = `<svg class="bword" viewBox="0 0 663 152" aria-hidden="true"><g class="wd"><g transform="translate(0,2) scale(0.07378)"><path d="M938 681Q935 684 934 687Q933 691 935 695Q936 699 944 707Q952 716 966 730Q981 744 990 754Q1000 765 1007 774Q1014 783 1024 799Q1035 815 1040 826Q1046 837 1048 844Q1051 850 1051 854Q1051 858 1049 863Q1047 869 1047 871Q1048 873 1056 875Q1064 877 1076 883Q1089 889 1100 893Q1112 897 1125 899Q1138 900 1150 899Q1161 898 1169 895Q1177 892 1182 889Q1188 885 1193 880Q1198 874 1203 866Q1208 857 1213 844Q1218 831 1218 825Q1219 819 1218 808Q1218 797 1212 782Q1207 768 1202 758Q1197 749 1189 740Q1181 731 1172 724Q1163 716 1152 709Q1141 703 1120 693Q1098 684 1078 680Q1059 675 1044 674Q1029 674 1016 671Q1002 668 995 668Q988 668 970 672Q951 675 946 677Q941 679 938 681Z"/><path d="M1114 75Q1103 65 1096 60Q1090 54 1076 47Q1062 40 1038 30Q1013 20 985 15Q957 10 942 11Q926 11 907 16Q888 21 864 33Q841 46 833 49Q825 52 808 61Q790 71 767 81Q744 92 678 118Q612 145 572 158Q532 172 476 187Q421 203 404 206Q387 210 360 214Q333 218 308 219Q283 220 266 218Q249 217 232 214Q214 211 192 202Q171 193 167 193Q163 193 160 195Q158 197 156 199Q154 202 153 208Q151 213 151 218Q151 224 152 232Q153 241 158 252Q162 264 173 280Q183 297 192 308Q202 319 217 330Q232 342 242 348Q253 355 269 362Q285 368 305 373Q325 378 339 378Q353 379 386 374Q419 370 451 361Q483 353 502 347Q522 341 538 337Q554 333 559 333Q564 333 568 337Q572 341 578 359Q585 377 587 400Q588 424 588 462Q588 501 587 520Q586 540 584 544Q581 548 570 554Q559 560 515 575Q471 591 426 604Q380 617 366 620Q352 623 348 624Q343 624 324 624Q305 624 296 622Q287 619 284 620Q281 620 278 622Q274 624 272 626Q269 629 268 633Q266 637 266 640Q266 644 268 652Q270 661 276 672Q281 682 287 690Q294 698 304 708Q315 719 321 723Q326 727 334 732Q342 736 352 741Q362 745 372 749Q383 752 394 753Q406 755 420 753Q433 752 458 744Q482 736 528 718Q573 701 576 701Q579 701 581 702Q583 703 585 707Q587 710 587 721Q587 732 587 740Q586 748 586 794Q586 841 585 852Q584 862 584 884Q584 905 582 922Q580 938 580 948Q580 958 579 962Q578 966 575 969Q573 972 560 976Q547 981 532 983Q518 986 508 989Q497 991 486 993Q476 994 414 1008Q351 1023 339 1025Q327 1027 320 1029Q312 1031 265 1039Q218 1048 210 1048Q201 1048 188 1050Q175 1052 161 1053Q147 1053 134 1053Q122 1052 100 1050Q78 1047 58 1039Q37 1031 34 1030Q30 1029 26 1030Q23 1031 19 1034Q15 1037 13 1043Q10 1048 10 1057Q10 1066 12 1076Q14 1086 21 1100Q27 1115 33 1125Q39 1135 44 1142Q49 1149 62 1164Q75 1179 90 1191Q104 1203 118 1211Q132 1220 151 1227Q170 1234 179 1235Q188 1237 201 1237Q214 1237 230 1233Q245 1230 332 1200Q420 1169 446 1162Q471 1154 524 1142Q578 1129 588 1127Q598 1126 610 1123Q623 1120 682 1113Q741 1105 758 1104Q776 1103 792 1103Q807 1103 818 1102Q828 1101 872 1101Q915 1101 926 1102Q936 1103 952 1103Q969 1103 988 1106Q1006 1109 1020 1110Q1035 1111 1064 1116Q1094 1120 1136 1130Q1178 1140 1230 1157Q1281 1174 1296 1176Q1312 1179 1320 1178Q1329 1178 1340 1175Q1351 1173 1360 1168Q1369 1163 1376 1157Q1384 1151 1388 1144Q1392 1137 1396 1127Q1400 1117 1400 1100Q1401 1084 1400 1078Q1399 1072 1396 1065Q1394 1058 1387 1046Q1380 1034 1363 1014Q1346 995 1332 984Q1318 973 1294 960Q1269 947 1246 938Q1223 929 1216 928Q1210 926 1198 926Q1187 926 1169 923Q1151 920 1076 920Q1000 920 980 923Q961 926 942 926Q924 926 908 927Q893 928 877 931Q861 934 840 935Q818 937 810 939Q801 941 789 943Q777 944 772 943Q767 941 765 938Q763 935 762 921Q761 907 762 896Q763 885 763 846Q763 806 764 796Q765 785 766 720Q767 655 768 650Q770 644 773 641Q776 638 780 637Q784 635 829 623Q874 610 902 605Q929 600 948 599Q966 598 978 594Q990 590 998 585Q1006 580 1011 574Q1016 567 1019 558Q1022 550 1022 540Q1023 531 1022 526Q1020 521 1017 512Q1014 504 1011 500Q1009 495 1004 490Q1000 485 996 481Q992 477 982 471Q973 464 963 458Q953 453 946 450Q940 448 921 444Q902 440 890 441Q877 441 870 443Q864 445 826 461Q787 477 784 477Q780 478 777 477Q775 477 774 475Q772 473 772 470Q771 468 771 457Q771 446 772 430Q773 413 777 386Q782 360 781 354Q780 349 778 344Q775 338 770 333Q766 328 759 323Q753 318 736 308Q719 298 718 296Q716 294 716 292Q716 289 720 286Q723 283 746 276Q768 268 802 259Q835 250 882 238Q930 226 952 222Q973 218 1010 214Q1046 209 1070 209Q1095 208 1104 205Q1113 203 1119 200Q1125 197 1130 193Q1136 189 1141 182Q1146 176 1150 164Q1154 153 1154 148Q1154 142 1151 130Q1148 119 1143 110Q1138 102 1132 94Q1125 85 1114 75Z"/></g><path d="M167.6 88.7Q159.6 88.7 152.7 85.6Q145.7 82.4 140.4 77Q135.1 71.5 132.1 64.3Q129.1 57.1 129.1 49Q129.1 40.4 132.2 32.8Q135.2 25.3 140.6 19.5Q146.1 13.8 153.3 10.5Q160.6 7.2 169 7.2Q182.7 7.2 197.5 10.5Q197.8 10.5 198 12.9Q198.2 15.2 198.3 18.4Q198.4 21.6 198.5 24.4Q198.6 27.2 198.6 28.2Q198.6 30 195.7 30Q194.9 30 194 29.5Q193.5 27.3 192.3 25Q191 22.7 188.5 19.8Q185.9 16.9 181 15Q176 13.2 169.5 13.2Q161.6 13.2 155.9 17.7Q150.3 22.2 147.4 29.8Q144.4 37.3 144.4 46.5Q144.4 56.6 147.7 64.9Q151 73.1 157.5 78Q163.9 82.9 172.8 82.9Q183.5 82.9 189.9 76.1Q191.9 74.1 192.9 71.5Q193.9 68.9 194.5 66.9Q195.1 64.9 195.6 64.9Q199.8 64.9 200.3 66Q200.3 66.7 199.8 69.4Q199.2 72.1 198.5 75.3Q197.8 78.6 197 81Q196.2 83.4 195.7 83.6Q185.2 88.7 167.6 88.7ZM214.1 88.4Q213.6 87.9 213.6 86.7Q213.6 84.4 214.1 84.4Q215.1 84.4 216.9 84Q218.7 83.6 220.3 83Q221.9 82.3 222.1 81.7Q222.6 79.8 222.8 77.2Q223.1 74.7 223.1 71.5V24.8Q223.1 17.8 222.1 14.6Q221.9 13.9 220.3 13.3Q218.8 12.7 217.1 12.3Q215.3 11.8 214.4 11.8Q213.9 11.8 213.9 10Q213.9 8.1 214.1 7.8L220.9 8.2Q226.9 8.6 230.2 8.6L245.7 7.8Q246.1 8.9 246.1 9.8Q246.1 11.8 245.6 11.8Q244.9 11.8 243.1 12.3Q241.2 12.8 239.6 13.4Q238 14 237.7 14.6Q237.2 16.6 237 19.2Q236.8 21.8 236.8 25.3V43L237 43.3Q242.9 43.4 247 43.5Q251.2 43.6 253.5 43.6Q256 43.6 260 43.5Q264 43.4 269.5 43.3Q269.7 43.1 269.7 42.8V24.8Q269.7 17.8 268.7 14.6Q268.5 13.9 267 13.3Q265.5 12.7 263.7 12.3Q261.9 11.8 261 11.8Q260.5 11.8 260.5 10Q260.5 8.1 260.7 7.8L267.5 8.2Q273.6 8.6 276.8 8.6L292.3 7.8Q292.7 8.9 292.7 9.8Q292.7 11.8 292.2 11.8Q291.5 11.8 289.7 12.3Q287.9 12.8 286.2 13.4Q284.6 14 284.3 14.6Q283.9 16.6 283.6 19.2Q283.4 21.8 283.4 25.3V70.8Q283.4 77.5 284.5 81.7Q284.7 82.2 286.2 82.9Q287.7 83.5 289.5 83.9Q291.2 84.4 292 84.4Q292.5 84.4 292.5 86.7Q292.5 87.4 292.2 88.4L276.8 87.6Q272.6 87.6 268.1 87.9Q263.6 88.1 260.7 88.4Q260.2 87.9 260.2 86.7Q260.2 84.4 260.7 84.4Q261.7 84.4 263.5 84Q265.3 83.6 266.9 83Q268.5 82.3 268.7 81.7Q269.2 79.8 269.5 77.2Q269.7 74.7 269.7 71.5V50.7L269.5 50.2Q263.8 50.1 259.8 50Q255.8 50 253.5 50Q236.8 50.1 236.8 50.6V70.8Q236.8 77.5 237.8 81.7Q238.1 82.2 239.6 82.9Q241.1 83.5 242.9 83.9Q244.6 84.4 245.4 84.4Q245.8 84.4 245.8 86.7Q245.8 87.4 245.6 88.4L230.2 87.6Q226 87.6 221.5 87.9Q217 88.1 214.1 88.4ZM306.8 88.4Q306.4 87.9 306.4 86.7Q306.4 84.4 306.8 84.4Q307.8 84.4 309.6 84Q311.4 83.6 313 83Q314.6 82.3 314.8 81.7Q315.3 79.8 315.6 77.2Q315.8 74.7 315.8 71.5V24.8Q315.8 17.8 314.8 14.6Q314.6 13.9 313.1 13.3Q311.6 12.7 309.8 12.3Q308.1 11.8 307.1 11.8Q306.6 11.8 306.6 10Q306.6 8.1 306.8 7.8L313.6 8.2Q316.7 8.3 319 8.5Q321.4 8.7 323 8.6L338.5 7.8Q338.8 8.9 338.8 9.8Q338.8 11.8 338.3 11.8Q337.6 11.8 335.8 12.3Q334 12.8 332.3 13.4Q330.7 14 330.5 14.6Q330 16.6 329.7 19.2Q329.5 21.8 329.5 25.3V70.8Q329.5 77.5 330.6 81.7Q330.8 82.2 332.3 82.9Q333.8 83.5 335.6 83.9Q337.4 84.4 338.1 84.4Q338.6 84.4 338.6 86.7Q338.6 87.4 338.3 88.4L323 87.6Q318.7 87.4 314.2 87.8Q309.8 88.1 306.8 88.4ZM423.6 88.6Q421.7 88.6 419.7 85.8L371.5 21.9V70.9Q371.5 77.9 372.5 80.9Q372.9 81.8 374.9 82.6Q376.9 83.4 379.2 83.9Q381.4 84.4 382.4 84.4Q382.7 84.4 382.8 86.1Q382.9 87.8 382.6 88.4L367.5 87.6Q365.3 87.6 362.3 87.8Q359.4 88 356.8 88.1Q354.2 88.2 353.1 88.4Q352.6 87.9 352.6 86.3Q352.6 84.4 353.1 84.4Q354.5 84.4 356.6 83.9Q358.7 83.5 360.5 82.7Q362.4 81.9 363 80.7Q364.2 78.3 364.2 70.6V23.1Q364.2 16.7 362.9 14.3Q362.6 13.6 360.7 13.2Q358.8 12.7 356.7 12.3Q354.5 12 353.3 12Q352.8 12 352.8 10.1Q352.7 8.3 353.2 7.8Q359.6 8.1 363.2 8.3Q366.8 8.4 367.6 8.4Q369.7 8.4 372.4 8.3Q375.1 8.1 378.5 7.8Q381.2 12.7 387.1 20.8Q393 28.9 401.2 39.5Q409.3 50.1 418.2 62.6Q418.3 61.8 418.4 60.6Q418.5 59.3 418.5 57.6V24.7Q418.5 18.1 417.3 15Q416.9 14 415.1 13.3Q413.3 12.6 411.2 12.2Q409.1 11.8 407.8 11.8Q407.3 11.8 407.3 10.1Q407.2 8.3 407.6 7.8Q414 8.3 417.8 8.5Q421.6 8.7 422.8 8.7Q424.4 8.7 426.5 8.6Q428.5 8.4 430.9 8.2Q435.9 7.8 437.1 7.8Q437.4 8.6 437.4 9.8Q437.4 11.8 436.9 11.8Q435.8 11.8 433.7 12.3Q431.7 12.7 429.7 13.4Q427.8 14.1 427.1 15.2Q425.7 18.6 425.7 25.3V71.2Q425.7 73.3 425.9 77.6Q426 81.8 426.2 88.1Q425.7 88.6 423.6 88.6ZM451.1 88.4Q450.8 88 450.8 86.4Q450.8 84.4 451.1 84.4Q452.2 84.4 454 84Q455.7 83.6 457.4 83Q459 82.4 459.3 81.7Q460.1 79.3 460.1 70.7V24.9Q460.1 17.5 459.3 15Q459 14 457.5 13.3Q456 12.7 454.1 12.3Q452.2 12 451 12Q450.5 12 450.5 10.1Q450.5 8.4 451 8Q455 8.2 459 8.4Q463 8.6 467.1 8.6Q469.8 8.6 474.5 8.4Q479.2 8.2 485.9 8Q499.3 7.6 506.2 7.6Q506.5 9.4 507 12Q507.5 14.5 508.2 17.6L509.8 24.8Q509.1 25.4 507.2 25.4Q505.9 25.4 505.5 24.5Q501.5 13.8 490 13.8H483.7Q474.6 13.8 474.5 15.3Q473.8 18.7 473.8 25.2V44.2Q473.8 44.9 479.1 44.9H485.9Q492.8 44.9 494.3 44.3Q495.6 43.7 496.3 40Q496.7 38.5 497 37Q497.2 36.2 499 36.2Q500.7 36.2 501.3 36.8V59.7Q500.8 60.1 499 60.1Q497.4 60.1 497 59.2Q496.6 57.5 496.2 56.3Q495.8 55.2 495.6 54.3Q495 53 494.9 52.8Q494.7 52.6 493.6 51.9Q492 50.9 482.5 50.9Q473.8 50.9 473.8 51.9V70.7Q473.8 77.3 474.9 80.5Q475.4 82.1 483.1 82.1H487.6Q497.2 82.1 502 79.5Q503.9 78.6 506.4 75.3Q508.8 72 510.1 67.9Q510.4 67.2 511.8 67.2Q514.5 67.2 515.2 67.9L511.3 78.7Q510.6 80.6 509.8 83.6Q508.9 86.5 508.7 88.4Q503.8 88.4 488.7 88Q481.1 87.8 475.7 87.8Q470.4 87.8 467.2 87.9ZM554.7 89.2Q547.1 89.2 532.4 85.8Q531.6 82.9 531 78.9Q530.3 74.8 529.9 71.2Q529.5 67.5 529.5 66.2Q529.7 65.2 531.4 65.2Q534.6 65.2 534.9 66.2Q535.4 68.4 536.6 71Q537.8 73.6 540 76.5Q542.1 79.5 545.6 81.4Q549.2 83.3 553.7 83.3Q559.4 83.3 563.1 79.9Q566.9 76.5 566.9 69.7Q566.9 64.9 564 62.1Q561.2 59.4 557.9 57.1Q557.1 56.6 555.3 55.5Q553.4 54.5 551.7 53.3Q549.9 52.2 549 51.7Q546.7 50.2 545.1 49.2Q543.6 48.3 542.3 47.3Q541 46.2 539 44.6Q535.2 41.5 533 37.5Q530.9 33.5 530.9 28.7Q530.9 22.6 534.5 17.7Q538.1 12.8 543.8 10Q549.4 7.1 555.7 7.1Q559.1 7.1 561.7 7.5Q564.2 7.8 565.6 8.2Q566.9 8.6 568.8 9Q570.8 9.5 575 10.5Q576.5 18.6 576.5 29.1Q576.3 30.2 575 30.2Q571.7 30.2 571.5 29.1Q571 25.4 568.8 21.7Q566.6 18 563.2 15.5Q559.7 12.9 555.4 12.9Q549.8 12.9 546.8 16.1Q543.9 19.2 543.9 24.5Q543.9 27.9 545.1 29.8Q546.3 31.7 548.2 33.9Q549.6 35.3 552.6 37.5Q555.6 39.7 559.4 42Q563.1 44.4 566.6 46.5Q573.3 50.3 576.9 54.9Q580.6 59.4 580.6 66.9Q580.6 73.3 576.9 78.4Q573.3 83.5 567.4 86.4Q561.6 89.2 554.7 89.2ZM595.4 88.4Q595.1 88 595.1 86.4Q595.1 84.4 595.4 84.4Q596.5 84.4 598.3 84Q600 83.6 601.7 83Q603.3 82.4 603.6 81.7Q604.4 79.3 604.4 70.7V24.9Q604.4 17.5 603.6 15Q603.3 14 601.8 13.3Q600.3 12.7 598.4 12.3Q596.5 12 595.3 12Q594.8 12 594.8 10.1Q594.8 8.4 595.3 8Q599.3 8.2 603.3 8.4Q607.3 8.6 611.4 8.6Q614.1 8.6 618.8 8.4Q623.5 8.2 630.2 8Q643.6 7.6 650.5 7.6Q650.8 9.4 651.3 12Q651.7 14.5 652.5 17.6L654 24.8Q653.4 25.4 651.5 25.4Q650.2 25.4 649.8 24.5Q645.8 13.8 634.3 13.8H628Q618.9 13.8 618.8 15.3Q618.1 18.7 618.1 25.2V44.2Q618.1 44.9 623.4 44.9H630.2Q637.1 44.9 638.5 44.3Q639.9 43.7 640.6 40Q641 38.5 641.3 37Q641.5 36.2 643.3 36.2Q645 36.2 645.6 36.8V59.7Q645.1 60.1 643.3 60.1Q641.7 60.1 641.3 59.2Q640.8 57.5 640.5 56.3Q640.1 55.2 639.9 54.3Q639.3 53 639.2 52.8Q639 52.6 637.9 51.9Q636.2 50.9 626.8 50.9Q618.1 50.9 618.1 51.9V70.7Q618.1 77.3 619.2 80.5Q619.7 82.1 627.4 82.1H631.9Q641.5 82.1 646.3 79.5Q648.2 78.6 650.7 75.3Q653.1 72 654.4 67.9Q654.7 67.2 656.1 67.2Q658.8 67.2 659.5 67.9L655.6 78.7Q654.9 80.6 654 83.6Q653.2 86.5 653 88.4Q648.1 88.4 633 88Q625.3 87.8 620 87.8Q614.7 87.8 611.5 87.9Z"/></g><g class="wg"><path d="M167.6 145.2H177.2V149H162.9V120.5H167.6ZM206.8 124.3V132.6H216.6V136.5H206.8V145.2H217.9V149H202.1V120.5H217.9V124.3ZM261.8 143.2H249.9L247.8 149H242.9L253.1 120.5H258.6L268.8 149H263.8ZM260.5 139.4 255.9 126.1 251.2 139.4ZM309 149 302.4 137.6H298.9V149H294.2V120.5H304Q307.3 120.5 309.6 121.7Q311.9 122.8 313 124.7Q314.1 126.7 314.1 129Q314.1 131.8 312.5 134.1Q310.9 136.4 307.5 137.2L314.6 149ZM298.9 133.9H304Q306.7 133.9 308 132.6Q309.3 131.2 309.3 129Q309.3 126.8 308 125.6Q306.7 124.3 304 124.3H298.9ZM364.5 149H359.8L345.8 127.7V149H341.1V120.5H345.8L359.8 141.7V120.5H364.5ZM396.3 120.5V149H391.7V120.5ZM446.9 149H442.2L428.2 127.7V149H423.5V120.5H428.2L442.2 141.7V120.5H446.9ZM494.7 128.7Q493.6 126.6 491.6 125.5Q489.6 124.4 487 124.4Q484.2 124.4 482 125.7Q479.8 126.9 478.5 129.3Q477.3 131.6 477.3 134.7Q477.3 137.8 478.5 140.1Q479.8 142.5 482 143.8Q484.2 145 487 145Q490.9 145 493.2 142.9Q495.6 140.8 496.2 137.1H485.5V133.4H501.2V137Q500.7 140.3 498.8 143.1Q496.9 145.9 493.8 147.6Q490.8 149.2 487 149.2Q483 149.2 479.7 147.4Q476.4 145.5 474.4 142.2Q472.5 138.9 472.5 134.7Q472.5 130.5 474.4 127.2Q476.4 123.9 479.7 122Q483.1 120.1 487 120.1Q491.6 120.1 495.1 122.4Q498.7 124.6 500.3 128.7Z"/><rect x="0.0" y="133" width="133.9" height="2.6"/><rect x="528.7" y="133" width="133.9" height="2.6"/></g></svg>`;
-  const APP_VER = 'app-92'; // goes with every feedback message; same number as CACHE in sw.js
+  const APP_VER = 'app-98'; // goes with every feedback message; same number as CACHE in sw.js
   const brand = () => `<div class="brand" role="img" aria-label="学 Chinese"><span class="bwrap"><img class="blogo lg-l" src="icons/logo-horizontal.png" alt="学 Chinese"><img class="blogo lg-d" src="icons/logo-horizontal-dark.png" alt="学 Chinese"><i class="jp">+</i></span></div>`;
 
   /* ================= HOME ================= */
@@ -578,7 +578,8 @@
   const WM_ART = { 典: 'mt', 名: 'mt', 测: 'mt', 法: 'mt', 一: 'mt', 九: 'mt', 听: 'cloud', 拼: 'cloud', 导: 'cloud', 课: 'cloud', 诗: 'cloud', 云: 'cloud', 八: 'cloud', 格: 'cloud', 反: 'wave', 潮: 'wave', 戏: 'wave', 卡: 'wave', 乱: 'wave', 说: 'wave', 六: 'wave', 量: 'bamboo', 绕: 'bamboo', 练: 'bamboo', 二: 'bamboo', 写: 'plum', 笔: 'plum', 俗: 'plum', 热: 'plum', 三: 'plum', 音: 'wisteria', 故: 'wisteria', 词: 'wisteria', 四: 'wisteria', 新: 'wisteria', 藏: 'lotus', 叠: 'lotus', 复: 'lotus', 蛋: 'lotus', 七: 'lotus', 考: 'pine', 成: 'pine', 序: 'pine', 书: 'pine', 五: 'pine' };
   // full-colour painting of a level (img/level/*.webp): own course = l1–l9 like the level logos, HSK course = the picture that suits the book colour
   const LART = n => `<span class="lv-art" aria-hidden="true" style="background-image:url(img/level/${n}.webp)"></span>`;
-  const HSK_ART = ['', 'l3', 'canola', 'maple', 'l1', 'l4', 'l2', 'l9', 'l9', 'l9'];
+  // the HSK textbook course has pictures of its own (img/level/h1–h9, art.css .t-h1–.t-h9), never the ones of our course (l1–l9)
+  const HSK_ART = ['', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9'];
   // Tools page + Home: one picture for each tool (art.css .t-*), none of them used twice
   const TOOL_ART = { 典: 'books', 藏: 'pouch', 写: 'rack', 考: 'lantern', 听: 'guqin', 拼: 'oriole', 笔: 'brush', 部: 'eave', 量: 'abacus', 音: 'pipa', 叠: 'ducks', 反: 'masks', 成: 'horse', 俗: 'tea', 名: 'orchid', 潮: 'lion', 故: 'puppets', 诗: 'gate', 绕: 'rattle', 戏: 'go', 测: 'wall', 导: 'compass' };
   const TWM = ch => TOOL_ART[ch] ? `<span class="wm t-${TOOL_ART[ch]}" aria-hidden="true"></span>` : WM(ch);
@@ -722,7 +723,7 @@
     const NL = homeHsk ? nextLesson(SC) : null, nno = NL ? bookNo(NL) : 0, st = NL ? lessonState(SC, nno) : null;
     const useHsk = !!NL && homeHsk;
     const boxes = [];
-    if (!S.placement && ACC()) boxes.push(`<a class="trow tinted peach" href="#/placement">${TWM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span><span class="go">${I('arrow_forward')}</span></a>`);
+    if (ACC()) boxes.push(`<a class="trow tinted peach" href="#/placement">${TWM('测')}<span class="bubble">${I('stairs')}</span><span class="ttx"><b>${t('pt_title')}</b><small>${t('home_pt_sub')}</small></span><span class="go">${I('arrow_forward')}</span></a>`);
     boxes.push(`<a class="trow tinted sky" href="#/guide">${TWM('导')}<span class="bubble">${I('explore')}</span><span class="ttx"><b>${t('guide_title')}</b><small>${t('guide_sub')}</small></span><span class="go">${I('arrow_forward')}</span></a>`);
     $app.innerHTML = `
       <div class="top">${brand()}
@@ -810,7 +811,7 @@
   route('/learn', () => {
     setScope(1);
     const row = (href, act, ch, b, bd, title, sub, locked) => `<a class="lvrow crsrow ${locked ? 'locked' : ''}" ${href ? `href="${href}"` : `data-act="${act}"`} style="--b:${b};--bd:${bd}">
-        ${WM(ch)}${ch === '学' ? CLOGO(0) : `<span class="lvnum zh">${ch}</span>`}
+        ${WM(ch === '书' ? '~hsk' : ch)}${ch === '学' ? CLOGO(0) : `<span class="lvnum zh">${ch}</span>`}
         <span class="lvtx"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="go">${I(locked ? 'lock' : 'arrow_forward')}</span></a>`;
     const open = hskOpen();
     $app.innerHTML = `
@@ -838,7 +839,7 @@
       const ready = lvReady(L);
       return `<a class="book ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : `data-act="soon"`} style="--b:${L.color};--bd:${L.deep}">
         <span class="book-tab">${ready ? I('folder_open', 'fill') : I('lock')}</span>
-        ${WM(L.ch)}
+        ${WM('~h' + L.lv)}
         <span class="book-hsk">HSK</span><span class="book-lv">${L.id}${L.ab ? '<small>A+B</small>' : ''}</span>
         <span class="book-sub">${lvInfo(L)}</span>
         ${ready ? '' : `<span class="book-meta">${t('coming_soon')}</span>`}
@@ -848,7 +849,7 @@
     const lvRow = L => {
       const ready = lvReady(L);
       return `<a class="lvrow ${ready ? '' : 'locked'}" ${ready ? `href="${lvHref(L)}"` : 'data-act="soon"'} style="--b:${L.color};--bd:${L.deep}">
-        ${WM(L.ch)}
+        ${WM('~h' + L.lv)}
         <span class="lvnum zh">${L.ch}</span>
         <span class="lvtx"><b>HSK ${lvName(L)}${ready ? '' : ` <span class="tag soon">${t('coming_soon')}</span>`}</b><span>${lvInfo(L)}</span></span>
         <span class="go">${I(ready && !(GUEST && !OPEN_ALL && L.lv !== 1) ? 'arrow_forward' : 'lock')}</span></a>`;
@@ -903,7 +904,7 @@
     if (!pt || pt.intro) {
       pt = { intro: true };
       $app.innerHTML = `
-        ${header(t('pt_title'), '#/explore')}
+        ${header(t('pt_title'), '#/')}
         <div class="card">${WM('测')}<p style="margin:0 0 12px;line-height:1.8">${t('pt_intro')}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${PT_SKILLS.map(k => `<span class="tag" style="background:var(--t-peach);color:var(--c-peach);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700">${I(PT_ICON[k])} ${t('pt_sk_' + k)}</span>`).join('')}</div>
           <ul class="muted" style="margin:0;padding-left:20px;line-height:1.9;font-size:14.5px">${t('pt_rules').map(r => `<li>${r}</li>`).join('')}</ul>
@@ -933,7 +934,7 @@
       }
       const ready = x.kind === 'order' ? (pt.sel === -1 || pt.tok.length === x.words.length) : pt.sel !== null;
       $app.innerHTML = `
-        ${header(t('pt_qn', { a: pt.i + 1, b: total }), '#/explore', `<button class="iconbtn" data-act="ptquit" aria-label="${t('pt_quit')}">${I('close')}</button>`)}
+        ${header(t('pt_qn', { a: pt.i + 1, b: total }), '#/', `<button class="iconbtn" data-act="ptquit" aria-label="${t('pt_quit')}">${I('close')}</button>`)}
         <div class="toprog"><i style="width:${(pt.i / total) * 100}%"></i></div>
         <div class="card mt">
           <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--c-peach);margin-bottom:8px">${I(PT_ICON[x.skill])} ${t('pt_sk_' + x.skill)}</div>
@@ -948,7 +949,7 @@
     const bar = (label, a, b, good) => `<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${label}</span><b>${n(a)}/${n(b)}</b></div>
       <div class="progress" style="margin-top:4px"><i style="width:${a / b * 100}%;${good ? '' : 'background:var(--muted)'}"></i></div></div>`;
     $app.innerHTML = `
-      ${header(t('pt_title'), '#/explore')}
+      ${header(t('pt_title'), '#/')}
       <div class="card center">${WM('测')}
         <div style="font-size:13px;font-weight:800;color:var(--muted)">${t('pt_total')}</div>
         <div style="font-size:44px;font-weight:900;line-height:1.2">${n(sc.total)}<span class="muted" style="font-size:20px"> / ${n(pt.items.length)}</span></div>
@@ -970,7 +971,7 @@
         <div style="margin-top:6px;font-size:14.5px"><span class="muted">${t('pt_your')}:</span> <span style="color:var(--bad)">${esc(your)}</span></div>
         <div style="font-size:14.5px"><span class="muted">${t('pt_right')}:</span> <b style="color:var(--good)">${esc(right)}</b></div></div>`; }).join('')
         : `<div class="card muted">${t('pt_none_wrong')}</div>`}`;
-  }, 'explore');
+  }, 'home');
 
   /* ================= HSK 1 folder (course modules) ================= */
   // a level's folder: its lessons plus word tools that only use that level's words
@@ -2118,13 +2119,11 @@
         ${trow('#/listen?sc=jade', 'sky', 'headphones', '听', t('listen_t'))}
       </div><p class="muted" style="font-size:13px;margin:8px 4px 0">${t('jd_tools_sub')}</p>` : `<div class="tgrid one">
         ${trow('#/write?sc=all', 'rose', 'draw', '写', t('write'))}
-        ${trow('#/placement', 'peach', 'stairs', '测', t('pt_title'))}
         ${trow('#/quiz?sc=all', 'mint', 'quiz', '考', t('quiz'))}
         ${trow('#/listen?sc=all', 'sky', 'headphones', '听', t('listen_t'))}
-        ${trow('#/game', 'butter', 'sports_esports', '戏', t('game'), true)}
       </div>`}
       <div class="section-t">${t('tools_cn')}</div>
-      <div class="tgrid one">${(window.HSK_TOOLS || []).map(T => trow('#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
+      <div class="tgrid one">${(window.HSK_TOOLS || []).map(T => trow(T.href || '#/tool/' + T.id, T.tint, T.icon, T.ch, toolName(T), !!T.locked)).join('')}</div>
 `;
   }, 'explore');
   /* ================= LISTENING PRACTICE (pick question types, like Quiz) ================= */
@@ -3647,6 +3646,64 @@
     if (!bsRun) bsRun = window.BS_UI({ $app, header, mkBtn, toolName, toolRow, toolGuide, spk, pyF, I, esc, n, go_, goReplace, tqStart, tqReset: () => { tq = null; }, shuf: pyShuf, rand: pyRand, plain: pyPlain, lang: () => S.settings.lang, load: loadScript, play: bhPlay, snd: py => `<button class="tl-say" ${pyAct(pySylId(py))} aria-label="${esc(py)}">${I('volume_up')}</button>`, t0: t });
     bsRun(T, k);
   }
+  /* ---------- Games: #/game = list of games · #/game/hezi = 合字: data/hezi.js (built by tools/hezi) + data/hezi-ui.js (rules, pages, CSS). Saved in S.hezi
+     · #/game/huoche = 火车调度: data/huoche.js (built by tools/huoche) + data/huoche-ui.js. Saved in S.huoche
+     · #/game/xiaodian = 小店老板: data/xiaodian.js (built by tools/xiaodian) + data/xiaodian-ui.js, voices audio/xiaodian/. Saved in S.xiaodian ----------
+     Ink that games can spend = S.xp − S.inkUsed. S.xp itself is never lowered: it carries the learner's rank (see RANKS). */
+  const inkLeft = () => Math.max(0, S.xp - (S.inkUsed || 0));
+  const GAMES_SOON = [['放风筝', 'gm_kite'], ['捡到的手机', 'gm_phone']];
+  function gameHub() {
+    const g = S.hezi || {}, st = Object.keys(g.st || {}).length, w = Object.keys(g.col || {}).length, h = S.huoche || {}, x = S.xiaodian || {};
+    $app.innerHTML = `${header(t('game'), '#/explore')}
+      <a class="gmcard" href="#/game/hezi"><span class="gmpic"><i></i><i></i></span><span class="gmtx"><b class="zh">合字</b><span>${t('gm_hezi')}</span><small>${t('gm_hezi_s')}</small></span>
+        <span class="gmst"><span>${t('gm_stage', { a: st, b: 36 })}</span><span>${t('gm_words', { a: w })}</span></span></a>
+      <a class="gmcard gmtrain" href="#/game/huoche"><i class="gmloco"></i><span class="gmtx"><b class="zh">火车调度</b><span>${t('gm_train')}</span><small>${t('gm_train_s')}</small></span>
+        <span class="gmst"><span>${t('gm_station', { a: Object.keys(h.st || {}).length, b: 30 })}</span><span>${t('gm_ticket', { a: Object.keys(h.tk || {}).length })}</span></span></a>
+      <a class="gmcard gmshop" href="#/game/xiaodian"><i class="gmppl"></i><span class="gmtx"><b class="zh">小店老板</b><span>${t('gm_shop')}</span><small>${t('gm_shop_s')}</small></span>
+        <span class="gmst"><span>${t('gm_days', { a: Object.keys(x.st || {}).length, b: 30 })}</span><span>${t('gm_goods', { a: Object.keys(x.kn || {}).length })}</span></span></a>
+      <p class="gmink">${I('water_drop', 'fill')}<span>${t('gm_ink', { n: inkLeft() })}</span></p>
+      <div class="section-t">${t('gm_soon')}</div>
+      <div class="gmsoon">${GAMES_SOON.map(([z, k]) => `<div><b class="zh">${z}</b><span>${t(k)}</span></div>`).join('')}</div>`;
+  }
+  let hzRun = null, hcRun = null, xdRun = null;
+  // load a game's files on first open; false = not there yet (a loading page is on screen, render() follows)
+  function gameLoad(name, files, ready) {
+    if (ready()) return true;
+    const cur = location.hash, h = header(name, '#/game');
+    $app.innerHTML = `${h}<div class="lvload"><div class="spin"></div><span class="muted">${t('ld_loading')}</span></div>`;
+    Promise.all(files.map(loadScript)).then(() => { if (location.hash === cur) render(); },
+      () => { if (location.hash === cur) $app.innerHTML = `${h}<div class="lvload"><span class="muted">${t('ld_fail')}</span><button class="btn" data-act="ldretry">${t('ld_retry')}</button></div>`; });
+    return false;
+  }
+  // what every game gets from the app
+  const gameKit = () => ({ $app, I, esc, n, lang: () => S.settings.lang, S: () => S, save, toast, say: w => speak(w), hush: () => stopAudio(), sayChar: (c, py) => pyPlain(py)[1] ? pyPlay([{ id: pySylId(py) }], c) : speak(c),
+    ink: v => { S.xp += v; dayRec().quiz++; }, inkLeft, spend: v => { if (inkLeft() < v) return false; S.inkUsed = (S.inkUsed || 0) + v; return true; },
+    // up = leave to a page above (rounds in between are dropped, so Back never returns into one); swapTo = next round instead of this one
+    up: h => { const k = navStack.lastIndexOf(h); if (k >= 0) navStack.length = k + 1; else navStack[Math.max(0, navStack.length - 1)] = h; backNav = true; location.replace(h); }, swapTo: h => goReplace(h),
+    // a word the learner had to ask for goes to “words I get wrong”
+    miss: w => ensureJade().then(() => { const x = Object.values(BY_ID).find(y => y.hz === w); if (x) grade(x.id, false); }).catch(() => { }) });
+  function gamePage(k) {
+    if (!gameLoad('合字', ['data/hezi.js', 'data/hezi-ui.js'], () => window.HSK_HEZI && window.HZ_UI)) return;
+    if (!hzRun) hzRun = window.HZ_UI(gameKit());
+    hzRun(k);
+  }
+  function trainPage(k) {
+    if (!gameLoad('火车调度', ['data/huoche.js', 'data/huoche-ui.js'], () => window.HSK_HUOCHE && window.HC_UI)) return;
+    if (!hcRun) hcRun = window.HC_UI(gameKit());
+    hcRun(k);
+  }
+  function shopPage(k) {
+    if (!gameLoad('小店老板', ['data/xiaodian.js', 'data/xiaodian-ui.js'], () => window.HSK_XIAODIAN && window.XD_UI)) return;
+    if (!xdRun) xdRun = window.XD_UI(gameKit());
+    xdRun(k);
+  }
+  route('/game', () => gameHub());
+  route('/game/hezi', () => gamePage(''));
+  route('/game/hezi/:k', k => gamePage(k));
+  route('/game/huoche', () => trainPage(''));
+  route('/game/huoche/:k', k => trainPage(k));
+  route('/game/xiaodian', () => shopPage(''));
+  route('/game/xiaodian/:k', k => shopPage(k));
   // locked tools look like the locked HSK levels: dimmed, lock tag, tap → “coming soon”
   let toolTr = true;
   route('/tool/:id', (id) => {
@@ -4440,7 +4497,7 @@
       case 'ptok': ptConfirm(); break;
       case 'ptplay': tts(pt.items[pt.i].say); break;
       case 'pttext': pt.showTx = true; rerenderKeep(); break;
-      case 'ptquit': pt = null; go('#/explore'); break;
+      case 'ptquit': pt = null; go('#/'); break;
       case 'lxstart': lxStart(LCONTENT[currentLessonN()]); render(); break;
       case 'lxpick': { const x = LCONTENT[lx.n].exercises[lx.i]; const k = +el.dataset.k; lxAnswer(k === x.ans, k); if (k === x.ans && x.full) tts(x.full); else if (k === x.ans) tts(x.type === 'fill' ? x.q.split('\n')[0].replace(/^[^：]*：/, '').replace('＿＿', x.opts[k]) : x.opts[k]); break; }
       case 'lxtok': lx.picked.push(+el.dataset.w); rerenderKeep(); break;

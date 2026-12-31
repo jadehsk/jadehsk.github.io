@@ -1,6 +1,6 @@
-/* Tools tab — Chinese corner. All locked for now: content will be added later from collected sources.
-   (A first draft of the content is kept outside the app in E:\\hsk-app\\tools-draft\\tools-draft.js.)
-   m = မြန်မာ, e = English. Set locked:false and add intro/groups to open a tool. */
+/* Tools tab — Chinese corner, shown in this order: most useful / most used first (user, 2026-12-31).
+   A new tool goes where it belongs by use, not at the end. href = the tool has its own page (games: #/game).
+   m = မြန်မာ, e = English. locked:true = no content yet. */
 window.HSK_TOOLS = [
   {
     "id": "pinyin",
@@ -19,19 +19,30 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
-    "id": "strokes",
-    "zh": "笔画",
-    "m": "စုတ်ချက်",
-    "e": "Strokes",
-    "icon": "gesture",
-    "tint": "rose",
-    "ch": "笔",
+    "id": "game",
+    "zh": "游戏",
+    "m": "ဂိမ်း",
+    "e": "Games",
+    "icon": "sports_esports",
+    "tint": "butter",
+    "ch": "戏",
+    "href": "#/game",
+    "locked": false
+  },
+  {
+    "id": "measure",
+    "zh": "量词",
+    "m": "မျိုးပြစကားလုံး",
+    "e": "Measure words",
+    "icon": "category",
+    "tint": "mint",
+    "ch": "量",
     "sub": {
-      "m": "စုတ်ချက်နာမည်၊ ရေးတဲ့အစဉ်၊ ဆင်တူစာလုံး၊ စုတ်ချက်နဲ့ ရှာ",
-      "e": "Basic strokes and stroke order",
-      "z": "基本笔画和笔顺规则"
+      "m": "个、本、张… ဘယ်အရာနဲ့ ဘယ်ဟာ သုံးလဲ",
+      "e": "个, 本, 张… which goes with what",
+      "z": "个、本、张……搭配什么"
     },
-    "groups": [{"kind": "strokes", "src": "data/bihua.js"}],
+    "groups": [{"kind": "measure", "src": "data/liangci.js"}],
     "locked": false
   },
   {
@@ -51,19 +62,35 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
-    "id": "measure",
-    "zh": "量词",
-    "m": "မျိုးပြစကားလုံး",
-    "e": "Measure words",
-    "icon": "category",
-    "tint": "mint",
-    "ch": "量",
+    "id": "strokes",
+    "zh": "笔画",
+    "m": "စုတ်ချက်",
+    "e": "Strokes",
+    "icon": "gesture",
+    "tint": "rose",
+    "ch": "笔",
     "sub": {
-      "m": "个、本、张… ဘယ်အရာနဲ့ ဘယ်ဟာ သုံးလဲ",
-      "e": "个, 本, 张… which goes with what",
-      "z": "个、本、张……搭配什么"
+      "m": "စုတ်ချက်နာမည်၊ ရေးတဲ့အစဉ်၊ ဆင်တူစာလုံး၊ စုတ်ချက်နဲ့ ရှာ",
+      "e": "Basic strokes and stroke order",
+      "z": "基本笔画和笔顺规则"
     },
-    "groups": [{"kind": "measure", "src": "data/liangci.js"}],
+    "groups": [{"kind": "strokes", "src": "data/bihua.js"}],
+    "locked": false
+  },
+  {
+    "id": "jinfan",
+    "zh": "近义词·反义词",
+    "m": "ဆင်တူ၊ ဆန့်ကျင်ဘက်",
+    "e": "Synonyms & opposites",
+    "icon": "compare_arrows",
+    "tint": "teal",
+    "ch": "反",
+    "sub": {
+      "m": "ဆင်တူစကားလုံး ဘာကွာလဲ၊ ဆန့်ကျင်ဘက်က ဘာလဲ",
+      "e": "How similar words differ, and what the opposite is",
+      "z": "近义词辨析和反义词"
+    },
+    "groups": [{"kind": "jinfan", "src": "data/jinfan.js"}],
     "locked": false
   },
   {
@@ -99,19 +126,19 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
-    "id": "jinfan",
-    "zh": "近义词·反义词",
-    "m": "ဆင်တူ၊ ဆန့်ကျင်ဘက်",
-    "e": "Synonyms & opposites",
-    "icon": "compare_arrows",
-    "tint": "teal",
-    "ch": "反",
+    "id": "slang",
+    "zh": "流行语",
+    "m": "ခေတ်စကား၊ ဗန်းစကား",
+    "e": "Slang",
+    "icon": "forum",
+    "tint": "rose",
+    "ch": "潮",
     "sub": {
-      "m": "ဆင်တူစကားလုံး ဘာကွာလဲ၊ ဆန့်ကျင်ဘက်က ဘာလဲ",
-      "e": "How similar words differ, and what the opposite is",
-      "z": "近义词辨析和反义词"
+      "m": "လူငယ်တွေနဲ့ အွန်လိုင်းသုံး စကား၊ အတိုကောက်၊ စာပို့စကား",
+      "e": "What young people say, short forms and chat language",
+      "z": "网络流行语、缩写和聊天用语"
     },
-    "groups": [{"kind": "jinfan", "src": "data/jinfan.js"}],
+    "groups": [{"kind": "liuxing", "src": "data/liuxing.js"}],
     "locked": false
   },
   {
@@ -148,6 +175,22 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
+    "id": "twisters",
+    "zh": "绕口令",
+    "m": "လျှာလိမ်စကား",
+    "e": "Tongue twisters",
+    "icon": "speed",
+    "tint": "sky",
+    "ch": "绕",
+    "sub": {
+      "m": "အသံထွက် လေ့ကျင့်ရန် — ဖြည်းဖြည်းကနေ မြန်မြန်",
+      "e": "Pronunciation drills — slow, then fast",
+      "z": "练发音，先慢后快"
+    },
+    "groups": [{"kind": "twister", "src": "data/raokou.js"}],
+    "locked": false
+  },
+  {
     "id": "quotes",
     "zh": "名言",
     "m": "အဆိုအမိန့်",
@@ -162,37 +205,6 @@ window.HSK_TOOLS = [
     },
     "groups": [{"kind": "say", "src": "data/mingyan.js"}],
     "locked": false
-  },
-  {
-    "id": "slang",
-    "zh": "流行语",
-    "m": "ခေတ်စကား၊ ဗန်းစကား",
-    "e": "Slang",
-    "icon": "forum",
-    "tint": "rose",
-    "ch": "潮",
-    "sub": {
-      "m": "လူငယ်တွေနဲ့ အွန်လိုင်းသုံး စကား၊ အတိုကောက်၊ စာပို့စကား",
-      "e": "What young people say, short forms and chat language",
-      "z": "网络流行语、缩写和聊天用语"
-    },
-    "groups": [{"kind": "liuxing", "src": "data/liuxing.js"}],
-    "locked": false
-  },
-  {
-    "id": "stories",
-    "zh": "故事",
-    "m": "ပုံပြင်",
-    "e": "Stories",
-    "icon": "menu_book",
-    "tint": "teal",
-    "ch": "故",
-    "sub": {
-      "m": "HSK 1–2 စကားလုံးနဲ့ ပုံပြင်တိုလေးတွေ",
-      "e": "Short fables in easy Chinese",
-      "z": "用简单汉语讲的小故事"
-    },
-    "locked": true
   },
   {
     "id": "poems",
@@ -211,19 +223,18 @@ window.HSK_TOOLS = [
     "locked": false
   },
   {
-    "id": "twisters",
-    "zh": "绕口令",
-    "m": "လျှာလိမ်စကား",
-    "e": "Tongue twisters",
-    "icon": "speed",
-    "tint": "sky",
-    "ch": "绕",
+    "id": "stories",
+    "zh": "故事",
+    "m": "ပုံပြင်",
+    "e": "Stories",
+    "icon": "menu_book",
+    "tint": "teal",
+    "ch": "故",
     "sub": {
-      "m": "အသံထွက် လေ့ကျင့်ရန် — ဖြည်းဖြည်းကနေ မြန်မြန်",
-      "e": "Pronunciation drills — slow, then fast",
-      "z": "练发音，先慢后快"
+      "m": "HSK 1–2 စကားလုံးနဲ့ ပုံပြင်တိုလေးတွေ",
+      "e": "Short fables in easy Chinese",
+      "z": "用简单汉语讲的小故事"
     },
-    "groups": [{"kind": "twister", "src": "data/raokou.js"}],
-    "locked": false
+    "locked": true
   }
 ];

@@ -97,6 +97,16 @@
     Object.entries(L.jadeBest || {}).forEach(([k, v]) => { o.jadeBest[k] = Math.max(num(v), num(o.jadeBest[k])); });
     // 绕口令 best times (ms): the faster one wins
     if (L.twist || R.twist) { o.twist = Object.assign({}, R.twist || {}); Object.entries(L.twist || {}).forEach(([k, v]) => { o.twist[k] = o.twist[k] ? Math.min(num(v), num(o.twist[k])) : num(v); }); }
+    o.inkUsed = Math.max(num(L.inkUsed), num(R.inkUsed)); // ink spent in games (S.xp itself never goes down)
+    // game 合字: stars, best scores and lanterns — the higher number wins
+    if (L.hezi || R.hezi) { const a = L.hezi || {}, b = R.hezi || {}; o.hezi = Object.assign({}, b, a); if (a.seen || b.seen) o.hezi.seen = 1;
+      ['st', 'best', 'col', 'bon', 'buy', 'use', 'own'].forEach(f => { const m = o.hezi[f] = Object.assign({}, b[f] || {}); Object.entries(a[f] || {}).forEach(([k, v]) => { m[k] = Math.max(num(v), num(m[k])); }); }); }
+    // game 火车调度: stars, best scores and tickets — the higher number wins
+    if (L.huoche || R.huoche) { const a = L.huoche || {}, b = R.huoche || {}; o.huoche = Object.assign({}, b, a);
+      ['st', 'best', 'tk', 'buy', 'use', 'own', 'seen'].forEach(f => { const m = o.huoche[f] = Object.assign({}, b[f] || {}); Object.entries(a[f] || {}).forEach(([k, v]) => { m[k] = Math.max(num(v), num(m[k])); }); }); }
+    // game 小店老板: stars, money ever earned, things bought, goods sold — the higher number wins
+    if (L.xiaodian || R.xiaodian) { const a = L.xiaodian || {}, b = R.xiaodian || {}; o.xiaodian = Object.assign({}, b, a); o.xiaodian.won = Math.max(num(a.won), num(b.won));
+      ['st', 'best', 'up', 'kn', 'buy', 'use', 'own', 'seen'].forEach(f => { const m = o.xiaodian[f] = Object.assign({}, b[f] || {}); Object.entries(a[f] || {}).forEach(([k, v]) => { m[k] = Math.max(num(v), num(m[k])); }); }); }
     o.jadeTot = Object.assign({}, R.jadeTot || {}, L.jadeTot || {});
     o.reviewChecks = Object.assign({}, R.reviewChecks || {});
     Object.entries(L.reviewChecks || {}).forEach(([k, v]) => { o.reviewChecks[k] = Object.assign({}, o.reviewChecks[k] || {}, v); });
